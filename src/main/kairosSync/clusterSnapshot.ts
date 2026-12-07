@@ -1,11 +1,14 @@
 /**
  * The travelling cluster ratio — stamped into position payloads at hash time.
  * -----------------------------------------------------------
- * Cluster definitions are plaintext reference data on the machine that created
- * them; nothing syncs them (`/clusters` is read-only server reference data and
- * no client ever calls it). A plan downloaded on another machine therefore
- * resolved every assignment to DANGLING — weight ×1, no name — and computed
- * different totals than the machine that published it.
+ * Cluster definitions are plaintext reference data. They now sync as their own
+ * global document (main/kairosSync/clusters.ts — everyone pulls, administrators
+ * publish), but that is not enough on its own: a definition made by a
+ * non-administrator never reaches the server, and a plan can be downloaded
+ * before the definitions are. Without the snapshot such a plan resolved every
+ * assignment to DANGLING — weight ×1, no name — and computed different totals
+ * than the machine that published it. (The stamped ratios are also what
+ * Settings → Recover hotel clusters rebuilds missing definitions from.)
  *
  * The fix travels WITH the position: whenever a position row is mapped for the
  * sync protocol on a machine whose local store RESOLVES the assignment, the

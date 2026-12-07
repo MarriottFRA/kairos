@@ -14,11 +14,12 @@
  * ## Clusters never propagate server-side
  *
  * `/clusters` is reference data — which properties belong together and with what
- * weights — and `/divergence` is advisory reporting on top of it. Propagation
- * stays in `src/main/positions/clusterSync.ts`, client-side, under the user's
- * own credentials, publishing to each property as themselves. Doing it
- * server-side with system privileges would let a delegate holding one department
- * at one hotel write into a sibling's budget with no grant anywhere.
+ * weights — and `/divergence` is advisory reporting on top of it. The DEFINITIONS
+ * sync (see ./clusters.ts: everyone pulls, administrators publish); propagation
+ * of position rows stays in `src/main/positions/clusterSync.ts`, client-side,
+ * under the user's own credentials, publishing to each property as themselves.
+ * Doing it server-side with system privileges would let a delegate holding one
+ * department at one hotel write into a sibling's budget with no grant anywhere.
  */
 
 import { KairosApiError, KAIROS_ERRORS, KairosClient, query } from "./client";
@@ -26,6 +27,7 @@ import {
   Cluster,
   ClusterDivergence,
   ClusterList,
+  ClusterReplaceResult,
   LeaseCreate,
   LeaseReleaseResult,
   LeaseResponse,
@@ -216,6 +218,20 @@ export async function fetchClusters(
     version: response.body.version,
     etag: response.etag,
   };
+}
+
+/**
+ * Replace the server's cluster document. Administrators only (403 otherwise).
+ *
+ * WHOLE-DOCUMENT: every live cluster missing from `clusters` is tombstoned.
+ * Never call this with a bare local list — go through `pushClusters` in
+ * ./clusters.ts, which merges over the server's current document first.
+ */
+export function putClusters(
+  client: KairosClient,
+  clusters: Cluster[]
+): Promise<ClusterReplaceResult> {
+  return client.put<ClusterReplaceResult>(`/clusters`, { clusters });
 }
 
 /**

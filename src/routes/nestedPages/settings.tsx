@@ -42,6 +42,7 @@ import type {
 import LegacyImportCard from "../../components/settings/LegacyImportCard";
 import OracleImportCard from "../../components/settings/OracleImportCard";
 import StorageCleanupCard from "../../components/settings/StorageCleanupCard";
+import ClusterRecoveryCard from "../../components/settings/ClusterRecoveryCard";
 import SupportToolsCard from "../../components/settings/SupportToolsCard";
 import TermsCard from "../../components/settings/TermsCard";
 
@@ -592,6 +593,11 @@ export default function Settings() {
         {/* Purge soft-deleted rows from both stores (all hotels). Self-contained:
             everything it needs lives in components/settings + main/maintenance. */}
         <StorageCleanupCard />
+
+        {/* Rebuild missing hotel-cluster definitions from the ratios stamped on
+            synced positions. Self-contained: components/settings +
+            main/hotelClusters/recover. */}
+        <ClusterRecoveryCard />
 
         {/* What was accepted on this device, and the text itself. The acceptance
             is taken once by the shell's gate — this card only replays it. */}

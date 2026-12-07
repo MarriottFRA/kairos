@@ -988,7 +988,16 @@ export interface Cluster {
   id: string;
   name: string;
   sortOrder: number;
+  /** Echoed back as sent; the desktop sends the row's local `updated_at`. */
+  clientUpdatedAt?: string | null;
   members: ClusterMember[];
+}
+
+/** `PUT /kairos/clusters` — the whole document; anything omitted is tombstoned. */
+export interface ClusterReplaceResult {
+  version: number;
+  /** How many clusters the document now holds. */
+  clusters: number;
 }
 
 export interface ClusterList {

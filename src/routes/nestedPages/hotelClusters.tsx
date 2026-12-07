@@ -36,15 +36,19 @@ import { useSettingsStore } from "../../store/settings";
 import {
   adoptClusterPosition,
   clusterMembersView,
+  clusterSyncInfo,
   deleteCluster,
   listClusters,
   saveCluster,
 } from "../../services/hotelClustersService";
+import { useAdminTools } from "../../hooks/useAdminTools";
 import authService, { type Hotel } from "../../services/auth";
 import ClusterCard from "../../components/hotelClusters/ClusterCard";
 import ClusterDialog from "../../components/hotelClusters/ClusterDialog";
+import ClusterSyncBar from "../../components/hotelClusters/ClusterSyncBar";
 import DeleteClusterDialog from "../../components/hotelClusters/DeleteClusterDialog";
 import type { AssignmentsState } from "../../components/hotelClusters/ClusterAssignmentsList";
+import type { ClusterSyncInfo } from "../../shared/hotelClusters/ipc";
 
 type Toast = { severity: "success" | "error" | "info"; message: string } | null;
 
@@ -79,6 +83,16 @@ export default function HotelClusters() {
   const navigate = useNavigate();
   const setSelectedHotelOu = useSettingsStore((state) => state.setSelectedHotelOu);
   const [toast, setToast] = useState<Toast>(null);
+  const [syncInfo, setSyncInfo] = useState<ClusterSyncInfo | null>(null);
+  const adminTools = useAdminTools();
+
+  const refreshSyncInfo = useCallback(async () => {
+    try {
+      setSyncInfo(await clusterSyncInfo());
+    } catch {
+      // Status line only — the list itself is what matters.
+    }
+  }, []);
 
   // The assigned-positions view is a second, independently-failing load — a
   // locked secure store must never blank the cluster list itself.
@@ -126,6 +140,7 @@ export default function HotelClusters() {
           setHotels(hotelResult.hotels);
           setHotelsFailed(hotelResult.failed);
           void loadAssignments(list);
+          void refreshSyncInfo();
         })
         .catch((error) => {
           if (!isCancelled())
@@ -135,7 +150,7 @@ export default function HotelClusters() {
           if (!isCancelled()) setLoading(false);
         });
     },
-    [loadAssignments]
+    [loadAssignments, refreshSyncInfo]
   );
 
   useEffect(() => {
@@ -223,13 +238,14 @@ export default function HotelClusters() {
         setDialog({ open: false, cluster: null, duplicate: false });
         setToast({ severity: "success", message: "Cluster saved." });
         void loadAssignments(list);
+        void refreshSyncInfo();
       } catch (error) {
         setToast({ severity: "error", message: (error as Error).message });
       } finally {
         setSaving(false);
       }
     },
-    [loadAssignments]
+    [loadAssignments, refreshSyncInfo]
   );
 
   const handleDelete = useCallback(
@@ -241,6 +257,7 @@ export default function HotelClusters() {
         setDeleteTarget(null);
         setToast({ severity: "success", message: "Cluster deleted." });
         void loadAssignments(list);
+        void refreshSyncInfo();
       } catch (error) {
         const message = (error as Error).message;
         setToast({
@@ -254,7 +271,7 @@ export default function HotelClusters() {
         setBusy(false);
       }
     },
-    [loadAssignments]
+    [loadAssignments, refreshSyncInfo]
   );
 
   const empty = !loading && clusters.length === 0;
@@ -271,6 +288,8 @@ export default function HotelClusters() {
         </Button>
         {loading && <CircularProgress size={20} />}
       </Stack>
+
+      <ClusterSyncBar info={syncInfo} isAdmin={adminTools.visible} />
 
       {hotelsFailed && (
         <Alert

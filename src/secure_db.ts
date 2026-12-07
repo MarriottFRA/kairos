@@ -258,7 +258,7 @@ const MIGRATIONS: Record<number, (handle: SecureDb) => void> = {
   // where its cost line books. component_values.department_code.
   4: applyComponentValueDepartment,
   // The travelling cluster ratio: positions.cluster_weight_snapshot +
-  // cluster_name_snapshot, so a machine without the (never-synced) cluster
+  // cluster_name_snapshot, so a machine without the cluster
   // definitions still shows the right name and computes the right share.
   5: applyClusterSnapshotColumns,
   // KPI-driven manual stats: manual_input_rows gains a KPI driver reference

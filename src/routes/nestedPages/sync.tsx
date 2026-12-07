@@ -97,6 +97,7 @@ import {
   LeaseCreate,
 } from "../../shared/kairosSync/protocol";
 import { planState } from "../../shared/kairosSync/planState";
+import { describeClusterSync } from "../../shared/hotelClusters/describeSync";
 import { useAdminTools } from "../../hooks/useAdminTools";
 import { useDelegationOverview } from "../../hooks/useDelegationOverview";
 import { usePlanDelegations } from "../../hooks/usePlanDelegations";
@@ -491,12 +492,13 @@ export default function Sync() {
       // saying "42 rows" when six of them were people's names and numbers would
       // under-report the download every time.
       const people = result.data.pii;
+      const clusterNote = describeClusterSync(result.data.clusters);
       const withPeople = (message: string): string =>
-        people && people.applied > 0
+        (people && people.applied > 0
           ? `${message} ${people.applied} employee ${
               people.applied === 1 ? "detail" : "details"
             } came with them.`
-          : message;
+          : message) + (clusterNote ? ` ${clusterNote.text}` : "");
       setToast({
         severity: "success",
         message: withPeople(
@@ -649,6 +651,8 @@ export default function Sync() {
       }
       setPublishReview(null);
       setPublishResult(result.data);
+      const clusterNote = describeClusterSync(result.data.clusters);
+      if (clusterNote) setToast({ severity: clusterNote.severity, message: clusterNote.text });
       await refresh();
     });
   }, [ou, publishReview, refresh, run]);
@@ -672,6 +676,8 @@ export default function Sync() {
       }
       setDialog(null);
       setPublishResult(result.data);
+      const clusterNote = describeClusterSync(result.data.clusters);
+      if (clusterNote) setToast({ severity: clusterNote.severity, message: clusterNote.text });
       await refresh();
     });
   }, [ou, dialog, refresh, run, fail]);

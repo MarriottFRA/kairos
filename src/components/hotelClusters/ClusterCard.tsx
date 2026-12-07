@@ -138,6 +138,27 @@ export default function ClusterCard({
               }`}
             />
           )}
+          {cluster.sync === "LOCAL_ONLY" && (
+            <Tooltip
+              title={
+                cluster.origin === "recovered"
+                  ? "Rebuilt from the ratios on synced positions. Check the member hotels — only hotels with a position in this cluster on this computer could be recovered."
+                  : "Not on the server yet, so other computers don't have this definition. An administrator can publish it."
+              }
+            >
+              <Chip
+                size="small"
+                color={cluster.origin === "recovered" ? "warning" : "default"}
+                variant="outlined"
+                label={cluster.origin === "recovered" ? "Recovered" : "This computer only"}
+              />
+            </Tooltip>
+          )}
+          {cluster.sync === "MODIFIED" && (
+            <Tooltip title="Changed on this computer since it was last synced with the server.">
+              <Chip size="small" variant="outlined" color="info" label="Changed here" />
+            </Tooltip>
+          )}
 
           <Box sx={{ flexGrow: 1 }} />
 

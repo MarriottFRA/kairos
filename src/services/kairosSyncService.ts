@@ -64,6 +64,7 @@ import {
   TransferResult,
   Activity,
 } from "../shared/kairosSync/protocol";
+import type { ClusterSyncOutcome } from "../shared/hotelClusters/ipc";
 
 /**
  * Codes that are answers rather than failures. Anything not in here is worth
@@ -208,6 +209,8 @@ export function pull(
       replacedLocalPlan: boolean;
       createdLocalPlan: boolean;
       firstDownload: boolean;
+      /** The cluster definitions downloaded alongside the plan. */
+      clusters: ClusterSyncOutcome | null;
       /**
        * Employee details, which travel on their own stream and are therefore
        * counted on their own. Null when the download was a preview.

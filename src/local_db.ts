@@ -30,7 +30,10 @@ import {
   applyCalendarColumns,
   applyVacationPolicyV5,
 } from "./main/calendar/schema";
-import { applyHotelClustersV13 } from "./main/hotelClusters/schema";
+import {
+  applyHotelClusterSyncColumns,
+  applyHotelClustersV13,
+} from "./main/hotelClusters/schema";
 import {
   applyAllocationInjectAccount,
   applyAllocations,
@@ -81,7 +84,7 @@ db.pragma("foreign_keys = ON");
 // ABOVE a database's stored number, so an edited body silently never re-runs.
 // When the list grows unwieldy and every live store is at/above a known floor,
 // squash back to a fresh baseline the same way.
-const CURRENT_SCHEMA_VERSION = 5;
+const CURRENT_SCHEMA_VERSION = 6;
 
 type LocalDb = InstanceType<typeof Database>;
 
@@ -118,6 +121,10 @@ const MIGRATIONS: Record<number, (handle: LocalDb) => void> = {
   // days) and carve-out vs on-top. Defaults = the pre-v5 engine behaviour, so
   // an upgraded store's numbers do not move.
   5: applyVacationPolicyV5,
+  // Hotel clusters sync with the server: per-cluster server bookkeeping
+  // (server_known / server_synced_at / origin) plus the document-version meta
+  // table. Column-guarded; the baseline applies it too.
+  6: applyHotelClusterSyncColumns,
 };
 
 /**

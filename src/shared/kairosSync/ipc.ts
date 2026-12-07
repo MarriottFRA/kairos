@@ -41,6 +41,7 @@ import {
   UnsyncedWorkContext,
   WriteScopeKind,
 } from "./protocol";
+import type { ClusterSyncOutcome } from "../hotelClusters/ipc";
 import { PlanDelegationSummary } from "./delegationSummary";
 import { StructureChange } from "./structureDoc";
 
@@ -502,6 +503,8 @@ export interface PublishResponse {
   relation: Relation | null;
   structureEditable: boolean;
   noop: boolean;
+  /** The cluster-definitions half of this publish. */
+  clusters?: ClusterSyncOutcome | null;
 }
 
 export interface StructureDiffResponse {
