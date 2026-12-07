@@ -12,31 +12,29 @@
  */
 
 import { useState } from "react";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Checkbox from "@mui/material/Checkbox";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TextField from "@mui/material/TextField";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Typography from "@mui/material/Typography";
-import UploadFileIcon from "@mui/icons-material/UploadFile";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import { Copy, FileUp } from "lucide-react";
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControlLabel,
+  MenuItem,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+} from "@/components/ui";
 
 import {
   BLOCKS_OMISSION_LABEL,
@@ -79,7 +77,7 @@ function BlockTable({
   return (
     <>
       {omitted && (
-        <Alert severity="warning" sx={{ mb: 1 }}>
+        <Alert severity="warning" className="mb-2">
           {BLOCKS_OMISSION_LABEL[omitted]}
         </Alert>
       )}
@@ -96,12 +94,12 @@ function BlockTable({
           {blocks.map((block) => (
             <TableRow key={block.label}>
               <TableCell>{block.label}</TableCell>
-              <TableCell sx={{ color: "text.secondary" }}>
+              <TableCell className="text-muted">
                 {block.baseSummary
                   ? `% of ${block.baseSummary}`
                   : block.spreadSummary ?? "—"}
               </TableCell>
-              <TableCell sx={{ color: "text.secondary" }}>
+              <TableCell className="text-muted">
                 {block.accountSummary}
               </TableCell>
               <TableCell align="right">{block.usedRows}</TableCell>
@@ -133,17 +131,15 @@ function versionLine(preview: LegacyImportPreview): string {
 function WarningList({ warnings }: { warnings: string[] }) {
   if (warnings.length === 0) return null;
   return (
-    <Alert severity="info" sx={{ mt: 2 }}>
-      <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-        Worth knowing ({warnings.length})
-      </Typography>
-      <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+    <Alert severity="info" className="mt-4">
+      <h6 className="mb-1 text-subtitle2">Worth knowing ({warnings.length})</h6>
+      <ul className="m-0 list-disc pl-5">
         {warnings.map((warning) => (
-          <Typography key={warning} component="li" variant="body2" sx={{ mb: 0.5 }}>
+          <li key={warning} className="mb-1 text-body2">
             {warning}
-          </Typography>
+          </li>
         ))}
-      </Box>
+      </ul>
     </Alert>
   );
 }
@@ -268,40 +264,35 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
     <>
       <Card
         variant="outlined"
-        sx={{ borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}
+        className="rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
       >
         <CardContent>
-          <Stack
-            direction="row"
-            sx={{ justifyContent: "space-between", alignItems: "center", mb: 2 }}
-          >
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Import from the Excel tool
-            </Typography>
+          <div className="mb-4 flex items-center justify-between">
+            <h6 className="text-h6 font-semibold">Import from the Excel tool</h6>
             <Button
               variant="outlined"
               size="small"
               startIcon={
-                busy ? <CircularProgress size={16} /> : <UploadFileIcon />
+                busy ? <CircularProgress size={16} /> : <FileUp />
               }
               onClick={handlePick}
               disabled={disabled}
-              sx={{ borderRadius: 1, textTransform: "none", px: 2 }}
+              className="rounded px-4 normal-case"
             >
               {busy ? "Reading…" : "Choose file…"}
             </Button>
-          </Stack>
-          <Divider sx={{ mb: 2 }} />
+          </div>
+          <Divider className="mb-4" />
 
-          <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+          <p className="mb-4 text-body2 text-muted">
             Bring an existing Payroll Budget Tool workbook (.xlsm) across in one
             go: every associate, the manual-input sheet, allocations, public
             holidays and the full-time week. Nothing is written until you have
             seen exactly what it would create. It only runs into a plan that has
             no positions yet.
-          </Typography>
+          </p>
 
-          <Stack>
+          <div className="flex flex-col">
             <FormControlLabel
               control={
                 <Checkbox
@@ -348,10 +339,10 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
               }
               label="Benefit blocks (pension, allowances, incentives…)"
             />
-          </Stack>
+          </div>
 
           {options.blocks ? (
-            <Alert severity="warning" sx={{ mt: 1 }}>
+            <Alert severity="warning" className="mt-2">
               The import reads each band's columns, but it cannot know what your
               hotel has <em>used</em> them for — one hotel's "Custom Allowance 2"
               is another's shift differential, and a band's total formula may
@@ -361,21 +352,18 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
               them on the Positions page and paste each column in from Excel.
             </Alert>
           ) : (
-            <Typography
-              variant="body2"
-              sx={{ mt: 1, color: "text.secondary" }}
-            >
+            <p className="mt-2 text-body2 text-muted">
               Blocks are left off by default. The preview still lists every
               benefit band in the file — with the base and account each one uses
               — so you can build them yourself and paste the values in.
-            </Typography>
+            </p>
           )}
 
           <TextField
             select
             size="small"
             fullWidth
-            sx={{ mt: 2 }}
+            className="mt-4"
             label="Excel tool version"
             value={options.version}
             onChange={(event) =>
@@ -400,20 +388,20 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
           </TextField>
 
           {!scenarioId && (
-            <Alert severity="info" sx={{ mt: 2 }}>
+            <Alert severity="info" className="mt-4">
               Select a plan on the Positions page first — the import needs
               somewhere to put the positions.
             </Alert>
           )}
           {message && (
-            <Alert severity={message.severity} sx={{ mt: 2 }}>
+            <Alert severity={message.severity} className="mt-4">
               {message.text}
             </Alert>
           )}
           {report && (
             <Button
               size="small"
-              sx={{ mt: 1, textTransform: "none" }}
+              className="mt-2 normal-case"
               onClick={() => setReport({ ...report })}
             >
               Show the full report again
@@ -432,7 +420,8 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
         <DialogTitle>Import {preview?.sourceFileName}</DialogTitle>
         <DialogContent dividers>
           {preview && (
-            <Stack spacing={2}>
+            // `[&>*]:m-0`: the stack owns the spacing between its children.
+            <div className="flex flex-col gap-4 [&>*]:m-0">
               <Alert severity="warning">
                 This workbook was last used for{" "}
                 <strong>{preview.fileHotelName ?? "an unnamed hotel"}</strong>
@@ -450,7 +439,7 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
                 {versionLine(preview)}
               </Alert>
 
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <div className="flex flex-wrap gap-2">
                 <Chip label={`${preview.positionCount} positions`} />
                 <Chip
                   label={
@@ -468,20 +457,20 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
                 {preview.fullTimeWeeklyHours != null && (
                   <Chip label={`${preview.fullTimeWeeklyHours}h week`} />
                 )}
-              </Stack>
+              </div>
 
               {preview.blocks.length > 0 ? (
-                <Box>
-                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                <div>
+                  <h6 className="mb-2 text-subtitle2">
                     {preview.blocksOmitted
                       ? "Benefit blocks found in this file"
                       : "Blocks it would create"}
-                  </Typography>
+                  </h6>
                   <BlockTable
                     blocks={preview.blocks}
                     omitted={preview.blocksOmitted}
                   />
-                </Box>
+                </div>
               ) : (
                 preview.blocksOmitted === "layout_unknown" && (
                   <Alert severity="warning">
@@ -491,14 +480,14 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
               )}
 
               {preview.skippedBlocks.length > 0 && (
-                <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                <p className="text-body2 text-muted">
                   Empty in this file, so not created:{" "}
                   {preview.skippedBlocks.join(", ")}.
-                </Typography>
+                </p>
               )}
 
               <WarningList warnings={preview.warnings} />
-            </Stack>
+            </div>
           )}
         </DialogContent>
         <DialogActions>
@@ -521,8 +510,9 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
         <DialogTitle>Imported {report?.sourceFileName}</DialogTitle>
         <DialogContent dividers>
           {report && (
-            <Stack spacing={2}>
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+            // `[&>*]:m-0`: the stack owns the spacing between its children.
+            <div className="flex flex-col gap-4 [&>*]:m-0">
+              <div className="flex flex-wrap gap-2">
                 <Chip
                   color="success"
                   label={`${report.positionsCreated} positions`}
@@ -546,19 +536,19 @@ export default function LegacyImportCard({ ou, scenarioId }: LegacyImportCardPro
                     label={`${report.allocationsCreated.length} allocations`}
                   />
                 )}
-              </Stack>
+              </div>
               <BlockTable
                 blocks={report.blocksDetected}
                 omitted={report.blocksOmitted}
               />
               <WarningList warnings={report.warnings} />
-            </Stack>
+            </div>
           )}
         </DialogContent>
         <DialogActions>
           <Button
-            startIcon={<ContentCopyIcon />}
-            sx={{ textTransform: "none" }}
+            startIcon={<Copy />}
+            className="normal-case"
             onClick={() =>
               report && navigator.clipboard.writeText(reportText(report))
             }

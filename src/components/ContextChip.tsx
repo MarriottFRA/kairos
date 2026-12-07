@@ -11,8 +11,8 @@
  */
 
 import { ReactNode, useState } from "react";
-import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
-import { Chip, Menu, SxProps, Theme, Tooltip, alpha } from "@mui/material";
+import { ChevronDown } from "lucide-react";
+import { Chip, Menu, Tooltip } from "@/components/ui";
 
 /**
  * The shared pill styling, exported so a selector that needs its own menu
@@ -21,25 +21,20 @@ import { Chip, Menu, SxProps, Theme, Tooltip, alpha } from "@mui/material";
  * A `size="small"` Chip is 24px tall, which leaves a 16px icon touching the
  * border on both axes. The extra height plus the explicit label/icon gutters
  * are what let the icon breathe inside the pill.
+ *
+ * Pass it as the `className` of a `size="small" variant="outlined"` Chip. The
+ * child selectors address the Chip's own slots: the leading icon is the first
+ * child, the trailing (delete) affordance is the `role="button"` span.
  */
-export const contextChipSx: SxProps<Theme> = (theme) => ({
-  height: 32,
-  borderRadius: 16,
-  borderColor: theme.palette.divider,
-  color: theme.palette.text.secondary,
-  fontWeight: 500,
-  "& .MuiChip-label": { px: 1, fontSize: "0.875rem" },
-  "& .MuiChip-icon": { ml: 1, mr: 0, fontSize: 19 },
-  "& .MuiChip-deleteIcon": {
-    mr: 0.5,
-    color: theme.palette.text.secondary,
-    "&:hover": { color: theme.palette.primary.main },
-  },
-  "&:hover": {
-    backgroundColor: alpha(theme.palette.primary.main, 0.08),
-    borderColor: theme.palette.primary.main,
-  },
-});
+export const contextChipClassName = [
+  "h-8 rounded-2xl border-line text-[0.875rem] font-medium text-muted",
+  // Leading icon
+  "[&>span:first-child:not(:last-child)]:ml-2 [&>span:first-child:not(:last-child)]:mr-0",
+  "[&>span:first-child:not(:last-child)>svg]:size-[19px]",
+  // Trailing dropdown affordance
+  "[&>span[role=button]]:text-muted [&>span[role=button]:hover]:text-primary",
+  "hover:border-primary hover:bg-primary/8",
+].join(" ");
 
 export interface ContextChipProps {
   icon: ReactNode;
@@ -65,7 +60,7 @@ export default function ContextChip({
     <>
       <Tooltip title={tooltip}>
         <Chip
-          icon={icon as never}
+          icon={icon}
           label={label}
           size="small"
           variant="outlined"
@@ -74,9 +69,9 @@ export default function ContextChip({
           onClick={(event) => setAnchorEl(event.currentTarget)}
           // deleteIcon is the only slot that puts an affordance on the trailing
           // edge of a Chip; it opens the menu rather than deleting anything.
-          deleteIcon={<ArrowDropDownIcon />}
+          deleteIcon={<ChevronDown />}
           onDelete={disabled ? undefined : (event) => setAnchorEl(event.currentTarget)}
-          sx={contextChipSx}
+          className={contextChipClassName}
         />
       </Tooltip>
       <Menu
@@ -85,7 +80,7 @@ export default function ContextChip({
         onClose={close}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { sx: { minWidth: 220, mt: 0.5 } } }}
+        paperClassName="mt-1 min-w-[220px]"
       >
         {children(close)}
       </Menu>

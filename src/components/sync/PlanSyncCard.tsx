@@ -43,28 +43,32 @@
  */
 
 import { ReactNode, useState } from "react";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Collapse from "@mui/material/Collapse";
-import Divider from "@mui/material/Divider";
-import IconButton from "@mui/material/IconButton";
-import ListItemText from "@mui/material/ListItemText";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import Popover from "@mui/material/Popover";
-import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import CloudOffOutlinedIcon from "@mui/icons-material/CloudOffOutlined";
-import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
-import CloudDownloadOutlinedIcon from "@mui/icons-material/CloudDownloadOutlined";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import {
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Collapse,
+  Divider,
+  IconButton,
+  ListItemText,
+  Menu,
+  MenuDivider,
+  MenuItem,
+  Popover,
+  Tooltip,
+  cn,
+  iconSize,
+} from "@/components/ui";
+import {
+  ChevronDown,
+  CloudDownload,
+  CloudOff,
+  CloudUpload,
+  MoreHorizontal,
+  MoreVertical,
+} from "lucide-react";
 import { PlanSyncStatus } from "../../shared/kairosSync/ipc";
 import { PlanDelegationSummary } from "../../shared/kairosSync/delegationSummary";
 import { ActivityEntry, Delegation, Lease } from "../../shared/kairosSync/protocol";
@@ -272,27 +276,23 @@ export default function PlanSyncCard({
   };
 
   return (
-    <Card variant="outlined" sx={{ borderRadius: 2, mb: 2 }}>
+    <Card variant="outlined" className="rounded-lg mb-4">
       <CardContent>
-        <Stack
-          direction="row"
-          spacing={2}
-          sx={{ alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap" }}
-        >
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+        <div className="flex gap-4 items-start justify-between flex-wrap">
+          <div className="min-w-0">
+            <h6 className="text-h6 font-semibold">
               {plan.label}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
+            </h6>
+            <p className="text-body2 text-muted">
               {plan.year} · {plan.ou}
-            </Typography>
-          </Box>
+            </p>
+          </div>
 
-          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+          <div className="flex gap-2 flex-wrap">
             {!plan.published && (
               <Chip
                 size="small"
-                icon={<CloudOffOutlinedIcon />}
+                icon={<CloudOff />}
                 label="Not published"
                 variant="outlined"
               />
@@ -339,34 +339,30 @@ export default function PlanSyncCard({
                   color="warning"
                   onClick={(event) => setMenuAnchor(event.currentTarget)}
                 >
-                  <MoreVertIcon fontSize="small" />
+                  <MoreVertical size={iconSize.small} />
                 </IconButton>
               </Tooltip>
             )}
-          </Stack>
-        </Stack>
+          </div>
+        </div>
 
         {/* The headline: what state this plan is in, and what it means. */}
-        <Stack direction="row" spacing={1.5} sx={{ mt: 2, alignItems: "flex-start" }}>
-          <Box
-            sx={{
-              width: 10,
-              height: 10,
-              borderRadius: "50%",
-              mt: 0.75,
-              flexShrink: 0,
-              bgcolor: TONE_COLOUR[state.tone],
-            }}
+        <div className="flex gap-3 mt-4 items-start">
+          <div
+            className={cn(
+              "mt-1.5 h-[10px] w-[10px] shrink-0 rounded-full",
+              TONE_COLOUR[state.tone]
+            )}
           />
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+          <div className="min-w-0">
+            <h6 className="text-subtitle1 font-semibold">
               {state.headline}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
+            </h6>
+            <p className="text-body2 text-muted">
               {state.detail}
-            </Typography>
-          </Box>
-        </Stack>
+            </p>
+          </div>
+        </div>
 
         {/* Below the one-sentence state, above the lease banner. The "somebody
             has finished with Rooms" signal, now as a list of people rather than
@@ -394,31 +390,26 @@ export default function PlanSyncCard({
 
         {children}
 
-        <Divider sx={{ my: 2 }} />
+        <Divider className="my-4" />
 
-        <Stack
-          direction="row"
-          spacing={2}
-          useFlexGap
-          sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}
-        >
+        <div className="flex gap-4 items-center justify-between flex-wrap">
           <Button
             size="small"
             endIcon={
-              <ExpandMoreIcon
-                sx={{
-                  transform: showDetails ? "rotate(180deg)" : undefined,
-                  transition: "transform 150ms",
-                }}
+              <ChevronDown
+                className={cn(
+                  "transition-transform duration-150",
+                  showDetails && "rotate-180"
+                )}
               />
             }
             onClick={() => setShowDetails((open) => !open)}
-            sx={{ color: "text.secondary" }}
+            className="text-muted"
           >
             Details
           </Button>
 
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+          <div className="flex gap-2 items-center flex-wrap">
             {busy && <CircularProgress size={20} />}
             {!plan.published ? (
               // A plan of this name is already up there and is not this one, so
@@ -432,15 +423,13 @@ export default function PlanSyncCard({
                     : ""
                 }
               >
-                <span>
-                  <Button
-                    variant="contained"
-                    onClick={onRegister}
-                    disabled={busy || plan.twinPlanId !== null}
-                  >
-                    Publish to server
-                  </Button>
-                </span>
+                <Button
+                  variant="contained"
+                  onClick={onRegister}
+                  disabled={busy || plan.twinPlanId !== null}
+                >
+                  Publish to server
+                </Button>
               </Tooltip>
             ) : frozen ? (
               // Nothing here works any more. Both buttons are 403s, and drawing
@@ -467,7 +456,7 @@ export default function PlanSyncCard({
                     `PlanPeopleSection` gives them a row of their own built from
                     read scope, carrying the same "Who has what" label. */}
                 <Button
-                  startIcon={<CloudDownloadOutlinedIcon />}
+                  startIcon={<CloudDownload />}
                   onClick={onPreviewPull}
                   disabled={busy}
                   // Enabled even when level, because a manifest can disagree
@@ -491,7 +480,7 @@ export default function PlanSyncCard({
                     greyed-out Publish reads as something broken. */}
                 {!viewOnly && (
                   <Button
-                    startIcon={<CloudUploadOutlinedIcon />}
+                    startIcon={<CloudUpload />}
                     onClick={onPreviewPublish}
                     disabled={busy}
                     color={state.action === "publish" ? "primary" : "inherit"}
@@ -506,31 +495,27 @@ export default function PlanSyncCard({
                       size="small"
                       onClick={(event) => setMoreAnchor(event.currentTarget)}
                     >
-                      <MoreHorizIcon fontSize="small" />
+                      <MoreHorizontal size={iconSize.small} />
                     </IconButton>
                   </Tooltip>
                 )}
               </>
             )}
-          </Stack>
-        </Stack>
+          </div>
+        </div>
 
         {/* One quiet line, right under the buttons it is about. The full answer
             lives in the review dialog — this is only what somebody needs before
             they are willing to open it. Unmounts entirely when there is nothing
             live to say, because a permanent reassurance is not read. */}
         {!frozen && plan.published && (assurance.download || assurance.publish) && (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ display: "block", mt: 1, textAlign: { xs: "left", sm: "right" } }}
-          >
+          <span className="mt-2 block text-left text-caption text-muted min-[600px]:text-right">
             {[assurance.download, assurance.publish].filter(Boolean).join(" ")}
-          </Typography>
+          </span>
         )}
 
         <Collapse in={showDetails} unmountOnExit>
-          <Stack direction="row" spacing={3} useFlexGap sx={{ flexWrap: "wrap", mt: 2 }}>
+          <div className="flex gap-6 flex-wrap mt-4">
             <Detail label="Server version" value={plan.published ? plan.serverVersion : "—"} />
             <Detail label="You have" value={plan.published ? plan.watermark : "—"} />
             <Detail
@@ -540,29 +525,24 @@ export default function PlanSyncCard({
             />
             <Detail label="Last published" value={formatWhen(plan.lastPublishedAt)} />
             <Detail label="Last pulled" value={formatWhen(plan.lastPulledAt)} />
-          </Stack>
+          </div>
 
           {canDelete && (
             // Last thing in the disclosure, quiet, and a long way from Publish.
             // The sentence beside it is the point: people hesitate over this
             // because they think it deletes their work, and it does not.
             <>
-              <Divider sx={{ mt: 2, mb: 1.5 }} />
-              <Stack
-                direction="row"
-                spacing={2}
-                useFlexGap
-                sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}
-              >
-                <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 460 }}>
+              <Divider className="mt-4 mb-3" />
+              <div className="flex gap-4 items-center justify-between flex-wrap">
+                <span className="text-caption text-muted max-w-[460px]">
                   Removes the server&rsquo;s copy only. The plan stays on this
                   computer and keeps working; colleagues lose the ability to
                   download it or publish to it.
-                </Typography>
+                </span>
                 <Button size="small" color="error" onClick={onDeleteFromServer} disabled={busy}>
                   Delete from the server
                 </Button>
-              </Stack>
+              </div>
             </>
           )}
 
@@ -573,19 +553,14 @@ export default function PlanSyncCard({
             // publishes normally. So the button is here, in a disclosure, with
             // the case for keeping it stated first.
             <>
-              <Divider sx={{ mt: 2, mb: 1.5 }} />
-              <Stack
-                direction="row"
-                spacing={2}
-                useFlexGap
-                sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}
-              >
-                <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 460 }}>
+              <Divider className="mt-4 mb-3" />
+              <div className="flex gap-4 items-center justify-between flex-wrap">
+                <span className="text-caption text-muted max-w-[460px]">
                   Kept because of the unpublished changes above. If the owner
                   shares the plan with you again, they publish as normal.
                   Discarding removes the plan and those changes from this
                   computer for good.
-                </Typography>
+                </span>
                 <Button
                   size="small"
                   color="error"
@@ -594,7 +569,7 @@ export default function PlanSyncCard({
                 >
                   Discard this copy
                 </Button>
-              </Stack>
+              </div>
             </>
           )}
         </Collapse>
@@ -607,27 +582,27 @@ export default function PlanSyncCard({
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
       >
         {explainer && (
-          <Box sx={{ p: 2, maxWidth: 400 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+          <div className="p-4 max-w-[400px]">
+            <h6 className="text-subtitle2 font-bold mb-2">
               {viewOnly
                 ? "Shared with you · view only"
                 : plan.relation
                   ? RELATION_LABEL[plan.relation]
                   : ""}
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 1 }}>
+            </h6>
+            <p className="text-body2 mb-2">
               <strong>You can</strong> {explainer.can}
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 1 }}>
+            </p>
+            <p className="text-body2 mb-2">
               <strong>You cannot</strong> {explainer.cannot}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
+            </p>
+            <p className="text-body2 text-muted">
               {explainer.next}
-            </Typography>
+            </p>
             {adminTools && admin && (
               <Button
                 size="small"
-                sx={{ mt: 1 }}
+                className="mt-2"
                 onClick={() => {
                   setRelationAnchor(null);
                   admin.onWhy();
@@ -636,7 +611,7 @@ export default function PlanSyncCard({
                 Why does the server say this?
               </Button>
             )}
-          </Box>
+          </div>
         )}
       </Popover>
 
@@ -691,11 +666,11 @@ export default function PlanSyncCard({
       </Menu>
 
       <Menu anchorEl={menuAnchor} open={menuAnchor !== null} onClose={closeMenu}>
-        <Box sx={{ px: 2, py: 1 }}>
-          <Typography variant="overline" color="warning.main" sx={{ fontWeight: 700 }}>
+        <div className="px-4 py-2">
+          <span className="text-overline uppercase text-warning font-bold">
             Support tools
-          </Typography>
-        </Box>
+          </span>
+        </div>
         <Divider />
         {admin && [
           lease ? (
@@ -718,14 +693,14 @@ export default function PlanSyncCard({
               />
             </MenuItem>
           ) : null,
-          <Divider key="d1" />,
+          <MenuDivider key="d1" />,
           <MenuItem key="why" onClick={runAdmin(admin.onWhy)}>
             <ListItemText primary="Why this access?" secondary="Trace the owner's permissions" />
           </MenuItem>,
           <MenuItem key="export" onClick={runAdmin(admin.onExport)}>
             <ListItemText primary="Export a repro bundle" secondary="Recorded, 20 per day" />
           </MenuItem>,
-          <Divider key="d2" />,
+          <MenuDivider key="d2" />,
           <MenuItem key="transfer" onClick={runAdmin(admin.onTransfer)}>
             <ListItemText primary="Transfer ownership" />
           </MenuItem>,
@@ -734,7 +709,8 @@ export default function PlanSyncCard({
           </MenuItem>,
           <MenuItem key="delete" onClick={runAdmin(admin.onDelete)}>
             <ListItemText
-              primary={<Typography color="error.main">Delete this plan</Typography>}
+              primary="Delete this plan"
+              primaryClassName="text-error"
               secondary="Recoverable by support"
             />
           </MenuItem>,
@@ -754,17 +730,19 @@ function Detail({
   emphasise?: boolean;
 }) {
   return (
-    <Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+    <div>
+      <span className="text-caption text-muted block">
         {label}
-      </Typography>
-      <Typography
-        variant="body2"
-        sx={{ fontWeight: emphasise ? 700 : 500, color: emphasise ? "warning.main" : undefined }}
+      </span>
+      <p
+        className={cn(
+          "text-body2",
+          emphasise ? "font-bold text-warning" : "font-medium"
+        )}
       >
         {value}
-      </Typography>
-    </Box>
+      </p>
+    </div>
   );
 }
 

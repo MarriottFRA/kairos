@@ -16,16 +16,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
-import Paper from "@mui/material/Paper";
-import Snackbar from "@mui/material/Snackbar";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import AddIcon from "@mui/icons-material/Add";
-import HubIcon from "@mui/icons-material/Hub";
+import { Network, Plus } from "lucide-react";
+import { Alert, Button, CircularProgress, Paper, toast } from "@/components/ui";
 import {
   ClusterPositionRefDto,
   HotelClusterDto,
@@ -50,7 +42,8 @@ import DeleteClusterDialog from "../../components/hotelClusters/DeleteClusterDia
 import type { AssignmentsState } from "../../components/hotelClusters/ClusterAssignmentsList";
 import type { ClusterSyncInfo } from "../../shared/hotelClusters/ipc";
 
-type Toast = { severity: "success" | "error" | "info"; message: string } | null;
+/** How long this page's toasts stay up. */
+const TOAST_OPTIONS = { duration: 5000 };
 
 type DialogState = {
   open: boolean;
@@ -82,7 +75,6 @@ export default function HotelClusters() {
   const [adopting, setAdopting] = useState<string | null>(null);
   const navigate = useNavigate();
   const setSelectedHotelOu = useSettingsStore((state) => state.setSelectedHotelOu);
-  const [toast, setToast] = useState<Toast>(null);
   const [syncInfo, setSyncInfo] = useState<ClusterSyncInfo | null>(null);
   const adminTools = useAdminTools();
 
@@ -144,7 +136,7 @@ export default function HotelClusters() {
         })
         .catch((error) => {
           if (!isCancelled())
-            setToast({ severity: "error", message: (error as Error).message });
+            toast.error((error as Error).message, TOAST_OPTIONS);
         })
         .finally(() => {
           if (!isCancelled()) setLoading(false);
@@ -182,13 +174,13 @@ export default function HotelClusters() {
       setAdopting(position.positionId);
       try {
         await adoptClusterPosition(clusterLinkId, position.positionId, position.ou);
-        setToast({
-          severity: "success",
-          message: "Linked — this position now moves with the cluster.",
-        });
+        toast.success(
+          "Linked — this position now moves with the cluster.",
+          TOAST_OPTIONS
+        );
         await loadAssignments(clustersRef.current);
       } catch (error) {
-        setToast({ severity: "error", message: (error as Error).message });
+        toast.error((error as Error).message, TOAST_OPTIONS);
       } finally {
         setAdopting(null);
       }
@@ -216,7 +208,7 @@ export default function HotelClusters() {
           state: { newPositionInCluster: cluster.id },
         });
       } catch (error) {
-        setToast({ severity: "error", message: (error as Error).message });
+        toast.error((error as Error).message, TOAST_OPTIONS);
       }
     },
     [navigate, setSelectedHotelOu]
@@ -236,11 +228,11 @@ export default function HotelClusters() {
         const list = await saveCluster(input);
         setClusters(list);
         setDialog({ open: false, cluster: null, duplicate: false });
-        setToast({ severity: "success", message: "Cluster saved." });
+        toast.success("Cluster saved.", TOAST_OPTIONS);
         void loadAssignments(list);
         void refreshSyncInfo();
       } catch (error) {
-        setToast({ severity: "error", message: (error as Error).message });
+        toast.error((error as Error).message, TOAST_OPTIONS);
       } finally {
         setSaving(false);
       }
@@ -255,18 +247,17 @@ export default function HotelClusters() {
         const list = await deleteCluster(cluster.id);
         setClusters(list);
         setDeleteTarget(null);
-        setToast({ severity: "success", message: "Cluster deleted." });
+        toast.success("Cluster deleted.", TOAST_OPTIONS);
         void loadAssignments(list);
         void refreshSyncInfo();
       } catch (error) {
         const message = (error as Error).message;
-        setToast({
-          severity: "error",
-          message:
-            message === SECURE_DB_LOCKED
-              ? "Position data is locked — sign out and back in before deleting a cluster (its assignments must be cleared)."
-              : message,
-        });
+        toast.error(
+          message === SECURE_DB_LOCKED
+            ? "Position data is locked — sign out and back in before deleting a cluster (its assignments must be cleared)."
+            : message,
+          TOAST_OPTIONS
+        );
       } finally {
         setBusy(false);
       }
@@ -277,17 +268,13 @@ export default function HotelClusters() {
   const empty = !loading && clusters.length === 0;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ alignItems: "center", flexWrap: "wrap" }}
-      >
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openNew}>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-x-4">
+        <Button variant="contained" startIcon={<Plus />} onClick={openNew}>
           New cluster
         </Button>
         {loading && <CircularProgress size={20} />}
-      </Stack>
+      </div>
 
       <ClusterSyncBar info={syncInfo} isAdmin={adminTools.visible} />
 
@@ -315,21 +302,11 @@ export default function HotelClusters() {
       {empty ? (
         <Paper
           variant="outlined"
-          sx={{
-            alignSelf: "center",
-            maxWidth: 560,
-            width: "100%",
-            p: 4,
-            mt: 4,
-            textAlign: "center",
-            borderRadius: 3,
-          }}
+          className="mt-8 w-full max-w-[560px] self-center rounded-xl p-8 text-center"
         >
-          <HubIcon sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
-          <Typography variant="h6" gutterBottom>
-            Share people across hotels
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          <Network size={48} className="mx-auto mb-2 text-disabled" />
+          <h6 className="mb-[0.35em] text-h6">Share people across hotels</h6>
+          <p className="mb-6 text-body2 text-muted">
             A cluster is a group of hotels that share staff. Give each hotel a
             weight — a person split evenly across two hotels is 0.5 + 0.5 —
             then assign positions to the cluster in the Positions grid. Each
@@ -337,13 +314,13 @@ export default function HotelClusters() {
             costs and statistics flex down by it, while headcount stays whole.
             You can keep several clusters (one for HR, one for Finance, …),
             but most properties need just one.
-          </Typography>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openNew}>
+          </p>
+          <Button variant="contained" startIcon={<Plus />} onClick={openNew}>
             New cluster
           </Button>
         </Paper>
       ) : (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+        <div className="flex flex-col gap-2">
           {clusters.map((cluster) => (
             <ClusterCard
               key={cluster.id}
@@ -364,7 +341,7 @@ export default function HotelClusters() {
               onDelete={setDeleteTarget}
             />
           ))}
-        </Box>
+        </div>
       )}
 
       <ClusterDialog
@@ -393,19 +370,6 @@ export default function HotelClusters() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />
-
-      <Snackbar
-        open={!!toast}
-        autoHideDuration={5000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        {toast ? (
-          <Alert severity={toast.severity} onClose={() => setToast(null)}>
-            {toast.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
-    </Box>
+    </div>
   );
 }

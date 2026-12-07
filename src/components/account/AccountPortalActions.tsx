@@ -1,12 +1,6 @@
 import React from 'react';
-import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
-import { alpha, useTheme } from '@mui/material/styles';
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import { Check, Copy, ExternalLink } from 'lucide-react';
+import { Button, cn } from '@/components/ui';
 import { useAccountPortal } from './useAccountPortal';
 
 interface Props {
@@ -29,20 +23,20 @@ const AccountPortalActions: React.FC<Props> = ({
   dense = false,
   fullWidth = false,
 }) => {
-  const theme = useTheme();
   const { url, open, copy, copied, failed } = useAccountPortal();
 
   return (
-    <Box sx={{ width: '100%' }}>
-      <Stack
-        direction={fullWidth ? 'column' : { xs: 'column', sm: 'row' }}
-        spacing={1}
-        sx={{ alignItems: fullWidth ? 'stretch' : { xs: 'stretch', sm: 'center' } }}
+    <div className="w-full">
+      <div
+        className={cn(
+          'flex flex-col items-stretch gap-2',
+          !fullWidth && 'min-[600px]:flex-row min-[600px]:items-center'
+        )}
       >
         <Button
           variant="contained"
           size={dense ? 'small' : 'medium'}
-          startIcon={<OpenInNewRoundedIcon />}
+          startIcon={<ExternalLink />}
           onClick={() => void open()}
           fullWidth={fullWidth}
         >
@@ -51,42 +45,29 @@ const AccountPortalActions: React.FC<Props> = ({
         <Button
           variant="outlined"
           size={dense ? 'small' : 'medium'}
-          startIcon={copied ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}
+          startIcon={copied ? <Check /> : <Copy />}
           onClick={() => void copy()}
           fullWidth={fullWidth}
         >
           {copied ? 'Copied' : 'Copy link'}
         </Button>
-      </Stack>
+      </div>
 
       {failed && (
-        <Typography
-          variant="caption"
-          sx={{ display: 'block', mt: 1, color: theme.palette.warning.main }}
-        >
+        <span className="mt-2 block text-caption text-warning">
           Could not open your browser. Copy the link below and paste it in manually.
-        </Typography>
+        </span>
       )}
 
-      <Typography
-        variant="caption"
-        sx={{
-          display: 'block',
-          mt: dense ? 0.75 : 1.25,
-          fontFamily: 'monospace',
-          fontSize: '0.72rem',
-          wordBreak: 'break-all',
-          color: theme.palette.text.secondary,
-          userSelect: 'text',
-          px: 1,
-          py: 0.5,
-          borderRadius: 1,
-          background: alpha(theme.palette.text.primary, 0.04),
-        }}
+      <span
+        className={cn(
+          'block select-text break-all rounded bg-fg-alpha-4 px-2 py-1 font-[family-name:monospace] text-[0.72rem] leading-[1.66] tracking-[0.03333em] text-muted',
+          dense ? 'mt-1.5' : 'mt-2.5'
+        )}
       >
         {url}
-      </Typography>
-    </Box>
+      </span>
+    </div>
   );
 };
 

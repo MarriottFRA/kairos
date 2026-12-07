@@ -9,12 +9,8 @@
  */
 
 import { ReactNode } from "react";
-import { Box, Button, Chip, Link, Paper, Stack, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
-import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
-import LightbulbOutlinedIcon from "@mui/icons-material/LightbulbOutlined";
-import BugReportOutlinedIcon from "@mui/icons-material/BugReportOutlined";
-import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
+import { Bug, Lightbulb, Mail, Shield } from "lucide-react";
+import { Button, Chip, Link, Paper, iconSize } from "@/components/ui";
 
 // The EMEA reporting inbox the rest of the tool already points at (see
 // Help & Support). One address, so a reply never depends on which screen the
@@ -34,30 +30,19 @@ function Point({
   children: ReactNode;
 }) {
   return (
-    <Stack direction="row" spacing={1.5} sx={{ flex: "1 1 220px", minWidth: 220 }}>
-      <Box
-        sx={{
-          flexShrink: 0,
-          width: 32,
-          height: 32,
-          borderRadius: 1.5,
-          display: "grid",
-          placeItems: "center",
-          color: "primary.main",
-          bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
-        }}
-      >
+    <div className="flex min-w-[220px] flex-[1_1_220px] gap-3">
+      <div className="grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
         {icon}
-      </Box>
-      <Box>
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.4 }}>
+      </div>
+      <div>
+        <h6 className="text-subtitle2 font-bold leading-[1.4]">
           {title}
-        </Typography>
-        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        </h6>
+        <p className="text-body2 text-muted">
           {children}
-        </Typography>
-      </Box>
-    </Stack>
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -65,116 +50,84 @@ export default function BetaNotice() {
   return (
     <Paper
       elevation={0}
-      sx={{
-        mt: 3,
-        p: 3,
-        borderRadius: 3,
-        border: 1,
-        borderColor: "divider",
-        bgcolor: (theme) => alpha(theme.palette.primary.main, 0.03),
-      }}
+      className="mt-6 rounded-xl border border-line bg-primary/3 p-6"
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1.5 }}>
+      <div className="mb-3 flex items-center gap-2">
         <Chip
           size="small"
           label="Beta"
           color="primary"
-          sx={{ height: 22, fontWeight: 700, letterSpacing: "0.04em" }}
+          className="h-[22px] font-bold tracking-[0.04em]"
         />
         {/* Build-time define, same one the login footer and Settings show — the
             version is what makes "shipping most days" checkable rather than a
             claim, so it sits in the header line and not in the small print. */}
-        <Typography
-          variant="caption"
-          sx={{ color: "text.secondary", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
-        >
+        <span className="text-caption font-bold tabular-nums text-muted">
           v{__APP_VERSION__}
-        </Typography>
-        <Box sx={{ width: 3, height: 3, borderRadius: "50%", bgcolor: "text.disabled" }} />
+        </span>
+        <span className="block size-[3px] rounded-full bg-disabled" />
         {/* A live dot, not an animation: the point is that the tool is moving,
             and a pulsing element next to body copy is a distraction on a page
             people sit on for a long time. */}
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
-          <Box
-            sx={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              bgcolor: "success.main",
-            }}
-          />
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-              fontWeight: 600,
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-            }}
-          >
+        <div className="flex items-center gap-1.5">
+          <span className="block size-[7px] rounded-full bg-success" />
+          <span className="text-caption font-semibold uppercase tracking-[0.06em] text-muted">
             In active development
-          </Typography>
-        </Stack>
-      </Stack>
+          </span>
+        </div>
+      </div>
 
-      <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+      <h6 className="mb-2 text-h6 font-bold">
         Built in-house by the EMEA FR&amp;A team
-      </Typography>
+      </h6>
 
-      <Typography variant="body2" sx={{ color: "text.secondary", maxWidth: 760, mb: 1.25 }}>
+      <p className="mb-2.5 max-w-[760px] text-body2 text-muted">
         Kairos is one of the first tools we have taken on end to end ourselves, and it is
         still early. We are shipping improvements most days — new capability, refinements
         to what is already here, and fixes for the things you tell us are wrong.
-      </Typography>
+      </p>
 
-      <Typography variant="body2" sx={{ color: "text.secondary", maxWidth: 760, mb: 2.5 }}>
+      <p className="mb-5 max-w-[760px] text-body2 text-muted">
         We would rather hear from you than not. Feature requests, a workflow that fights
         you, or a number that does not look right — write to us. It is read by the people
         building the tool, and it is what decides what we work on next.
-      </Typography>
+      </p>
 
-      <Stack direction="row" sx={{ flexWrap: "wrap", gap: 2.5, mb: 2.5 }}>
-        <Point icon={<LightbulbOutlinedIcon fontSize="small" />} title="Requests & ideas">
+      <div className="mb-5 flex flex-wrap gap-5">
+        <Point icon={<Lightbulb size={iconSize.small} />} title="Requests & ideas">
           Tell us what the tool should do next, or what it should stop doing.
         </Point>
-        <Point icon={<BugReportOutlinedIcon fontSize="small" />} title="Bugs & odd numbers">
+        <Point icon={<Bug size={iconSize.small} />} title="Bugs & odd numbers">
           A figure that looks wrong is always worth an email. So is a screen that feels wrong.
         </Point>
-        <Point icon={<ShieldOutlinedIcon fontSize="small" />} title="Data-safe updates">
+        <Point icon={<Shield size={iconSize.small} />} title="Data-safe updates">
           The Excel tools before this never destroyed your work across an update. Kairos
           holds that line, and aims to raise it: updates migrate your data forward, never
           over it.
         </Point>
-      </Stack>
+      </div>
 
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1.5}
-        sx={{ alignItems: { sm: "center" } }}
-      >
+      <div className="flex flex-col gap-3 min-[600px]:flex-row min-[600px]:items-center">
         <Button
           variant="contained"
           disableElevation
-          startIcon={<EmailOutlinedIcon />}
+          startIcon={<Mail />}
           href={MAILTO}
-          sx={{ alignSelf: "flex-start", textTransform: "none", fontWeight: 600, px: 2.5 }}
+          className="self-start px-5 font-semibold normal-case"
         >
           Email the team
         </Button>
-        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        <p className="text-body2 text-muted">
           <Link href={MAILTO} underline="hover">
             {SUPPORT_EMAIL}
           </Link>
-        </Typography>
-      </Stack>
+        </p>
+      </div>
 
-      <Typography
-        variant="caption"
-        sx={{ display: "block", color: "text.disabled", mt: 2.5, fontStyle: "italic" }}
-      >
+      <span className="mt-5 block text-caption italic text-disabled">
         Thank you for using it this early, and for telling us what it still needs.
         — EMEA FR&amp;A
-      </Typography>
+      </span>
     </Paper>
   );
 }

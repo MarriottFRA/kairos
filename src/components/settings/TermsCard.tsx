@@ -8,16 +8,17 @@
  */
 
 import { useEffect, useState } from "react";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import GavelIcon from "@mui/icons-material/Gavel";
+import { Gavel } from "lucide-react";
+import {
+  Button,
+  Card,
+  CardContent,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  iconSize,
+} from "@/components/ui";
 
 import { TERMS_TITLE, TERMS_VERSION } from "../../shared/legal/terms";
 import { SETTINGS_KEYS, settingsService } from "../../services/settingsService";
@@ -69,36 +70,32 @@ export default function TermsCard() {
   return (
     <Card
       variant="outlined"
-      sx={{ borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}
+      className="rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
     >
       <CardContent>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: "center", mb: 1 }}
-        >
-          <GavelIcon fontSize="small" sx={{ color: "text.secondary" }} />
-          <Typography variant="h6">Terms of use</Typography>
-        </Stack>
+        <div className="mb-2 flex items-center gap-2">
+          <Gavel size={iconSize.small} className="text-muted" />
+          <h6 className="text-h6">Terms of use</h6>
+        </div>
 
-        <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+        <p className="mb-4 text-body2 text-muted">
           Kairos is provided as is. You control the inputs and remain
           responsible for reviewing every figure it produces before it is used
           or relied upon.
-        </Typography>
+        </p>
 
-        <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 2 }}>
+        <span className="mb-4 block text-caption text-muted">
           {record?.version
             ? `Accepted by ${record.by || "unknown user"} on ${formatAccepted(record.at)} (version ${record.version}${
                 record.version === TERMS_VERSION ? "" : `, current version is ${TERMS_VERSION}`
               }).`
             : "No acceptance recorded on this device yet."}
-        </Typography>
+        </span>
 
         <Button
           variant="outlined"
           onClick={() => setOpen(true)}
-          sx={{ textTransform: "none" }}
+          className="normal-case"
         >
           Review terms
         </Button>
@@ -110,12 +107,12 @@ export default function TermsCard() {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle sx={{ fontWeight: 700 }}>{TERMS_TITLE}</DialogTitle>
+        <DialogTitle className="font-bold">{TERMS_TITLE}</DialogTitle>
         <DialogContent dividers>
           <TermsContent />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpen(false)} sx={{ textTransform: "none" }}>
+          <Button onClick={() => setOpen(false)} className="normal-case">
             Close
           </Button>
         </DialogActions>

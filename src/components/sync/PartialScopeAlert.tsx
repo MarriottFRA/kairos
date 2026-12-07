@@ -16,9 +16,7 @@
  * failure is that the numbers look right.
  */
 
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Typography from "@mui/material/Typography";
+import { Alert, AlertTitle } from "@/components/ui";
 
 const REASONS = {
   allocations:
@@ -40,15 +38,15 @@ export default function PartialScopeAlert({
 }) {
   const count = departments?.length ?? 0;
   return (
-    <Alert severity="warning" sx={{ mb: 2 }}>
+    <Alert severity="warning" className="mb-4">
       <AlertTitle>Not available with partial access</AlertTitle>
-      <Typography variant="body2">{REASONS[surface]}</Typography>
-      <Typography variant="body2" sx={{ mt: 1 }}>
+      <p className="text-body2">{REASONS[surface]}</p>
+      <p className="mt-2 text-body2">
         You have been delegated {count} {count === 1 ? "department" : "departments"}
         {count > 0 && departments ? ` (${departments.join(", ")})` : ""}. Ask the
         plan owner for the rest, or hand your departments back and let them run
         this.
-      </Typography>
+      </p>
     </Alert>
   );
 }

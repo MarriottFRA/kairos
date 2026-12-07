@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { GridInitialState } from "@mui/x-data-grid-premium";
+import type { GridInitialState } from "../../../components/kgrid";
 import { BUILTIN_CATALOG } from "../fieldSeed";
 import {
   COLLAPSIBLE_MONTH_FAMILIES,

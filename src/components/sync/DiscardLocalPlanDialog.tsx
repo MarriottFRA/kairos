@@ -29,16 +29,18 @@
  */
 
 import { useEffect, useState } from "react";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import TextField from "@mui/material/TextField";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  TextField,
+} from "@/components/ui";
 
 export interface DiscardLocalPlanDialogProps {
   open: boolean;
@@ -74,7 +76,7 @@ export default function DiscardLocalPlanDialog({
     <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Discard “{planLabel}” from this computer?</DialogTitle>
       <DialogContent dividers>
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert severity="error" className="mb-4">
           <AlertTitle>
             {pendingChanges === 1
               ? "1 unpublished change goes with it"
@@ -87,14 +89,14 @@ export default function DiscardLocalPlanDialog({
 
         {/* The case AGAINST pressing the button, before the button. This copy is
             being kept for a reason and the user may not know what it is. */}
-        <DialogContentText sx={{ mb: 2 }}>
+        <DialogContentText className="mb-4">
           This plan is only still here because of that unpublished work. If{" "}
           {ownerEmail ?? "its owner"} shares it with you again, your changes
           publish as normal and nothing is lost — so the usual answer is to leave
           it alone and ask them.
         </DialogContentText>
 
-        <DialogContentText sx={{ mb: 2 }}>
+        <DialogContentText className="mb-4">
           Discard it if you know the work was not meant to go, or you are not
           getting access back.
         </DialogContentText>

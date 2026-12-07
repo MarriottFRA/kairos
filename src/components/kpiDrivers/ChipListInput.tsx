@@ -8,9 +8,7 @@
  */
 
 import { useState, KeyboardEvent } from "react";
-import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
-import TextField from "@mui/material/TextField";
+import { Chip, TextField } from "@/components/ui";
 
 export interface ChipListInputProps {
   label: string;
@@ -52,7 +50,7 @@ export default function ChipListInput({
   const remove = (token: string) => onChange(values.filter((v) => v !== token));
 
   return (
-    <Box>
+    <div>
       <TextField
         label={label}
         value={draft}
@@ -67,7 +65,7 @@ export default function ChipListInput({
         fullWidth
       />
       {values.length > 0 && (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 1 }}>
+        <div className="mt-2 flex flex-wrap gap-1">
           {values.map((token) => (
             <Chip
               key={token}
@@ -76,8 +74,8 @@ export default function ChipListInput({
               onDelete={disabled ? undefined : () => remove(token)}
             />
           ))}
-        </Box>
+        </div>
       )}
-    </Box>
+    </div>
   );
 }

@@ -13,31 +13,29 @@
  */
 
 import { useEffect, useState } from "react";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Checkbox from "@mui/material/Checkbox";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
-import UploadFileIcon from "@mui/icons-material/UploadFile";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import { Copy, FileUp } from "lucide-react";
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControlLabel,
+  MenuItem,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+} from "@/components/ui";
 
 import {
   DEFAULT_ORACLE_IMPORT_OPTIONS,
@@ -88,16 +86,14 @@ function WarningList({ warnings }: { warnings: string[] }) {
   if (warnings.length === 0) return null;
   return (
     <Alert severity="info">
-      <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-        Worth knowing ({warnings.length})
-      </Typography>
-      <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+      <h6 className="mb-1 text-subtitle2">Worth knowing ({warnings.length})</h6>
+      <ul className="m-0 list-disc pl-5">
         {warnings.map((warning) => (
-          <Typography key={warning} component="li" variant="body2" sx={{ mb: 0.5 }}>
+          <li key={warning} className="mb-1 text-body2">
             {warning}
-          </Typography>
+          </li>
         ))}
-      </Box>
+      </ul>
     </Alert>
   );
 }
@@ -107,8 +103,8 @@ function SkippedTable({ rows }: { rows: OracleSkippedRow[] }) {
   const [open, setOpen] = useState(false);
   if (rows.length === 0) return null;
   return (
-    <Box>
-      <Button size="small" sx={{ textTransform: "none", pl: 0 }} onClick={() => setOpen((v) => !v)}>
+    <div>
+      <Button size="small" className="pl-0 normal-case" onClick={() => setOpen((v) => !v)}>
         {open ? "Hide" : `${rows.length} row(s) will not be imported — show`}
       </Button>
       {open && (
@@ -127,7 +123,7 @@ function SkippedTable({ rows }: { rows: OracleSkippedRow[] }) {
                 <TableCell align="right">{row.sheetRow}</TableCell>
                 <TableCell>{row.empNumber || "—"}</TableCell>
                 <TableCell>{row.name}</TableCell>
-                <TableCell sx={{ color: "text.secondary" }}>
+                <TableCell className="text-muted">
                   <strong>{SKIP_REASON_LABELS[row.reason]}.</strong> {row.detail}
                 </TableCell>
               </TableRow>
@@ -135,7 +131,7 @@ function SkippedTable({ rows }: { rows: OracleSkippedRow[] }) {
           </TableBody>
         </Table>
       )}
-    </Box>
+    </div>
   );
 }
 
@@ -290,36 +286,31 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
     <>
       <Card
         variant="outlined"
-        sx={{ borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}
+        className="rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
       >
         <CardContent>
-          <Stack
-            direction="row"
-            sx={{ justifyContent: "space-between", alignItems: "center", mb: 2 }}
-          >
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Import an Oracle report
-            </Typography>
+          <div className="mb-4 flex items-center justify-between">
+            <h6 className="text-h6 font-semibold">Import an Oracle report</h6>
             <Button
               variant="outlined"
               size="small"
-              startIcon={busy ? <CircularProgress size={16} /> : <UploadFileIcon />}
+              startIcon={busy ? <CircularProgress size={16} /> : <FileUp />}
               onClick={handlePick}
               disabled={disabled}
-              sx={{ borderRadius: 1, textTransform: "none", px: 2 }}
+              className="rounded px-4 normal-case"
             >
               {busy ? "Reading…" : "Choose file…"}
             </Button>
-          </Stack>
-          <Divider sx={{ mb: 2 }} />
+          </div>
+          <Divider className="mb-4" />
 
-          <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+          <p className="mb-4 text-body2 text-muted">
             Add the associates an Oracle HR export lists to the plan you have
             selected — name, employee number, department, contract hours, days
             off, public holidays, salary and annual leave. Anyone already in the
             plan is skipped, so you can re-run it against a refreshed extract.
             Nothing already in the plan is changed or removed.
-          </Typography>
+          </p>
 
           <FormControlLabel
             control={
@@ -333,20 +324,20 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
           />
 
           {!scenarioId && (
-            <Alert severity="info" sx={{ mt: 2 }}>
+            <Alert severity="info" className="mt-4">
               Select a plan on the Positions page first — the import needs
               somewhere to put the positions.
             </Alert>
           )}
           {message && (
-            <Alert severity={message.severity} sx={{ mt: 2 }}>
+            <Alert severity={message.severity} className="mt-4">
               {message.text}
             </Alert>
           )}
           {report && (
             <Button
               size="small"
-              sx={{ mt: 1, textTransform: "none" }}
+              className="mt-2 normal-case"
               onClick={() => setReport({ ...report })}
             >
               Show the full report again
@@ -365,7 +356,7 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
         <DialogTitle>Import {preview?.sourceFileName}</DialogTitle>
         <DialogContent dividers>
           {preview && (
-            <Stack spacing={2}>
+            <div className="flex flex-col gap-4">
               <Alert severity="warning">
                 This adds <strong>{preview.positionCount}</strong> position(s) to a
                 plan that already has <strong>{preview.existingPositionCount}</strong>
@@ -373,23 +364,21 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
                 no undo.
               </Alert>
 
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <div className="flex flex-wrap gap-2">
                 <Chip label={`${preview.positionCount} to add`} />
                 <Chip label={`${preview.skipped.length} skipped`} />
                 <Chip
                   label={`sheet "${preview.sheetName}", headings on row ${preview.headerRow}`}
                 />
-              </Stack>
+              </div>
 
-              <Box>
-                <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-                  The first rows as they were read
-                </Typography>
-                <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
+              <div>
+                <h6 className="mb-1 text-subtitle2">The first rows as they were read</h6>
+                <p className="mb-2 text-body2 text-muted">
                   The old macro read most of these columns by position rather than
                   by heading. Check them against the file before importing.
-                </Typography>
-                <Box sx={{ overflowX: "auto" }}>
+                </p>
+                <div className="overflow-x-auto">
                   <Table size="small">
                     <TableHead>
                       <TableRow>
@@ -433,13 +422,11 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
                       ))}
                     </TableBody>
                   </Table>
-                </Box>
-              </Box>
+                </div>
+              </div>
 
-              <Box>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                  Percentages the macro applied
-                </Typography>
+              <div>
+                <h6 className="mb-2 text-subtitle2">Percentages the macro applied</h6>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
@@ -476,7 +463,7 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
                       return (
                         <TableRow key={key}>
                           <TableCell>{ORACLE_BAND_LABELS[key]}</TableCell>
-                          <TableCell sx={{ minWidth: 240 }}>
+                          <TableCell className="min-w-[240px]">
                             <TextField
                               select
                               size="small"
@@ -501,7 +488,7 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
                               <MenuItem value={OFF_VALUE}>Don&apos;t import</MenuItem>
                             </TextField>
                           </TableCell>
-                          <TableCell align="right" sx={{ width: 120 }}>
+                          <TableCell align="right" className="w-[120px]">
                             <TextField
                               size="small"
                               type="number"
@@ -513,10 +500,10 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
                                   rate: Number.isFinite(percent) ? percent / 100 : 0,
                                 });
                               }}
-                              slotProps={{ input: { endAdornment: "%" } }}
+                              endAdornment="%"
                             />
                           </TableCell>
-                          <TableCell sx={{ width: 140 }}>
+                          <TableCell className="w-[140px]">
                             <TextField
                               size="small"
                               value={state.accountCode ?? ""}
@@ -526,7 +513,7 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
                               }
                             />
                           </TableCell>
-                          <TableCell sx={{ color: "text.secondary" }}>
+                          <TableCell className="text-muted">
                             {state.mode === "off" ? "—" : baseSummary}
                             {state.mode !== "off" && baseDiffers ? " ⚠" : ""}
                           </TableCell>
@@ -535,37 +522,30 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
                     })}
                   </TableBody>
                 </Table>
-              </Box>
+              </div>
 
               <SkippedTable rows={preview.skipped} />
 
-              <Box>
-                <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-                  What filled the gaps
-                </Typography>
-                <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+              <div>
+                <h6 className="mb-1 text-subtitle2">What filled the gaps</h6>
+                <ul className="m-0 list-disc pl-5">
                   {preview.sourcedFields.map((field) => (
-                    <Typography
-                      key={field.label}
-                      component="li"
-                      variant="body2"
-                      sx={{ color: "text.secondary", mb: 0.25 }}
-                    >
+                    <li key={field.label} className="mb-0.5 text-body2 text-muted">
                       <strong>{field.label}</strong> — {field.summary}
-                    </Typography>
+                    </li>
                   ))}
-                </Box>
-              </Box>
+                </ul>
+              </div>
 
               {preview.unknownDepartments.length > 0 && (
-                <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                <p className="text-body2 text-muted">
                   Not in the mapping tables:{" "}
                   {preview.unknownDepartments.join(", ")}.
-                </Typography>
+                </p>
               )}
 
               <WarningList warnings={preview.warnings} />
-            </Stack>
+            </div>
           )}
         </DialogContent>
         <DialogActions>
@@ -589,8 +569,8 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
         <DialogTitle>Imported {report?.sourceFileName}</DialogTitle>
         <DialogContent dividers>
           {report && (
-            <Stack spacing={2}>
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap gap-2">
                 <Chip color="success" label={`${report.positionsCreated} positions`} />
                 <Chip label={`${report.skipped.length} skipped`} />
                 {report.blocksCreated.length > 0 && (
@@ -602,7 +582,7 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
                 {report.blocksReused.length > 0 && (
                   <Chip label={`${report.blocksReused.length} block(s) reused`} />
                 )}
-              </Stack>
+              </div>
 
               <Table size="small">
                 <TableHead>
@@ -633,13 +613,13 @@ export default function OracleImportCard({ ou, scenarioId }: OracleImportCardPro
 
               <SkippedTable rows={report.skipped} />
               <WarningList warnings={report.warnings} />
-            </Stack>
+            </div>
           )}
         </DialogContent>
         <DialogActions>
           <Button
-            startIcon={<ContentCopyIcon />}
-            sx={{ textTransform: "none" }}
+            startIcon={<Copy />}
+            className="normal-case"
             onClick={() => report && navigator.clipboard.writeText(reportText(report))}
           >
             Copy report

@@ -1,11 +1,5 @@
 import React from 'react';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
-import Stack from '@mui/material/Stack';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@/components/ui';
 import AccountPortalActions from './AccountPortalActions';
 
 interface Props {
@@ -36,14 +30,12 @@ const AccountPortalDialog: React.FC<Props> = ({
   actionLabel,
 }) => (
   <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-    <DialogTitle sx={{ fontWeight: 700 }}>{title}</DialogTitle>
+    <DialogTitle className="font-bold">{title}</DialogTitle>
     <DialogContent>
-      <Stack spacing={2}>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {message}
-        </Typography>
+      <div className="flex flex-col gap-4">
+        <p className="text-body2 text-muted">{message}</p>
         <AccountPortalActions label={actionLabel} />
-      </Stack>
+      </div>
     </DialogContent>
     <DialogActions>
       <Button onClick={onClose}>Close</Button>

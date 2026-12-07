@@ -30,37 +30,35 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Chip from "@mui/material/Chip";
-import Collapse from "@mui/material/Collapse";
-import Dialog from "@mui/material/Dialog";
-import Divider from "@mui/material/Divider";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import LinearProgress from "@mui/material/LinearProgress";
-import Paper from "@mui/material/Paper";
-import Skeleton from "@mui/material/Skeleton";
-import Snackbar from "@mui/material/Snackbar";
-import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import AssignmentReturnOutlinedIcon from "@mui/icons-material/AssignmentReturnOutlined";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
+import { ChevronDown, RefreshCw, Undo2, Users } from "lucide-react";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  Collapse,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Divider,
+  LinearProgress,
+  Paper,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+  Tooltip,
+  cn,
+  iconSize,
+  toast,
+} from "@/components/ui";
 import { useSelectedHotel } from "../../store/settings";
 import {
   activity as activityCall,
@@ -112,7 +110,15 @@ import GrantDelegationDialog from "../../components/sync/GrantDelegationDialog";
 import HandbackDialog from "../../components/sync/HandbackDialog";
 import ReviewDialog from "../../components/sync/ReviewDialog";
 
-type Toast = { severity: "success" | "error" | "info" | "warning"; message: string } | null;
+type Notice = { severity: "success" | "error" | "info" | "warning"; message: string };
+
+/**
+ * One notice at a time, as this page always showed them: re-using the id swaps
+ * the message in place rather than stacking a second toast.
+ */
+function notify(notice: Notice): void {
+  toast[notice.severity](notice.message, { id: "delegation-page" });
+}
 
 /**
  * A download started from one delegate's card.
@@ -165,7 +171,6 @@ export default function DelegationPage() {
   const [candidatesLoading, setCandidatesLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState<Toast>(null);
 
   const [grantOpen, setGrantOpen] = useState(false);
   const [overlap, setOverlap] = useState<PartialOverlapContext | null>(null);
@@ -443,7 +448,7 @@ export default function DelegationPage() {
       setBusy(false);
 
       if (syncFailed(result)) {
-        setToast({ severity: "error", message: result.error.message });
+        notify({ severity: "error", message: result.error.message });
         return;
       }
       if (result.data.outcome === "partial-overlap") {
@@ -454,7 +459,7 @@ export default function DelegationPage() {
       }
       setOverlap(null);
       setGrantOpen(false);
-      setToast({ severity: "success", message: "Delegated." });
+      notify({ severity: "success", message: "Delegated." });
       await refresh();
     },
     [ou, planId, refresh]
@@ -468,7 +473,7 @@ export default function DelegationPage() {
       setBusy(false);
 
       if (syncFailed(result)) {
-        setToast({ severity: "error", message: result.error.message });
+        notify({ severity: "error", message: result.error.message });
         return;
       }
       if (result.data.outcome === "unsynced-work") {
@@ -478,7 +483,7 @@ export default function DelegationPage() {
       setRevoking(null);
       setUnsynced(null);
       setRevokeReason("");
-      setToast({
+      notify({
         severity: result.data.unsyncedAtRevoke ? "warning" : "success",
         message:
           result.data.warning ??
@@ -531,10 +536,10 @@ export default function DelegationPage() {
           handbackNote.trim() || undefined
         );
         if (syncFailed(result)) {
-          setToast({ severity: "error", message: result.error.message });
+          notify({ severity: "error", message: result.error.message });
           return false;
         }
-        setToast({
+        notify({
           severity: "success",
           message: `${target.department} handed back. You can still see it, but not edit it.`,
         });
@@ -561,10 +566,10 @@ export default function DelegationPage() {
           });
           return false;
         }
-        setToast({ severity: "error", message: result.error.message });
+        notify({ severity: "error", message: result.error.message });
         return false;
       }
-      setToast({
+      notify({
         severity: "success",
         message: `${result.data.departments.length} departments handed back. You can still see them.`,
       });
@@ -608,7 +613,7 @@ export default function DelegationPage() {
     const published = await publishCall(ou, planId);
     if (syncFailed(published)) {
       setBusy(false);
-      setToast({ severity: "error", message: published.error.message });
+      notify({ severity: "error", message: published.error.message });
       return;
     }
     if (published.data.conflicts.length > 0 || published.data.rejected.length > 0) {
@@ -644,10 +649,10 @@ export default function DelegationPage() {
       setMakingViewOnly(null);
 
       if (syncFailed(result)) {
-        setToast({ severity: "error", message: result.error.message });
+        notify({ severity: "error", message: result.error.message });
         return;
       }
-      setToast({
+      notify({
         severity: "success",
         message: canEdit
           ? `${delegation.delegateEmail} can edit again.`
@@ -674,7 +679,7 @@ export default function DelegationPage() {
       if (!syncFailed(result)) reopened += 1;
     }
     setBusy(false);
-    setToast(
+    notify(
       reopened === handedBackRows.length
         ? { severity: "success", message: `${reopened} departments reopened.` }
         : {
@@ -701,7 +706,7 @@ export default function DelegationPage() {
         if (!syncFailed(result)) reopened += 1;
       }
       setBusy(false);
-      setToast(
+      notify(
         reopened === codes.length
           ? {
               severity: "success",
@@ -739,7 +744,7 @@ export default function DelegationPage() {
       setBusy(false);
 
       if (syncFailed(preview)) {
-        setToast({ severity: "error", message: preview.error.message });
+        notify({ severity: "error", message: preview.error.message });
         return;
       }
       const pendingByDepartment = syncFailed(pending) ? {} : pending.data.byDepartment;
@@ -769,11 +774,11 @@ export default function DelegationPage() {
     setBusy(false);
 
     if (syncFailed(result)) {
-      setToast({ severity: "error", message: result.error.message });
+      notify({ severity: "error", message: result.error.message });
       return;
     }
     setPullReview(null);
-    setToast({
+    notify({
       severity: "success",
       message: `Downloaded ${result.data.total} ${
         result.data.total === 1 ? "row" : "rows"
@@ -788,7 +793,7 @@ export default function DelegationPage() {
       setBusy(true);
       const result = await reopenCall(ou, planId, delegationId, code);
       setBusy(false);
-      setToast(
+      notify(
         syncFailed(result)
           ? { severity: "error", message: result.error.message }
           : { severity: "success", message: `${code} reopened.` }
@@ -814,11 +819,11 @@ export default function DelegationPage() {
 
   if (!ou || !planId) {
     return (
-      <Box sx={{ p: 3 }}>
+      <div className="p-6">
         <Alert severity="info">
           Open this page from the Sync tab so it knows which plan you mean.
         </Alert>
-      </Box>
+      </div>
     );
   }
 
@@ -831,7 +836,7 @@ export default function DelegationPage() {
    */
   if (identity.atAnotherHotel) {
     return (
-      <Box sx={{ p: 3 }}>
+      <div className="p-6">
         <Alert severity="info">
           <AlertTitle>This plan is at another hotel</AlertTitle>
           <strong>
@@ -846,44 +851,44 @@ export default function DelegationPage() {
           <strong>{identity.hotelName ?? ou}</strong>. Switch hotel at the top of
           the window and this page will open it.
         </Alert>
-      </Box>
+      </div>
     );
   }
 
   if (identity.unknown) {
     return (
-      <Box sx={{ p: 3 }}>
+      <div className="p-6">
         <Alert severity="warning">
           <AlertTitle>That plan is not one of yours</AlertTitle>
           Nothing at this hotel, and nothing shared with you anywhere, has that
           id. Open the Delegation page from the Sync tab so it knows which plan
           you mean.
         </Alert>
-      </Box>
+      </div>
     );
   }
 
   return (
-    <Box sx={{ p: 3 }}>
+    <div className="p-6">
       {/* Which plan, before anything else on the page. Handing departments back
           on a plan you mis-clicked is expensive, and this used to render a
           hardcoded "Delegation" over an opaque id. */}
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start", mb: 1 }}>
-        <GroupsOutlinedIcon color="primary" sx={{ mt: 1 }} />
-        <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-          <Typography variant="overline" color="text.secondary">
+      <div className="mb-2 flex items-start gap-3">
+        <Users size={iconSize.medium} className="mt-2 shrink-0 text-primary" />
+        <div className="min-w-0 grow">
+          <span className="text-overline uppercase text-muted">
             Delegation
-          </Typography>
+          </span>
           {identity.label === null && identity.loading ? (
             // A skeleton rather than a placeholder name: flashing the wrong plan
             // for a moment is worse than showing nothing for one.
-            <Skeleton variant="text" width={280} sx={{ fontSize: "2.125rem" }} />
+            <Skeleton variant="text" width={280} className="text-[2.125rem]" />
           ) : (
-            <Typography variant="h4" sx={{ fontWeight: 600 }}>
+            <h4 className="text-h4 font-semibold">
               {identity.label ?? "This plan"}
-            </Typography>
+            </h4>
           )}
-          <Typography variant="body2" color="text.secondary">
+          <p className="text-body2 text-muted">
             {[
               identity.year,
               identity.hotelName ?? identity.ou ?? ou,
@@ -891,25 +896,25 @@ export default function DelegationPage() {
             ]
               .filter(Boolean)
               .join(" · ")}
-          </Typography>
-        </Box>
+          </p>
+        </div>
         {isOwner && (
           <Button variant="contained" onClick={() => setGrantOpen(true)} disabled={busy}>
             Delegate departments
           </Button>
         )}
-      </Stack>
+      </div>
 
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+      <p className="mb-6 text-body2 text-muted">
         Departments you delegate become editable by that person and read-only for
         you until you withdraw. Sharing a department <strong>view only</strong> is
         different: they can read it, and you carry on editing as normal.
-      </Typography>
+      </p>
 
-      {loading && <LinearProgress sx={{ mb: 2 }} />}
+      {loading && <LinearProgress className="mb-4" />}
 
       {ownership && !ownership.structureEditableByMe && isOwner && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <Alert severity="warning" className="mb-4">
           <AlertTitle>Your access has changed</AlertTitle>
           You still own this plan, but you no longer meet the requirements to edit
           its columns, blocks and schemes. You can still edit your own departments.
@@ -917,7 +922,7 @@ export default function DelegationPage() {
       )}
 
       {viewOnly && (
-        <Alert severity="info" sx={{ mb: 3 }}>
+        <Alert severity="info" className="mb-6">
           <AlertTitle>This plan was shared with you to look at</AlertTitle>
           You can read{" "}
           {ownership?.departments.map((row) => row.code).join(", ")} and download
@@ -940,7 +945,7 @@ export default function DelegationPage() {
       {isOwner && handedBackRows.length > 0 && (
         <Alert
           severity="info"
-          sx={{ mb: 3 }}
+          className="mb-6"
           action={
             <Button
               color="inherit"
@@ -958,13 +963,13 @@ export default function DelegationPage() {
               : `${handedBackRows.length} departments have been handed back to you`}
           </AlertTitle>
           {handedBackRows.map((entry) => (
-            <Typography key={`${entry.delegationId}:${entry.code}`} variant="body2">
+            <p key={`${entry.delegationId}:${entry.code}`} className="text-body2">
               <strong>{entry.code}</strong> — {entry.email}
               {entry.handedBackAt ? `, ${formatWhen(entry.handedBackAt)}` : ""}
               {entry.handedBackNote ? ` — “${entry.handedBackNote}”` : ""}
-            </Typography>
+            </p>
           ))}
-          <Typography variant="body2" sx={{ mt: 1 }}>
+          <p className="mt-2 text-body2">
             {serverAhead === false ? (
               // Already collected. The handback itself does not expire — it
               // stands until a department is reopened — so this banner outlived
@@ -982,19 +987,16 @@ export default function DelegationPage() {
                 finished after all.
               </>
             )}
-          </Typography>
+          </p>
         </Alert>
       )}
 
-      <Card variant="outlined" sx={{ borderRadius: 2, mb: 3 }}>
+      <Card variant="outlined" className="mb-6 rounded-lg">
         <CardContent>
-          <Stack
-            direction="row"
-            sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.5 }}
-          >
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+          <div className="mb-1 flex items-center justify-between">
+            <h6 className="text-h6 font-semibold">
               Departments
-            </Typography>
+            </h6>
             {/* The one control on this page that ignores the cache.
                 It exists because the change that matters here — somebody
                 handing a department back — happens on their computer, not this
@@ -1002,26 +1004,24 @@ export default function DelegationPage() {
                 click settles whether a lock is this computer's memory or the
                 server's answer. */}
             <Tooltip title="Ask the server again, ignoring anything this computer remembers.">
-              <span>
-                <Button
-                  size="small"
-                  startIcon={<RefreshIcon />}
-                  disabled={loading || busy || !planId}
-                  onClick={() => void refresh({ unconditional: true })}
-                >
-                  Re-check my access
-                </Button>
-              </span>
+              <Button
+                size="small"
+                startIcon={<RefreshCw />}
+                disabled={loading || busy || !planId}
+                onClick={() => void refresh({ unconditional: true })}
+              >
+                Re-check my access
+              </Button>
             </Tooltip>
-          </Stack>
+          </div>
           {/* Said once, here, rather than on a card of its own: this table is
               now where a delegate gives work back from. */}
           {myHoldings.length > 0 && (
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <p className="mb-4 text-body2 text-muted">
               Hand a department back when you are finished with it. You keep
               being able to see it, and the owner can give it back to you in one
               click.
-            </Typography>
+            </p>
           )}
 
           {/* Only the rows that carry information. When and why a department
@@ -1057,26 +1057,26 @@ export default function DelegationPage() {
           )}
 
           {interestingRows.length === 0 && routineRows.length > 0 && (
-            <Typography variant="body2" color="text.secondary">
+            <p className="text-body2 text-muted">
               Nothing is delegated. You hold{" "}
               {routineRows.length === 1
                 ? "the only department"
                 : `all ${routineRows.length} departments`}
               .
-            </Typography>
+            </p>
           )}
 
           {routineRows.length > 0 && (
             <>
               <Button
                 size="small"
-                sx={{ mt: interestingRows.length > 0 ? 1.5 : 1, color: "text.secondary" }}
+                className={cn(interestingRows.length > 0 ? "mt-3" : "mt-2", "text-muted")}
                 endIcon={
-                  <ExpandMoreIcon
-                    sx={{
-                      transform: showRoutine ? "rotate(180deg)" : undefined,
-                      transition: "transform 150ms",
-                    }}
+                  <ChevronDown
+                    className={cn(
+                      "transition-transform duration-150",
+                      showRoutine && "rotate-180"
+                    )}
                   />
                 }
                 onClick={() => setShowRoutine((open) => !open)}
@@ -1085,7 +1085,7 @@ export default function DelegationPage() {
                 {routineRows.length === 1 ? "department" : "departments"} you hold
               </Button>
               <Collapse in={showRoutine} unmountOnExit>
-                <Table size="small" sx={{ mt: 1 }}>
+                <Table size="small" className="mt-2">
                   <TableHead>
                     <TableRow>
                       <TableCell>Department</TableCell>
@@ -1115,9 +1115,9 @@ export default function DelegationPage() {
           )}
 
           {(ownership?.departments ?? []).length === 0 && !loading && (
-            <Typography variant="body2" color="text.secondary">
+            <p className="text-body2 text-muted">
               No departments to show. Add positions with a department code first.
-            </Typography>
+            </p>
           )}
 
           {/* Only drawn when it is provably true: two sources that do not share
@@ -1126,7 +1126,7 @@ export default function DelegationPage() {
               wrong" warning that fired on a hunch would be worse than the
               silence it replaces. */}
           {disputed.length > 0 && proven === planId && (
-            <Alert severity="warning" sx={{ mt: 2 }}>
+            <Alert severity="warning" className="mt-4">
               <AlertTitle>
                 {disputed.join(", ")} {disputed.length === 1 ? "has" : "have"} been
                 handed back to you, but the server still lists{" "}
@@ -1147,11 +1147,11 @@ export default function DelegationPage() {
               refuses outright when there is unpublished work. */}
           {myHoldings.length > 1 && (
             <>
-              <Divider sx={{ my: 1.5 }} />
+              <Divider className="my-3" />
               <Button
                 size="small"
                 disabled={busy}
-                startIcon={<AssignmentReturnOutlinedIcon />}
+                startIcon={<Undo2 />}
                 onClick={() => void openHandback(null)}
               >
                 Hand all {myHoldings.length} back
@@ -1163,26 +1163,20 @@ export default function DelegationPage() {
 
       {delegations.length > 0 && (
         <>
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5 }}>
+          <h6 className="mb-3 text-h6 font-semibold">
             Delegations
-          </Typography>
+          </h6>
 
           {delegations.map((delegation) => (
-            <Box
+            <div
               key={delegation.id}
               ref={(node: HTMLDivElement | null) => {
                 if (delegation.id === anchoredId) anchorRef.current = node;
               }}
-              sx={
-                delegation.id === anchoredId
-                  ? {
-                      borderRadius: 2,
-                      outline: "2px solid",
-                      outlineColor: "primary.main",
-                      outlineOffset: 2,
-                    }
-                  : undefined
-              }
+              className={cn(
+                delegation.id === anchoredId &&
+                  "rounded-lg outline-2 outline-offset-2 outline-solid outline-primary"
+              )}
             >
             <DelegationCard
               delegation={delegation}
@@ -1207,7 +1201,7 @@ export default function DelegationPage() {
               onReopenAll={(target) => void handleReopenFor(target)}
               onDownload={(target) => void handlePreviewPull(target)}
             />
-            </Box>
+            </div>
           ))}
 
           {/* Somebody in the plan who is not a delegate — the owner on another
@@ -1215,12 +1209,12 @@ export default function DelegationPage() {
               fold them into and dropping them silently would lose the one
               question the old presence list answered. */}
           {unmatchedActivity.length > 0 && (
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+            <span className="block text-caption text-muted">
               Also in this plan right now:{" "}
               {unmatchedActivity
                 .map((entry) => `${entry.email} (seen ${formatWhen(entry.seenAt)})`)
                 .join(", ")}
-            </Typography>
+            </span>
           )}
         </>
       )}
@@ -1231,25 +1225,17 @@ export default function DelegationPage() {
       {isOwner && delegations.length === 0 && !loading && (
         <Paper
           variant="outlined"
-          sx={{
-            maxWidth: 560,
-            width: "100%",
-            p: 4,
-            mt: 1,
-            mx: "auto",
-            textAlign: "center",
-            borderRadius: 3,
-          }}
+          className="mx-auto mt-2 w-full max-w-[560px] rounded-xl p-8 text-center"
         >
-          <GroupsOutlinedIcon sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
-          <Typography variant="h6" gutterBottom>
+          <Users size={48} className="mx-auto mb-2 text-disabled" />
+          <h6 className="mb-[0.35em] text-h6">
             Nobody is helping with this plan yet
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          </h6>
+          <p className="mb-6 text-body2 text-muted">
             Give a colleague one or more departments and they can budget them on
             their own machine. You keep everything else, you can see what they have
             done, and you can take a department back at any time.
-          </Typography>
+          </p>
           <Button variant="contained" disabled={busy} onClick={() => setGrantOpen(true)}>
             Delegate departments
           </Button>
@@ -1282,7 +1268,7 @@ export default function DelegationPage() {
       >
         <DialogTitle>Withdraw delegation</DialogTitle>
         <DialogContent dividers>
-          <DialogContentText sx={{ mb: 2 }}>
+          <DialogContentText className="mb-4">
             {revoking?.delegateEmail} will lose the ability to edit{" "}
             {revoking?.effectiveDepartments.join(", ")}. You will be able to edit
             those departments again.
@@ -1292,22 +1278,22 @@ export default function DelegationPage() {
             // The whole point of presence reporting. Say plainly that the work
             // survives, because "it is not lost" is the question the owner is
             // actually asking.
-            <Alert severity="warning" sx={{ mb: 2 }}>
+            <Alert severity="warning" className="mb-4">
               <AlertTitle>They have unpublished work</AlertTitle>
-              <Typography variant="body2">
+              <p className="text-body2">
                 {unsynced.delegateEmail} has {unsynced.dirtyEntities} unpublished
                 changes in {unsynced.departments.join(", ")}
                 {unsynced.lastSeenAt
                   ? `, last seen ${new Date(unsynced.lastSeenAt).toLocaleString()}`
                   : ""}
                 .
-              </Typography>
-              <Typography variant="body2" sx={{ mt: 1 }}>
+              </p>
+              <p className="mt-2 text-body2">
                 Their work is <strong>not lost</strong> — it stays on their
                 machine. But they will not be able to publish it unless you
                 delegate to them again, and if you do, their copy will replace
                 anything you change in the meantime.
-              </Typography>
+              </p>
             </Alert>
           )}
 
@@ -1343,7 +1329,7 @@ export default function DelegationPage() {
       >
         <DialogTitle>Make this view only</DialogTitle>
         <DialogContent dividers>
-          <DialogContentText sx={{ mb: 2 }}>
+          <DialogContentText className="mb-4">
             {makingViewOnly?.delegateEmail} will still see{" "}
             {makingViewOnly?.effectiveDepartments.join(", ") || "these departments"},
             and will stop being able to change or publish them. You get them back
@@ -1417,20 +1403,7 @@ export default function DelegationPage() {
         onConfirm={() => void handleConfirmPull()}
         onClose={() => setPullReview(null)}
       />
-
-      <Snackbar
-        open={toast !== null}
-        autoHideDuration={6000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        {toast ? (
-          <Alert severity={toast.severity} onClose={() => setToast(null)}>
-            {toast.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
-    </Box>
+    </div>
   );
 }
 
@@ -1478,15 +1451,15 @@ function DepartmentRow({
         ) : (
           // Nobody EDITING → the owner holds it. That is the whole rule, stated
           // in the one place a user will look for it.
-          <Typography variant="body2" color="text.secondary">
+          <p className="text-body2 text-muted">
             The plan owner
-          </Typography>
+          </p>
         )}
         {readOnly.length > 0 && (
           <Chip
             size="small"
             variant="outlined"
-            sx={{ ml: 1, color: "text.secondary" }}
+            className="ml-2 text-muted"
             label={`also visible to ${readOnly.map((holder) => holder.email).join(", ")}`}
           />
         )}
@@ -1494,7 +1467,7 @@ function DepartmentRow({
           <Chip
             size="small"
             color="info"
-            sx={{ ml: 1 }}
+            className="ml-2"
             label={`handed back by ${handedBack.map((holder) => holder.email).join(", ")}`}
           />
         )}
@@ -1509,13 +1482,13 @@ function DepartmentRow({
         )}
       </TableCell>
       {onHandBack !== undefined && (
-        <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+        <TableCell align="right" className="whitespace-nowrap">
           {row.writable && (
             <Tooltip title="Tell the owner you are finished with this one. You keep being able to see it, and they can give it back to you in one click.">
               <Button
                 size="small"
                 disabled={busy}
-                startIcon={<AssignmentReturnOutlinedIcon />}
+                startIcon={<Undo2 />}
                 onClick={onHandBack}
               >
                 Hand back

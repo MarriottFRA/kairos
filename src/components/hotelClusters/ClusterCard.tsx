@@ -6,20 +6,15 @@
  * (the KpiDriverCard idiom).
  */
 
-import Accordion from "@mui/material/Accordion";
-import AccordionDetails from "@mui/material/AccordionDetails";
-import AccordionSummary from "@mui/material/AccordionSummary";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import PersonAddAltIcon from "@mui/icons-material/PersonAddAlt";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
-import EditIcon from "@mui/icons-material/Edit";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { ChevronDown, Copy, Pencil, Trash2, UserPlus } from "lucide-react";
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Button,
+  Chip,
+  Tooltip,
+} from "@/components/ui";
 import {
   ClusterPositionRefDto,
   HotelClusterDto,
@@ -81,22 +76,16 @@ export default function ClusterCard({
       expanded={expanded}
       onChange={onToggle}
       disableGutters
-      sx={{ "&:before": { display: "none" } }}
+      // Each card keeps its full outline and no hairline above: the cards sit
+      // apart in a gapped column, not flush like a stacked accordion group.
+      className="border-t! before:hidden"
     >
-      {/* Rendered as a div, not MUI's default <button>: the summary row holds
-          action buttons, and a <button> can't nest inside one. ButtonBase still
-          applies role="button" plus Enter/Space handling, so toggling by
-          keyboard is unchanged. */}
-      <AccordionSummary component="div" expandIcon={<ExpandMoreIcon />}>
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ alignItems: "center", flexWrap: "wrap", width: "100%", pr: 1 }}
-        >
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mr: 0.5 }}>
-            {cluster.name}
-          </Typography>
+      {/* The summary is a div with role="button" (plus Enter/Space handling),
+          not a <button>: the row holds action buttons, and a <button> can't
+          nest inside one. */}
+      <AccordionSummary expandIcon={<ChevronDown />}>
+        <div className="flex w-full flex-wrap items-center gap-2 pr-2">
+          <h6 className="mr-1 text-subtitle1 font-semibold">{cluster.name}</h6>
           {cluster.members.map((member) => (
             <Chip
               key={member.ou}
@@ -105,12 +94,7 @@ export default function ClusterCard({
               label={
                 <span>
                   {hotelName(member.ou)}{" "}
-                  <Box
-                    component="span"
-                    sx={{ fontFamily: "'IBM Plex Mono', monospace" }}
-                  >
-                    ×{member.weight.toFixed(2)}
-                  </Box>
+                  <span className="font-mono">×{member.weight.toFixed(2)}</span>
                 </span>
               }
             />
@@ -125,7 +109,7 @@ export default function ClusterCard({
                 size="small"
                 color="warning"
                 label={`Σ ${sum.toFixed(2)}`}
-                sx={{ fontFamily: "'IBM Plex Mono', monospace" }}
+                className="font-mono"
               />
             </Tooltip>
           )}
@@ -160,12 +144,12 @@ export default function ClusterCard({
             </Tooltip>
           )}
 
-          <Box sx={{ flexGrow: 1 }} />
+          <div className="grow" />
 
           {onAddPosition && (
             <Button
               size="small"
-              startIcon={<PersonAddAltIcon />}
+              startIcon={<UserPlus />}
               onClick={act(() => onAddPosition(cluster))}
               disabled={busy}
             >
@@ -174,7 +158,7 @@ export default function ClusterCard({
           )}
           <Button
             size="small"
-            startIcon={<ContentCopyIcon />}
+            startIcon={<Copy />}
             onClick={act(() => onDuplicate(cluster))}
             disabled={busy}
           >
@@ -182,7 +166,7 @@ export default function ClusterCard({
           </Button>
           <Button
             size="small"
-            startIcon={<EditIcon />}
+            startIcon={<Pencil />}
             onClick={act(() => onEdit(cluster))}
             disabled={busy}
           >
@@ -191,13 +175,13 @@ export default function ClusterCard({
           <Button
             size="small"
             color="error"
-            startIcon={<DeleteOutlineIcon />}
+            startIcon={<Trash2 />}
             onClick={act(() => onDelete(cluster))}
             disabled={busy}
           >
             Delete
           </Button>
-        </Stack>
+        </div>
       </AccordionSummary>
       <AccordionDetails>
         <ClusterAssignmentsList

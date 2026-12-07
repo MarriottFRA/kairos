@@ -36,29 +36,31 @@
  */
 
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Box from "@mui/material/Box";
-import ButtonBase from "@mui/material/ButtonBase";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import IconButton from "@mui/material/IconButton";
-import InputAdornment from "@mui/material/InputAdornment";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
-import CloseIcon from "@mui/icons-material/Close";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlined";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
-import LinkIcon from "@mui/icons-material/Link";
-import SearchIcon from "@mui/icons-material/Search";
-import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
-import UndoIcon from "@mui/icons-material/Undo";
+import {
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  CircleCheck,
+  Link as LinkIcon,
+  Search,
+  Settings,
+  Undo2,
+  X,
+} from "lucide-react";
+import {
+  ButtonBase,
+  Chip,
+  CircularProgress,
+  Dialog,
+  IconButton,
+  InputAdornment,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
+  cn,
+  iconSize,
+} from "@/components/ui";
 import { BlockDto } from "../../shared/blocks/ipc";
 import { HotelClusterDto } from "../../shared/hotelClusters/ipc";
 import { AccountOption, DepartmentOption } from "../../shared/mappingTables/types";
@@ -198,7 +200,7 @@ export default function PositionFormDialog({
   onEditBlock,
   onClose,
 }: PositionFormDialogProps) {
-  // Hold the last row through MUI's exit transition so closing does not flash
+  // Hold the last row through the dialog's exit transition so closing does not flash
   // an empty dialog (same trick as DeleteClusterPositionDialog).
   const lastRow = useRef<PositionRow | null>(row);
   if (row) lastRow.current = row;
@@ -544,7 +546,7 @@ export default function PositionFormDialog({
     const span = options?.dense ? 1 : fieldSpan(key, def);
 
     return (
-      <Box key={key} sx={{ minWidth: 0, gridColumn: `span ${span}` }}>
+      <div key={key} className="min-w-0" style={{ gridColumn: `span ${span}` }}>
         <PositionFormField
           column={column}
           def={def}
@@ -565,26 +567,21 @@ export default function PositionFormDialog({
           accounts={accounts}
           onCommit={commit}
         />
-      </Box>
+      </div>
     );
   };
 
   /** The twelve cells of a family, as a full-width shelf under their Σ. */
   const renderMonths = (familyId: string, keys: string[]) => (
-    <Box
+    <div
       key={`${familyId}:months`}
-      sx={{
-        gridColumn: "1 / -1",
-        display: "grid",
+      className="col-span-full grid gap-2 rounded bg-hover p-2"
+      style={{
         gridTemplateColumns: `repeat(auto-fill, minmax(${MONTH_CELL_MIN}px, 1fr))`,
-        gap: 1,
-        p: 1,
-        borderRadius: 1,
-        bgcolor: "action.hover",
       }}
     >
       {keys.map((key) => renderField(key, { dense: true }))}
-    </Box>
+    </div>
   );
 
   const renderNode = (card: FormCard, node: FormNode) => {
@@ -597,15 +594,12 @@ export default function PositionFormDialog({
         <IconButton
           size="small"
           tabIndex={-1}
-          sx={{ p: 0.25 }}
+          className="p-0.5"
           onClick={() => setOpenFamilies((state) => ({ ...state, [familyId]: !open }))}
         >
-          <ExpandMoreIcon
-            sx={{
-              fontSize: 16,
-              transform: open ? "rotate(180deg)" : "none",
-              transition: "transform 120ms",
-            }}
+          <ChevronDown
+            size={16}
+            className={cn("transition-transform duration-[120ms]", open && "rotate-180")}
           />
         </IconButton>
       </Tooltip>
@@ -618,30 +612,26 @@ export default function PositionFormDialog({
       node.kind === "monthFamily" && node.summaryKey ? (
         renderField(node.summaryKey, { action: toggle })
       ) : (
-        <Box key={familyId} sx={{ minWidth: 0 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.25, height: 18 }}>
-            <Typography
-              variant="caption"
-              noWrap
-              sx={{ flex: 1, minWidth: 0, color: "text.secondary", lineHeight: 1.2 }}
-            >
+        <div key={familyId} className="min-w-0">
+          <div className="flex h-[18px] items-center gap-0.5">
+            <span className="block min-w-0 flex-1 truncate text-caption leading-[1.2] text-muted">
               Monthly amounts
-            </Typography>
+            </span>
             {toggle}
-          </Box>
-          <Box sx={{ display: "flex", alignItems: "center", height: 40 }}>
-            <Typography variant="body2" sx={{ color: "text.disabled" }}>
+          </div>
+          <div className="flex h-10 items-center">
+            <p className="text-body2 text-disabled">
               {open ? "12 months" : "12 months hidden"}
-            </Typography>
-          </Box>
-        </Box>
+            </p>
+          </div>
+        </div>
       );
 
     return (
-      <Box key={familyId} sx={{ display: "contents" }}>
+      <div key={familyId} className="contents">
         {head}
         {open ? renderMonths(familyId, node.keys) : null}
-      </Box>
+      </div>
     );
   };
 
@@ -658,94 +648,68 @@ export default function PositionFormDialog({
         : null;
 
     return (
-      <Box
+      <section
         key={card.id}
-        component="section"
         ref={(element: HTMLElement | null) => {
           if (element) bandRefs.current.set(card.id, element);
           else bandRefs.current.delete(card.id);
         }}
-        sx={{ scrollMarginTop: 8 }}
+        className="scroll-mt-2"
       >
-        <Stack
-          direction="row"
-          spacing={0.5}
-          sx={{
-            position: "sticky",
-            top: 0,
-            zIndex: 2,
-            alignItems: "center",
-            minWidth: 0,
-            py: 0.75,
-            bgcolor: "background.paper",
-            borderBottom: 1,
-            borderColor: "divider",
-          }}
-        >
+        <div className="sticky top-0 z-2 flex min-w-0 items-center gap-1 border-b border-line bg-paper py-1.5">
           <IconButton
             size="small"
             tabIndex={-1}
-            sx={{ p: 0.25 }}
+            className="p-0.5"
             onClick={() => setOpenBands((state) => ({ ...state, [card.id]: !open }))}
           >
-            <ExpandMoreIcon
-              sx={{
-                fontSize: 18,
-                transform: open ? "none" : "rotate(-90deg)",
-                transition: "transform 120ms",
-              }}
+            <ChevronDown
+              size={18}
+              className={cn("transition-transform duration-[120ms]", !open && "-rotate-90")}
             />
           </IconButton>
-          <Typography
-            variant="subtitle2"
-            noWrap
-            sx={{ minWidth: 0, color: isBlock ? "primary.main" : "text.primary" }}
+          <h6
+            className={cn(
+              "min-w-0 truncate text-subtitle2",
+              isBlock ? "text-primary" : "text-fg"
+            )}
           >
             {card.label || "Row"}
-          </Typography>
-          <Box sx={{ flex: 1, minWidth: 8 }} />
+          </h6>
+          <div className="min-w-2 flex-1" />
           {total ? (
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
-            >
-              {total}
-            </Typography>
+            <p className="text-body2 font-semibold tabular-nums">{total}</p>
           ) : null}
           {card.block ? (
             <Tooltip title="Edit this block">
               <IconButton size="small" tabIndex={-1} onClick={() => onEditBlock(card.block!)}>
-                <SettingsOutlinedIcon fontSize="inherit" />
+                <Settings size={iconSize.inherit} />
               </IconButton>
             </Tooltip>
           ) : null}
-        </Stack>
+        </div>
 
         {open ? (
-          <Box
-            sx={{
-              display: "grid",
+          <div
+            className="grid items-start gap-x-3 gap-y-2.5 py-3"
+            style={{
               gridTemplateColumns: `repeat(auto-fill, minmax(${CELL_MIN}px, 1fr))`,
-              columnGap: 1.5,
-              rowGap: 1.25,
-              py: 1.5,
-              alignItems: "start",
             }}
           >
             {band.nodes.map((node) => renderNode(card, node))}
             {band.hidden > 0 ? (
-              <Box sx={{ gridColumn: "1 / -1" }}>
+              <div className="col-span-full">
                 <Chip
                   size="small"
                   variant="outlined"
                   label={`+${band.hidden} more ${band.hidden === 1 ? "field" : "fields"}`}
                   onClick={() => setRevealed((state) => ({ ...state, [card.id]: true }))}
                 />
-              </Box>
+              </div>
             ) : null}
-          </Box>
+          </div>
         ) : null}
-      </Box>
+      </section>
     );
   };
 
@@ -754,7 +718,7 @@ export default function PositionFormDialog({
       open={!!row}
       onClose={onClose}
       maxWidth={false}
-      slotProps={{ paper: { sx: { width: "min(1240px, 96vw)", height: "92vh" } } }}
+      paperClassName="h-[92vh] w-[min(1240px,96vw)]"
       onKeyDown={(event) => {
         if (event.key === "Enter" && !event.altKey && !event.ctrlKey && !event.metaKey) {
           // The commit itself is the focused field's own blur/Enter handler;
@@ -783,19 +747,11 @@ export default function PositionFormDialog({
       }}
     >
       {/* ── Header: who, where it lands, and where you are ── */}
-      <Box
-        sx={{
-          px: 2,
-          py: 1.25,
-          borderBottom: 1,
-          borderColor: "divider",
-          flexShrink: 0,
-        }}
-      >
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <Typography variant="h6" noWrap sx={{ minWidth: 0 }}>
+      <div className="shrink-0 border-b border-line px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <h6 className="min-w-0 truncate text-h6">
             {identity.join(" · ") || "Position"}
-          </Typography>
+          </h6>
           <SaveDot status={status} />
           {sharedWith.length > 0 ? (
             <Tooltip
@@ -811,7 +767,7 @@ export default function PositionFormDialog({
               />
             </Tooltip>
           ) : null}
-          <Box sx={{ flex: 1, minWidth: 8 }} />
+          <div className="min-w-2 flex-1" />
 
           <Tooltip title="Key fields hides posting accounts, mirrored codes and the rare overrides">
             <ToggleButtonGroup
@@ -819,7 +775,7 @@ export default function PositionFormDialog({
               exclusive
               value={density}
               onChange={(_event, next: Density | null) => next && setDensity(next)}
-              sx={{ "& .MuiToggleButton-root": { py: 0.25, px: 1, textTransform: "none" } }}
+              className="[&>button]:px-2 [&>button]:py-0.5 [&>button]:normal-case"
             >
               <ToggleButton value="essentials">Key</ToggleButton>
               <ToggleButton value="all">All</ToggleButton>
@@ -838,79 +794,58 @@ export default function PositionFormDialog({
                 setQuery("");
               }
             }}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" />
-                  </InputAdornment>
-                ),
-              },
-            }}
-            sx={{ width: 180 }}
+            startAdornment={
+              <InputAdornment position="start">
+                <Search size={iconSize.small} />
+              </InputAdornment>
+            }
+            className="w-[180px]"
           />
 
           <Tooltip title="Undo the last change (Ctrl+Z)">
-            <span>
-              <IconButton size="small" onClick={undo} disabled={undoStack.length === 0}>
-                <UndoIcon fontSize="small" />
-              </IconButton>
-            </span>
+            <IconButton size="small" onClick={undo} disabled={undoStack.length === 0}>
+              <Undo2 size={iconSize.small} />
+            </IconButton>
           </Tooltip>
 
-          <Stack direction="row" spacing={0.25} sx={{ alignItems: "center" }}>
+          <div className="flex items-center gap-0.5">
             <Tooltip title="Previous position (Alt+↑)">
-              <span>
-                <IconButton size="small" onClick={() => navigate(-1)} disabled={index <= 0}>
-                  <KeyboardArrowUpIcon fontSize="small" />
-                </IconButton>
-              </span>
+              <IconButton size="small" onClick={() => navigate(-1)} disabled={index <= 0}>
+                <ChevronUp size={iconSize.small} />
+              </IconButton>
             </Tooltip>
-            <Typography variant="caption" sx={{ color: "text.secondary", minWidth: 62, textAlign: "center" }}>
+            <span className="min-w-[62px] text-center text-caption text-muted">
               {count > 0 ? `${index + 1} of ${count}` : "—"}
-            </Typography>
+            </span>
             <Tooltip title="Next position (Alt+↓)">
-              <span>
-                <IconButton
-                  size="small"
-                  onClick={() => navigate(1)}
-                  disabled={index < 0 || index >= count - 1}
-                >
-                  <KeyboardArrowDownIcon fontSize="small" />
-                </IconButton>
-              </span>
+              <IconButton
+                size="small"
+                onClick={() => navigate(1)}
+                disabled={index < 0 || index >= count - 1}
+              >
+                <ChevronDown size={iconSize.small} />
+              </IconButton>
             </Tooltip>
-          </Stack>
+          </div>
 
           <Tooltip title="Done">
             <IconButton size="small" onClick={onClose}>
-              <CloseIcon fontSize="small" />
+              <X size={iconSize.small} />
             </IconButton>
           </Tooltip>
-        </Stack>
+        </div>
 
         {masked ? (
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          <span className="text-caption text-muted">
             Employee PII is hidden — use Show PII in the toolbar to reveal and edit it.
-          </Typography>
+          </span>
         ) : null}
-      </Box>
+      </div>
 
       {/* ── Section rail · bands · review rail ── */}
-      <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
-        <Box
-          sx={{
-            width: 190,
-            flexShrink: 0,
-            borderRight: 1,
-            borderColor: "divider",
-            overflowY: "auto",
-            py: 1,
-            px: 0.75,
-            display: { xs: "none", md: "block" },
-          }}
-        >
-          <Stack spacing={0.25}>
+      <div className="flex min-h-0 flex-1">
+        <div className="hidden w-[190px] shrink-0 overflow-y-auto border-r border-line px-1.5 py-2 min-[900px]:block">
+          <div className="flex flex-col gap-0.5">
             {bands.map((band) => (
               <RailItem
                 key={band.card.id}
@@ -922,49 +857,29 @@ export default function PositionFormDialog({
               />
             ))}
             {matches && bands.length === 0 ? (
-              <Typography variant="caption" sx={{ color: "text.secondary", px: 1 }}>
+              <span className="px-2 text-caption text-muted">
                 No field matches “{query.trim()}”.
-              </Typography>
+              </span>
             ) : null}
-          </Stack>
-        </Box>
+          </div>
+        </div>
 
-        <Box
+        <div
           ref={bodyRef}
           onScroll={syncActiveBand}
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            position: "relative",
-            overflowY: "auto",
-            px: 2,
-            pb: 4,
-          }}
+          className="relative min-w-0 flex-1 overflow-y-auto px-4 pb-8"
         >
           {bands.map(renderBand)}
           {bands.length === 0 ? (
-            <Typography variant="body2" sx={{ color: "text.secondary", mt: 3 }}>
+            <p className="mt-6 text-body2 text-muted">
               No field matches “{query.trim()}”. Clear the search to see the whole position.
-            </Typography>
+            </p>
           ) : null}
-        </Box>
+        </div>
 
-        <Box
-          sx={{
-            width: 210,
-            flexShrink: 0,
-            borderLeft: 1,
-            borderColor: "divider",
-            p: 1.5,
-            overflowY: "auto",
-            bgcolor: "action.hover",
-            display: { xs: "none", sm: "block" },
-          }}
-        >
-          <Typography variant="overline" sx={{ color: "text.secondary" }}>
-            Review
-          </Typography>
-          <Stack spacing={0.75} sx={{ mt: 0.5 }}>
+        <div className="hidden w-[210px] shrink-0 overflow-y-auto border-l border-line bg-hover p-3 min-[600px]:block">
+          <span className="text-overline text-muted">Review</span>
+          <div className="mt-1 flex flex-col gap-1.5">
             {REVIEW_KEYS.map((key) => {
               const column = columns.get(key);
               if (!column) return null;
@@ -977,17 +892,12 @@ export default function PositionFormDialog({
                 />
               );
             })}
-          </Stack>
+          </div>
 
           {blocks.length > 0 ? (
             <>
-              <Typography
-                variant="overline"
-                sx={{ color: "text.secondary", display: "block", mt: 1.5 }}
-              >
-                Blocks
-              </Typography>
-              <Stack spacing={0.75}>
+              <span className="mt-3 block text-overline text-muted">Blocks</span>
+              <div className="flex flex-col gap-1.5">
                 {blocks.map((block) => {
                   const column = columns.get(`blk:${block.costDefId}:total`);
                   if (!column) return null;
@@ -999,11 +909,11 @@ export default function PositionFormDialog({
                     />
                   );
                 })}
-              </Stack>
+              </div>
             </>
           ) : null}
-        </Box>
-      </Box>
+        </div>
+      </div>
     </Dialog>
   );
 }
@@ -1026,37 +936,22 @@ function RailItem({
     <ButtonBase
       onClick={onClick}
       tabIndex={-1}
-      sx={{
-        display: "flex",
-        width: "100%",
-        gap: 0.75,
-        px: 1,
-        py: 0.5,
-        borderRadius: 1,
-        borderLeft: "2px solid",
-        borderColor: active ? "primary.main" : "transparent",
-        bgcolor: active ? "action.selected" : "transparent",
-        justifyContent: "flex-start",
-        "&:hover": { bgcolor: "action.hover" },
-      }}
+      className={cn(
+        "flex w-full justify-start gap-1.5 rounded border-l-2 border-solid px-2 py-1 hover:bg-hover",
+        active ? "border-primary bg-selected" : "border-transparent bg-transparent"
+      )}
     >
-      <Typography
-        variant="body2"
-        noWrap
-        sx={{
-          flex: 1,
-          minWidth: 0,
-          textAlign: "left",
-          fontWeight: active ? 600 : 400,
-          color: block ? "primary.main" : active ? "text.primary" : "text.secondary",
-        }}
+      <span
+        className={cn(
+          "min-w-0 flex-1 truncate text-left text-body2",
+          active ? "font-semibold" : "font-normal",
+          block ? "text-primary" : active ? "text-fg" : "text-muted"
+        )}
       >
         {label}
-      </Typography>
+      </span>
       {badge !== null ? (
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
-          {badge}
-        </Typography>
+        <span className="text-caption text-muted">{badge}</span>
       ) : null}
     </ButtonBase>
   );
@@ -1064,14 +959,10 @@ function RailItem({
 
 function ReviewLine({ label, value }: { label: string; value: string }) {
   return (
-    <Box>
-      <Typography variant="caption" sx={{ color: "text.secondary", display: "block", lineHeight: 1.2 }}>
-        {label}
-      </Typography>
-      <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-        {value || "—"}
-      </Typography>
-    </Box>
+    <div>
+      <span className="block text-caption leading-[1.2] text-muted">{label}</span>
+      <p className="text-body2 font-semibold tabular-nums">{value || "—"}</p>
+    </div>
   );
 }
 
@@ -1083,19 +974,17 @@ function SaveDot({ status }: { status?: RowSaveStatus }) {
     case "dirty":
       return (
         <Tooltip title="Unsaved changes">
-          <Box
-            sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "warning.main" }}
-          />
+          <div className="size-2 shrink-0 rounded-full bg-warning" />
         </Tooltip>
       );
     case "saving":
       return <CircularProgress size={12} thickness={5} />;
     case "saved":
-      return <CheckCircleOutlineIcon sx={{ fontSize: 16, color: "success.main" }} />;
+      return <CircleCheck size={16} className="shrink-0 text-success" />;
     case "error":
       return (
         <Tooltip title="Save failed — will retry">
-          <ErrorOutlineIcon sx={{ fontSize: 16, color: "error.main" }} />
+          <CircleAlert size={16} className="shrink-0 text-error" />
         </Tooltip>
       );
   }

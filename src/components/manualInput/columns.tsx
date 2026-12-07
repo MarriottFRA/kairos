@@ -24,22 +24,21 @@
  * that carries the chevron back.
  */
 
-import Box from "@mui/material/Box";
-import IconButton from "@mui/material/IconButton";
-import Tooltip from "@mui/material/Tooltip";
-import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
-import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
-import KeyboardDoubleArrowLeftIcon from "@mui/icons-material/KeyboardDoubleArrowLeft";
-import KeyboardDoubleArrowRightIcon from "@mui/icons-material/KeyboardDoubleArrowRight";
 import {
-  gridColumnVisibilityModelSelector,
+  Calculator,
+  ChartNoAxesCombined,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
+import { IconButton, Tooltip } from "@/components/ui";
+import {
+  useColumnVisibilityModel,
   useGridApiContext,
-  useGridSelector,
-} from "@mui/x-data-grid-premium";
+} from "@/components/kgrid";
 import type {
   GridColDef,
   GridColumnGroupingModel,
-} from "@mui/x-data-grid-premium";
+} from "@/components/kgrid";
 import { MONTH_LABELS } from "../../shared/calendar";
 import { AccountOption, DepartmentOption } from "../../shared/mappingTables/types";
 import { AccountFilter } from "../../shared/positions/fields";
@@ -209,7 +208,7 @@ function BandHeader({
   fields: string[];
 }) {
   const apiRef = useGridApiContext();
-  const visibility = useGridSelector(apiRef, gridColumnVisibilityModelSelector);
+  const visibility = useColumnVisibilityModel(apiRef);
   // The model only carries explicit entries — an absent key is visible.
   const expanded = fields.some((field) => visibility[field] !== false);
   const title = expanded
@@ -217,16 +216,7 @@ function BandHeader({
     : `Show the ${shortLabel} setup columns`;
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 0.75,
-        width: "100%",
-        minWidth: 0,
-      }}
-    >
+    <div className="flex w-full min-w-0 items-center justify-center gap-1.5">
       <Tooltip title={title}>
         <IconButton
           size="small"
@@ -237,44 +227,20 @@ function BandHeader({
           onMouseDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
-            apiRef.current.setColumnVisibilityModel({
+            apiRef.current?.setColumnVisibilityModel({
               ...visibility,
               ...Object.fromEntries(fields.map((field) => [field, !expanded])),
             });
           }}
-          sx={{
-            flexShrink: 0,
-            width: 20,
-            height: 20,
-            color: "text.secondary",
-            border: (theme) => `1px solid ${theme.palette.divider}`,
-            borderRadius: 0.75,
-            bgcolor: "background.paper",
-          }}
+          className="size-5 shrink-0 rounded-[3px] border border-solid border-line bg-paper p-0 text-muted"
         >
-          {expanded ? (
-            <KeyboardDoubleArrowLeftIcon sx={{ fontSize: 13 }} />
-          ) : (
-            <KeyboardDoubleArrowRightIcon sx={{ fontSize: 13 }} />
-          )}
+          {expanded ? <ChevronsLeft size={13} /> : <ChevronsRight size={13} />}
         </IconButton>
       </Tooltip>
-      <Box
-        component="span"
-        sx={{
-          minWidth: 0,
-          fontWeight: 700,
-          fontSize: "0.6875rem",
-          letterSpacing: "0.09em",
-          textTransform: "uppercase",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}
-      >
+      <span className="min-w-0 truncate text-[0.6875rem] font-bold uppercase tracking-[0.09em]">
         {expanded ? label : shortLabel}
-      </Box>
-    </Box>
+      </span>
+    </div>
   );
 }
 
@@ -304,28 +270,19 @@ export function buildManualColumns(ctx: ManualColumnsContext): {
         const kpiDriven = params.row ? isKpiStatsDriven(params.row) : false;
         if (!rateDriven && !kpiDriven) return text;
         return (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, width: "100%" }}>
+          <div className="flex w-full items-center gap-1">
             {kpiDriven && (
               <Tooltip title="KPI-driven: monthly Stats = KPI ÷ Per × Units">
-                <InsightsOutlinedIcon
-                  sx={{ fontSize: 16, color: "primary.main", flexShrink: 0 }}
-                />
+                <ChartNoAxesCombined size={16} className="shrink-0 text-primary" />
               </Tooltip>
             )}
             {rateDriven && (
               <Tooltip title="Rate-driven: monthly Amount = Stats × Rate">
-                <CalculateOutlinedIcon
-                  sx={{ fontSize: 16, color: "primary.main", flexShrink: 0 }}
-                />
+                <Calculator size={16} className="shrink-0 text-primary" />
               </Tooltip>
             )}
-            <Box
-              component="span"
-              sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-            >
-              {text}
-            </Box>
-          </Box>
+            <span className="truncate">{text}</span>
+          </div>
         );
       },
     },
@@ -430,9 +387,7 @@ export function buildManualColumns(ctx: ManualColumnsContext): {
       // this machine) — the row shows its last saved Stats until re-linked.
       return (
         <Tooltip title="This KPI driver no longer exists — showing the last saved Stats.">
-          <Box component="span" sx={{ color: "warning.main" }}>
-            (missing driver)
-          </Box>
+          <span className="text-warning">(missing driver)</span>
         </Tooltip>
       );
     },

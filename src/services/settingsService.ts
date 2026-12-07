@@ -4,7 +4,7 @@
  * Provides a modular and scalable approach for settings management
  */
 
-import { ThemeMode } from "../theme/settings";
+import type { ThemeMode } from "../store/settings";
 
 // UI scale mode: "auto" fits the scale to the app window size; "manual" uses a saved factor
 export type UiScaleMode = "auto" | "manual";

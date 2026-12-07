@@ -1,5 +1,5 @@
 :root {
-  /* Kairos teal/steel palette — kept in sync with the MUI theme (src/theme/settings.ts)
+  /* Kairos teal/steel palette — kept in sync with the app tokens (src/styles/globals.css)
      and the welcome-screen scene so every auth surface reads the same. */
   --primary-blue: #0d7d6b;   /* accent (teal) — historical var name kept for reach */
   --primary-purple: #2b6fd4; /* secondary (steel blue) */

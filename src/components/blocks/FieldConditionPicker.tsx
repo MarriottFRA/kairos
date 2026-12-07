@@ -24,14 +24,15 @@
  */
 
 import { useMemo, useState } from "react";
-import Autocomplete from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
-import ListSubheader from "@mui/material/ListSubheader";
-import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined";
+import { TriangleAlert } from "lucide-react";
+import {
+  Combobox,
+  ListSubheader,
+  MenuItem,
+  TextField,
+  Tooltip,
+  iconSize,
+} from "@/components/ui";
 import type { FieldCatalog, FieldDataType } from "../../shared/positions/fields";
 import { fieldLabel } from "../../shared/positions/fields";
 import type { DepartmentOption } from "../../shared/mappingTables/types";
@@ -295,7 +296,7 @@ export default function FieldConditionPicker({
           size="small"
           type="number"
           disabled={disabled}
-          value={term.value ?? ""}
+          value={(term.value ?? "") as string | number}
           onChange={(event) => {
             const num = Number(event.target.value);
             onChange({
@@ -305,7 +306,7 @@ export default function FieldConditionPicker({
                 : num,
             });
           }}
-          sx={{ width: 130 }}
+          className="w-[130px]"
         />
       );
     }
@@ -321,15 +322,17 @@ export default function FieldConditionPicker({
         onChange({ ...term, value: next });
       };
       return (
-        <Autocomplete
+        <Combobox
           multiple
           freeSolo={!option?.choices}
           size="small"
           disabled={disabled}
+          label="Values"
+          placeholder={option?.choices ? "Pick…" : "Type, comma or Enter to add"}
           options={(option?.choices ?? []).map((choice) => String(choice.value))}
           value={list.map(String)}
           inputValue={listInput}
-          onInputChange={(_event, next) => {
+          onInputChange={(next) => {
             // Comma commits — "blue, green, red" pastes straight into chips.
             if (next.includes(",")) {
               commit(next.split(","));
@@ -338,20 +341,11 @@ export default function FieldConditionPicker({
               setListInput(next);
             }
           }}
-          onChange={(_event, next) => {
+          onChange={(next) => {
             setListInput("");
             onChange({ ...term, value: next });
           }}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label="Values"
-              placeholder={
-                option?.choices ? "Pick…" : "Type, comma or Enter to add"
-              }
-            />
-          )}
-          sx={{ flex: 1, minWidth: 180 }}
+          className="min-w-[180px] flex-1"
         />
       );
     }
@@ -365,7 +359,7 @@ export default function FieldConditionPicker({
           disabled={disabled}
           value={term.value === true ? "yes" : term.value === false ? "no" : ""}
           onChange={(event) => onChange({ ...term, value: event.target.value === "yes" })}
-          sx={{ width: 120 }}
+          className="w-[120px]"
         >
           <MenuItem value="yes">Yes</MenuItem>
           <MenuItem value="no">No</MenuItem>
@@ -380,9 +374,9 @@ export default function FieldConditionPicker({
           label="Value"
           size="small"
           disabled={disabled}
-          value={term.value ?? ""}
+          value={(term.value ?? "") as string | number}
           onChange={(event) => onChange({ ...term, value: event.target.value })}
-          sx={{ flex: 1, minWidth: 160 }}
+          className="min-w-[160px] flex-1"
         >
           {option.choices.map((choice) => (
             <MenuItem key={String(choice.value)} value={choice.value}>
@@ -402,8 +396,8 @@ export default function FieldConditionPicker({
           disabled={disabled}
           value={typeof term.value === "string" ? term.value : ""}
           onChange={(event) => onChange({ ...term, value: event.target.value })}
-          slotProps={{ inputLabel: { shrink: true } }}
-          sx={{ width: 168 }}
+          shrink
+          className="w-[168px]"
         />
       );
     }
@@ -416,7 +410,7 @@ export default function FieldConditionPicker({
         size="small"
         type={numeric ? "number" : "text"}
         disabled={disabled}
-        value={term.value ?? ""}
+        value={(term.value ?? "") as string | number}
         onChange={(event) => {
           const text = event.target.value;
           if (!numeric) return onChange({ ...term, value: text });
@@ -426,13 +420,13 @@ export default function FieldConditionPicker({
             value: text === "" ? undefined : Number.isFinite(num) ? num : text,
           });
         }}
-        sx={{ flex: 1, minWidth: 120 }}
+        className="min-w-[120px] flex-1"
       />
     );
   };
 
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", minWidth: 0 }}>
+    <div className="flex min-w-0 items-start gap-2">
       <TextField
         select
         label="Field"
@@ -440,27 +434,22 @@ export default function FieldConditionPicker({
         disabled={disabled}
         value={fieldValue}
         onChange={(event) => pickField(event.target.value)}
-        sx={{ width: 210, flexShrink: 0 }}
-        slotProps={{
-          select: {
-            renderValue: () => (
-              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
-                {option?.stale && (
-                  <Tooltip title="This no longer exists — the condition reads as blank. Pick another field.">
-                    <WarningAmberOutlinedIcon fontSize="small" color="warning" />
-                  </Tooltip>
-                )}
-                <Box
-                  component="span"
-                  sx={{ overflow: "hidden", textOverflow: "ellipsis" }}
-                >
-                  {fieldValue === DAYS_OPTION
-                    ? "Days in position"
-                    : option?.label ?? fieldValue}
-                </Box>
-              </Stack>
-            ),
-          },
+        className="w-[210px] shrink-0"
+        SelectProps={{
+          renderValue: () => (
+            <span className="flex min-w-0 items-center gap-1">
+              {option?.stale && (
+                <Tooltip title="This no longer exists — the condition reads as blank. Pick another field.">
+                  <TriangleAlert size={iconSize.small} className="shrink-0 text-warning" />
+                </Tooltip>
+              )}
+              <span className="overflow-hidden text-ellipsis">
+                {fieldValue === DAYS_OPTION
+                  ? "Days in position"
+                  : option?.label ?? fieldValue}
+              </span>
+            </span>
+          ),
         }}
       >
         {/* Keyed by group id, and the items by group+key: a field that appears
@@ -482,7 +471,7 @@ export default function FieldConditionPicker({
         disabled={disabled}
         value={term.op}
         onChange={(event) => setOp(event.target.value as RateRuleOperator)}
-        sx={{ width: 136, flexShrink: 0 }}
+        className="w-[136px] shrink-0"
       >
         {operators.map((op) => (
           <MenuItem key={op} value={op}>
@@ -492,6 +481,6 @@ export default function FieldConditionPicker({
       </TextField>
 
       {valueEditor()}
-    </Stack>
+    </div>
   );
 }

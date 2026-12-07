@@ -1,96 +1,48 @@
 /**
  * Mouse-driven Copy / Paste for the cellSelection grids.
  * -----------------------------------------------------
- * The grids' clipboard behaviour lives entirely inside MUI: Ctrl+C is a native
- * keydown listener on the grid root (useGridClipboard), and Ctrl+V enters
- * through the grid's `cellKeyDown` event (useGridClipboardImport), where MUI
- * mounts a hidden capture <input>, focuses it, and lets the browser's native
- * `paste` deliver the clipboard text to it. Neither path is exposed on apiRef,
- * and re-implementing either would fork the exact pipeline the keyboard uses —
- * the range serializer, the Excel-shaped splitter, processRowUpdate and the
- * isCellEditable gate that keeps masked PII and locked departments read-only.
+ * KGrid owns the clipboard pipeline and exposes both halves on its API, so the
+ * mouse route calls the very functions the keyboard does — there is no second
+ * implementation to drift:
  *
- * So the mouse route re-enters through the same doors the keyboard uses:
+ *  - Copy is `copySelection()`: the same range serializer Ctrl+C runs, writing
+ *    the formatted cells (so masked PII copies as dots) as Excel-shaped TSV.
  *
- *  - Copy dispatches a synthetic Ctrl+C keydown at the grid root. MUI's
- *    handler does all of its own work (serialize the selection, write it with
- *    navigator.clipboard.writeText), so the event alone is enough.
- *
- *  - Paste reads the clipboard here — allowed, because Electron grants
- *    clipboard-read and a menu click is a user gesture — then dispatches a
- *    synthetic Ctrl+V at the cell. MUI mounts and focuses its capture input
- *    synchronously, before its first await; a real Ctrl+V's default action
- *    would now deliver the native paste to it, and since a synthetic keydown
- *    has no default action, the ClipboardEvent is delivered by hand instead,
- *    carrying the text just read. Everything downstream is the untouched
- *    Ctrl+V pipeline, so text copied in Excel pastes exactly as it would
- *    with the keyboard.
- *
- * The one internal this leans on is that capture-input handshake, guarded
- * below by shape (a zero-width input inside the grid that took focus). If an
- * upgrade changes the handshake, menu paste degrades to a silent no-op and
- * the keyboard path is untouched.
+ *  - Paste is `pasteFromClipboard()`: it reads the clipboard — allowed, because
+ *    Electron grants clipboard-read and a menu click is a user gesture — and
+ *    hands the text to the same paste the native Ctrl+V event feeds. A range
+ *    selection fills the range, a block of rows spreads down and right, and
+ *    every write still passes isCellEditable + processRowUpdate, which is what
+ *    keeps masked PII and locked departments read-only.
  */
 
-import type { GridRowId, useGridApiRef } from "@mui/x-data-grid-premium";
+import type { GridApiRef, GridRowId } from "@/components/kgrid";
 
-type GridApiRef = ReturnType<typeof useGridApiRef>;
-
-/** MUI's shortcut matchers read legacy `event.keyCode`, which the
- *  KeyboardEvent constructor refuses to set — shadowed per instance. */
-function shortcutKeydown(key: string, keyCode: number): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", {
-    key,
-    ctrlKey: true,
-    bubbles: true,
-    cancelable: true,
-  });
-  Object.defineProperty(event, "keyCode", { get: () => keyCode });
-  return event;
-}
-
-/** Copy the current selection — the cell range, or the checked rows if any —
- *  exactly as Ctrl+C would. */
+/** Copy the current selection — the cell range, or the focused cell — exactly
+ *  as Ctrl+C would. */
 export function copyGridSelectionToClipboard(apiRef: GridApiRef): void {
-  apiRef.current?.rootElementRef?.current?.dispatchEvent(
-    shortcutKeydown("c", 67)
-  );
+  void apiRef.current?.copySelection();
 }
 
 /**
  * Paste the clipboard at `cell`, exactly as Ctrl+V would with that cell
- * focused: a range selection fills the range, a block of rows spreads down
- * and right, and every write still passes isCellEditable + processRowUpdate.
+ * focused: a range selection that contains the cell fills the range, a block of
+ * rows spreads down and right, and every write still passes isCellEditable +
+ * processRowUpdate.
  */
 export async function pasteClipboardIntoGrid(
   apiRef: GridApiRef,
   cell: { id: GridRowId; field: string }
 ): Promise<void> {
-  let text = "";
-  try {
-    text = await navigator.clipboard.readText();
-  } catch {
-    return; // Clipboard unreadable (no permission / non-text content).
+  const api = apiRef.current;
+  if (!api) return;
+  // The paste lands on the selection, so make sure the selection is where the
+  // caller pointed. A cell already inside the selected range leaves it alone.
+  if (!api.isCellSelected(cell.id, cell.field)) {
+    api.selectCellRange(cell, cell);
+    api.setCellFocus(cell.id, cell.field);
   }
-  if (!text) return;
-  const rootEl = apiRef.current?.rootElementRef?.current;
-  const cellEl = apiRef.current?.getCellElement(cell.id, cell.field);
-  if (!rootEl || !cellEl) return;
-
-  cellEl.dispatchEvent(shortcutKeydown("v", 86));
-
-  // MUI's keydown handler has now mounted and focused its capture input — or
-  // declined (a cell is mid-edit, paste disabled), in which case nothing here
-  // matches and the paste ends as the keyboard's would: doing nothing.
-  const capture = document.activeElement;
-  if (
-    !(capture instanceof HTMLInputElement) ||
-    !rootEl.contains(capture) ||
-    capture.style.width !== "0px"
-  ) {
-    return;
-  }
-  const clipboardData = new DataTransfer();
-  clipboardData.setData("text/plain", text);
-  capture.dispatchEvent(new ClipboardEvent("paste", { clipboardData }));
+  // Reads the clipboard itself; an unreadable clipboard (no permission,
+  // non-text content) ends as the keyboard's would: doing nothing.
+  await api.pasteFromClipboard();
 }

@@ -11,15 +11,13 @@
  * app explains a cell.
  */
 
-import Chip from "@mui/material/Chip";
-import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
-import type { ChipProps } from "@mui/material/Chip";
+import { Chip, Tooltip, cn } from "@/components/ui";
+import type { ChipColor } from "@/components/ui";
 import type { OutputSource } from "../../shared/positions/ipc";
 
 export const SOURCE_META: Record<
   OutputSource,
-  { label: string; color: ChipProps["color"]; hint: string }
+  { label: string; color: ChipColor; hint: string }
 > = {
   ENGINE: {
     label: "engine",
@@ -73,12 +71,7 @@ export function SourceSummaryCell({ sources }: { sources: OutputSource[] }) {
         variant="outlined"
         color={meta.color}
         label={rest.length > 0 ? `${meta.label} +${rest.length}` : meta.label}
-        sx={{
-          height: 20,
-          fontSize: "0.6875rem",
-          fontWeight: 600,
-          "& .MuiChip-label": { px: 0.75 },
-        }}
+        className="h-5 text-[0.6875rem] font-semibold [&>span]:px-1.5"
       />
     </Tooltip>
   );
@@ -111,24 +104,14 @@ export function BlockChips({
 
   return (
     <Tooltip title={<span style={{ whiteSpace: "pre-line" }}>{labels.join("\n")}</span>}>
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+      <div className="flex min-w-0 items-center gap-1">
         {shown.map((label) => (
           <Chip
             key={label}
             size="small"
             variant="outlined"
             label={label}
-            sx={{
-              height: 20,
-              maxWidth: 130,
-              fontSize: "0.6875rem",
-              color: "text.secondary",
-              "& .MuiChip-label": {
-                px: 0.75,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              },
-            }}
+            className="h-5 max-w-[130px] text-[0.6875rem] text-muted [&>span]:px-1.5"
           />
         ))}
         {hidden > 0 && (
@@ -136,15 +119,10 @@ export function BlockChips({
             size="small"
             variant="outlined"
             label={`+${hidden}`}
-            sx={{
-              height: 20,
-              fontSize: "0.6875rem",
-              color: "text.secondary",
-              "& .MuiChip-label": { px: 0.625 },
-            }}
+            className="h-5 text-[0.6875rem] text-muted [&>span]:px-[5px]"
           />
         )}
-      </Stack>
+      </div>
     </Tooltip>
   );
 }
@@ -165,12 +143,12 @@ export function SourceChip({
         variant="outlined"
         color={meta.color}
         label={meta.label}
-        sx={{
-          height: dense ? 18 : 22,
-          fontSize: dense ? "0.625rem" : "0.6875rem",
-          fontWeight: 600,
-          "& .MuiChip-label": { px: dense ? 0.625 : 1 },
-        }}
+        className={cn(
+          "font-semibold",
+          dense
+            ? "h-[18px] text-[0.625rem] [&>span]:px-[5px]"
+            : "h-[22px] text-[0.6875rem] [&>span]:px-2"
+        )}
       />
     </Tooltip>
   );

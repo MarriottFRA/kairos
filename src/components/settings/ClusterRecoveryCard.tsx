@@ -13,20 +13,19 @@
  */
 
 import { useEffect, useState } from "react";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Checkbox from "@mui/material/Checkbox";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import HubIcon from "@mui/icons-material/Hub";
-import RefreshIcon from "@mui/icons-material/Refresh";
+import { Network, RefreshCw } from "lucide-react";
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Chip,
+  CircularProgress,
+  Divider,
+  FormControlLabel,
+  cn,
+} from "@/components/ui";
 
 import type { ClusterRecoveryScan } from "../../shared/hotelClusters/ipc";
 import {
@@ -34,7 +33,7 @@ import {
   scanRecoverableClusters,
 } from "../../services/hotelClustersService";
 
-const CARD_SX = { borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" };
+const CARD_CLASS = "rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]";
 
 export default function ClusterRecoveryCard() {
   const [scan, setScan] = useState<ClusterRecoveryScan | null>(null);
@@ -100,28 +99,23 @@ export default function ClusterRecoveryCard() {
   const busy = scanning || applying;
 
   return (
-    <Card variant="outlined" sx={CARD_SX}>
+    <Card variant="outlined" className={CARD_CLASS}>
       <CardContent>
-        <Stack
-          direction="row"
-          sx={{ justifyContent: "space-between", alignItems: "center", mb: 2 }}
-        >
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Recover Hotel Clusters
-          </Typography>
+        <div className="mb-4 flex items-center justify-between">
+          <h6 className="text-h6 font-semibold">Recover Hotel Clusters</h6>
           <Button
             size="small"
-            startIcon={scanning ? <CircularProgress size={16} /> : <RefreshIcon />}
+            startIcon={scanning ? <CircularProgress size={16} /> : <RefreshCw />}
             onClick={() => void loadScan()}
             disabled={busy}
-            sx={{ borderRadius: 1, textTransform: "none", px: 2 }}
+            className="rounded px-4 normal-case"
           >
             {scanning ? "Checking…" : "Re-check"}
           </Button>
-        </Stack>
-        <Divider sx={{ mb: 2 }} />
+        </div>
+        <Divider className="mb-4" />
 
-        <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+        <p className="mb-4 text-body2 text-muted">
           Positions synced from another computer carry the cluster ratio and name
           they were published with. If this computer is missing the cluster
           definitions themselves, they can be rebuilt from those positions under
@@ -129,41 +123,33 @@ export default function ClusterRecoveryCard() {
           plan on the Sync page first: cluster definitions come down with it when
           an administrator has published them, and the server copy has every
           member hotel. Recovery works entirely offline.
-        </Typography>
+        </p>
 
         {message && (
-          <Alert severity={message.severity} sx={{ mb: 2 }}>
+          <Alert severity={message.severity} className="mb-4">
             {message.text}
           </Alert>
         )}
 
         {scan && !scan.secureAvailable && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
+          <Alert severity="warning" className="mb-4">
             The encrypted store is locked, so positions cannot be read. Sign in and
             try again.
           </Alert>
         )}
 
         {scan?.secureAvailable && candidates.length === 0 && (
-          <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+          <p className="mb-4 text-body2 text-muted">
             Nothing to recover — every cluster your positions point at is defined
             on this computer
             {scan.unrecoverable.length > 0 ? ", or carries no ratio to rebuild from" : ""}.
-          </Typography>
+          </p>
         )}
 
         {candidates.length > 0 && (
-          <Stack spacing={1.5} sx={{ mb: 2 }}>
+          <div className="mb-4 flex flex-col gap-3">
             {candidates.map((candidate) => (
-              <Box
-                key={candidate.id}
-                sx={{
-                  border: 1,
-                  borderColor: "divider",
-                  borderRadius: 1,
-                  p: 1.5,
-                }}
-              >
+              <div key={candidate.id} className="rounded border border-line p-3">
                 <FormControlLabel
                   control={
                     <Checkbox
@@ -173,25 +159,22 @@ export default function ClusterRecoveryCard() {
                       disabled={busy}
                     />
                   }
+                  labelClassName="text-subtitle2"
                   label={
-                    <Typography variant="subtitle2">
+                    <>
                       {candidate.name}{" "}
-                      <Typography
-                        component="span"
-                        variant="caption"
-                        sx={{ color: "text.secondary" }}
-                      >
+                      <span className="text-caption font-normal text-muted">
                         · {candidate.assignedPositions} assigned position
                         {candidate.assignedPositions === 1 ? "" : "s"}
-                      </Typography>
-                    </Typography>
+                      </span>
+                    </>
                   }
                 />
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  useFlexGap
-                  sx={{ flexWrap: "wrap", ml: 4, mb: candidate.warnings.length ? 1 : 0 }}
+                <div
+                  className={cn(
+                    "ml-8 flex flex-wrap gap-2",
+                    candidate.warnings.length ? "mb-2" : "mb-0"
+                  )}
                 >
                   {candidate.members.map((member) => (
                     <Chip
@@ -202,38 +185,29 @@ export default function ClusterRecoveryCard() {
                       label={
                         <span>
                           {member.ou}{" "}
-                          <Box
-                            component="span"
-                            sx={{ fontFamily: "'IBM Plex Mono', monospace" }}
-                          >
-                            ×{member.weight.toFixed(2)}
-                          </Box>
+                          <span className="font-mono">×{member.weight.toFixed(2)}</span>
                         </span>
                       }
                     />
                   ))}
-                </Stack>
+                </div>
                 {candidate.warnings.map((warning) => (
-                  <Typography
-                    key={warning}
-                    variant="caption"
-                    sx={{ display: "block", ml: 4, color: "warning.main" }}
-                  >
+                  <span key={warning} className="ml-8 block text-caption text-warning">
                     {warning}
-                  </Typography>
+                  </span>
                 ))}
-              </Box>
+              </div>
             ))}
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
+            <span className="text-caption text-muted">
               Only hotels that have a position in the cluster on this computer can
               be recovered. Positions are not changed: each hotel keeps the ratio it
               already shows.
-            </Typography>
-          </Stack>
+            </span>
+          </div>
         )}
 
         {scan && scan.unrecoverable.length > 0 && (
-          <Alert severity="info" sx={{ mb: 2 }}>
+          <Alert severity="info" className="mb-4">
             {scan.unrecoverable.length} cluster
             {scan.unrecoverable.length === 1 ? " is" : "s are"} referenced by{" "}
             {scan.unrecoverable.reduce((sum, item) => sum + item.assignedPositions, 0)}{" "}
@@ -243,22 +217,22 @@ export default function ClusterRecoveryCard() {
           </Alert>
         )}
 
-        <Stack direction="row" spacing={1}>
+        <div className="flex gap-2">
           <Button
             variant="contained"
             size="small"
             startIcon={
-              applying ? <CircularProgress size={16} color="inherit" /> : <HubIcon />
+              applying ? <CircularProgress size={16} color="inherit" /> : <Network />
             }
             onClick={() => void handleRecover()}
             disabled={busy || selected.size === 0}
-            sx={{ textTransform: "none" }}
+            className="normal-case"
           >
             {applying
               ? "Recovering…"
               : `Recover ${selected.size || ""} cluster${selected.size === 1 ? "" : "s"}`}
           </Button>
-        </Stack>
+        </div>
       </CardContent>
     </Card>
   );

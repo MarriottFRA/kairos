@@ -41,13 +41,7 @@
  */
 
 import { useState } from "react";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
+import { Alert, AlertTitle, Button, Chip } from "@/components/ui";
 import { LocalProblem, PublishResponse } from "../../shared/kairosSync/ipc";
 import { TYPE_LABELS } from "./ReviewDialog";
 
@@ -233,10 +227,10 @@ export default function PublishResultAlert({ result }: { result: PublishResponse
   };
 
   return (
-    <Stack spacing={2}>
+    <div className="flex flex-col gap-4">
       <Alert severity={yoursLanded ? "success" : "warning"}>
         <AlertTitle>{headline}</AlertTitle>
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1 }}>
+        <div className="flex gap-2 flex-wrap mt-2">
           <Chip size="small" color="success" label={`${result.accepted} saved`} />
           {result.unchanged > 0 && (
             <Chip size="small" label={`${result.unchanged} already current`} />
@@ -260,10 +254,10 @@ export default function PublishResultAlert({ result }: { result: PublishResponse
               label={`${result.withheld} not yours — kept on this computer`}
             />
           )}
-        </Stack>
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: "block" }}>
+        </div>
+        <span className="text-caption text-muted mt-2 block">
           Plan version {result.committedVersion}
-        </Typography>
+        </span>
       </Alert>
 
       {result.overrodeBase > 0 && (
@@ -291,20 +285,20 @@ export default function PublishResultAlert({ result }: { result: PublishResponse
             {result.conflicts.length}{" "}
             {result.conflicts.length === 1 ? "row was" : "rows were"} not saved
           </AlertTitle>
-          <Typography variant="body2">Everything else published normally.</Typography>
+          <p className="text-body2">Everything else published normally.</p>
           {Object.entries(conflictsByReason).map(([reason, rows]) => (
-            <Box key={reason} sx={{ mt: 1 }}>
-              <Typography variant="body2">
+            <div key={reason} className="mt-2">
+              <p className="text-body2">
                 {rows.length} {rows.length === 1 ? "row" : "rows"} —{" "}
                 {CONFLICT_TEXT[reason] ?? reason.toLowerCase()}.
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
+              </p>
+              <span className="text-caption text-muted">
                 {summarise(rows)}
-              </Typography>
-              <Typography variant="body2" sx={{ mt: 0.5 }}>
+              </span>
+              <p className="text-body2 mt-1">
                 {CONFLICT_ADVICE[reason] ?? CONFLICT_ADVICE.STALE}
-              </Typography>
-            </Box>
+              </p>
+            </div>
           ))}
         </Alert>
       )}
@@ -319,15 +313,18 @@ export default function PublishResultAlert({ result }: { result: PublishResponse
             could not be published
           </AlertTitle>
           {localProblems.map((problem) => (
-            <Typography key={`${problem.entityType}:${problem.reason}`} variant="body2" sx={{ mt: 1 }}>
+            <p
+              key={`${problem.entityType}:${problem.reason}`}
+              className="text-body2 mt-2"
+            >
               {LOCAL_PROBLEM_TEXT[problem.reason]}
-            </Typography>
+            </p>
           ))}
-          <Typography variant="body2" sx={{ mt: 1 }}>
+          <p className="text-body2 mt-2">
             These are leftovers on this computer, not refusals from the server.
             They were not sent, nothing on the server changed, and everything
             else published normally.
-          </Typography>
+          </p>
         </Alert>
       )}
 
@@ -340,14 +337,14 @@ export default function PublishResultAlert({ result }: { result: PublishResponse
               : "rows still need something from you"}
           </AlertTitle>
           {Object.entries(actionableByReason).map(([reason, rows]) => (
-            <Box key={reason} sx={{ mt: 1 }}>
-              <Typography variant="body2">
+            <div key={reason} className="mt-2">
+              <p className="text-body2">
                 {REJECTIONS[reason]?.text ?? reason}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
+              </p>
+              <span className="text-caption text-muted">
                 {rows.length} {rows.length === 1 ? "row" : "rows"} — {summarise(rows)}
-              </Typography>
-            </Box>
+              </span>
+            </div>
           ))}
         </Alert>
       )}
@@ -357,34 +354,29 @@ export default function PublishResultAlert({ result }: { result: PublishResponse
         // Counted, so nothing disappears; not narrated, so nothing accuses.
         <Alert severity="info">
           <AlertTitle>Nothing for you to do</AlertTitle>
-          <Typography variant="body2">
+          <p className="text-body2">
             The app also sent {internalAll.length}{" "}
             {internalAll.length === 1 ? "row" : "rows"} the server keeps for the
             plan's owner. Your own work is unaffected. If this keeps happening,
             send the details to support.
-          </Typography>
+          </p>
           {internal.length > 0 && (
             // Only the ones this caller's role could plausibly have caused get a
             // sentence; the rest stay in the count and in the copied diagnostic.
-            <Box sx={{ mt: 1 }}>
+            <div className="mt-2">
               {[...new Set(internal.map((row) => row.reason))].map((reason) => (
-                <Typography
-                  key={reason}
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ display: "block" }}
-                >
+                <span key={reason} className="text-caption text-muted block">
                   {REJECTIONS[reason]?.text ?? reason}
-                </Typography>
+                </span>
               ))}
-            </Box>
+            </div>
           )}
-          <Button size="small" sx={{ mt: 1 }} onClick={copyDiagnostics}>
+          <Button size="small" className="mt-2" onClick={copyDiagnostics}>
             {copied ? "Copied" : "Copy details for support"}
           </Button>
         </Alert>
       )}
-    </Stack>
+    </div>
   );
 }
 

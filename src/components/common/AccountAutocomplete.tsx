@@ -20,13 +20,8 @@
  */
 
 import { useMemo } from "react";
-import Autocomplete, {
-  createFilterOptions,
-} from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
-import type { SxProps, Theme } from "@mui/material/styles";
+import { Combobox, cn, createFilterOptions } from "@/components/ui";
+import type { ComboboxCloseReason } from "@/components/ui";
 import { AccountOption } from "../../shared/mappingTables/types";
 import { AccountFilter, accountAllowed } from "../../shared/positions/fields";
 
@@ -58,7 +53,9 @@ export interface AccountAutocompleteProps {
   helperText?: string;
   /** Min width of the dropdown paper — accounts read wider than the cell. */
   minPopupWidth?: number;
-  sx?: SxProps<Theme>;
+  /** The dropdown closed; `reason` tells an Escape / blur apart from a pick. */
+  onClose?: (reason: ComboboxCloseReason) => void;
+  className?: string;
 }
 
 export default function AccountAutocomplete({
@@ -75,7 +72,8 @@ export default function AccountAutocomplete({
   error,
   helperText,
   minPopupWidth = 320,
-  sx,
+  onClose,
+  className,
 }: AccountAutocompleteProps) {
   // Narrow to the field's subset once per (options, filter). Callers pass stable
   // references (a catalog's filter, a module constant), so this rarely recomputes.
@@ -99,7 +97,7 @@ export default function AccountAutocomplete({
       : allowed;
 
   return (
-    <Autocomplete<AccountOption>
+    <Combobox<AccountOption>
       options={selectable}
       value={current}
       openOnFocus={openOnFocus}
@@ -110,41 +108,30 @@ export default function AccountAutocomplete({
       // as its account number once picked.
       getOptionLabel={(option) => option.code}
       isOptionEqualToValue={(option, picked) => option.code === picked.code}
-      renderOption={(optionProps, option) => (
-        <Box component="li" {...optionProps} key={option.code}>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 600, lineHeight: 1.3 }}
-            >
-              {option.code}
-            </Typography>
-            {option.name && (
-              <Typography
-                variant="caption"
-                sx={{ color: "text.secondary", lineHeight: 1.2 }}
-              >
-                {option.name}
-              </Typography>
-            )}
-          </Box>
-        </Box>
+      getOptionKey={(option) => option.code}
+      renderOption={(option) => (
+        <div className="min-w-0">
+          <p className="m-0 text-body2 font-semibold leading-[1.3]">
+            {option.code}
+          </p>
+          {option.name && (
+            <span className="text-caption leading-[1.2] text-muted">
+              {option.name}
+            </span>
+          )}
+        </div>
       )}
-      onChange={(_event, picked) => onChange(picked?.code ?? "")}
-      slotProps={{ paper: { sx: { minWidth: minPopupWidth } } }}
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          inputRef={inputRef}
-          variant={variant}
-          size={size}
-          placeholder={placeholder}
-          autoFocus={autoFocus}
-          error={error}
-          helperText={helperText}
-        />
-      )}
-      sx={{ width: "100%", ...sx }}
+      onChange={(picked) => onChange(picked?.code ?? "")}
+      minPopupWidth={minPopupWidth}
+      onClose={onClose}
+      inputRef={inputRef}
+      variant={variant}
+      size={size}
+      placeholder={placeholder}
+      autoFocus={autoFocus}
+      error={error}
+      helperText={helperText}
+      className={cn("w-full", className)}
     />
   );
 }

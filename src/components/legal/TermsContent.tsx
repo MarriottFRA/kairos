@@ -3,31 +3,20 @@
  * Settings card's "Review terms" dialog so the two can never drift apart.
  */
 
-import Box from "@mui/material/Box";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-
 import { TERMS_SECTIONS, TERMS_VERSION } from "../../shared/legal/terms";
 
 export default function TermsContent() {
   return (
-    <Stack spacing={2.5}>
+    <div className="flex flex-col gap-5">
       {TERMS_SECTIONS.map((section) => (
-        <Box key={section.heading}>
-          <Typography
-            variant="subtitle2"
-            sx={{ fontWeight: 700, mb: 0.5 }}
-          >
-            {section.heading}
-          </Typography>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {section.body}
-          </Typography>
-        </Box>
+        <div key={section.heading}>
+          <h6 className="mb-1 text-subtitle2 font-bold">{section.heading}</h6>
+          <p className="text-body2 text-muted">{section.body}</p>
+        </div>
       ))}
-      <Typography variant="caption" sx={{ color: "text.disabled" }}>
+      <span className="text-caption text-disabled">
         Terms version {TERMS_VERSION}
-      </Typography>
-    </Stack>
+      </span>
+    </div>
   );
 }

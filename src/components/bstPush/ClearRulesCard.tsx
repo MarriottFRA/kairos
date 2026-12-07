@@ -33,23 +33,18 @@
  */
 
 import { useMemo, useState } from "react";
+import { ChevronDown, RotateCcw, Shield, Trash2 } from "lucide-react";
 import {
   Alert,
-  Box,
   Button,
   Chip,
   Collapse,
   Divider,
   Paper,
-  Stack,
   TextField,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import RestartAltIcon from "@mui/icons-material/RestartAlt";
-import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
+  cn,
+} from "@/components/ui";
 
 import {
   BstPushOptions,
@@ -204,58 +199,52 @@ export default function ClearRulesCard({
     anyWriteMonths && keptOnlyZeroes.length > 0 && !options.skipUnusedCombos;
 
   return (
-    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", rowGap: 1 }}
-      >
-        <Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+    <Paper variant="outlined" className="rounded-lg p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h6 className="text-subtitle2 font-bold">
             Clear rules
-          </Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          </h6>
+          <span className="text-caption text-muted">
             Accounts a <strong>Replace</strong> or <strong>Clear</strong> month zeroes first.
             Matching {totalClearedRows.toLocaleString()} row(s) in this file
             {clearScope.rowsKept > 0
               ? `, ${clearScope.rowsKept.toLocaleString()} more kept by the exceptions`
               : ""}
             . Allocation rows and locked cells follow the push settings below.
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={0.75}>
+          </span>
+        </div>
+        <div className="flex gap-1.5">
           <Button
             size="small"
-            startIcon={<ExpandMoreIcon sx={{ transform: showAccounts ? "rotate(180deg)" : "none" }} />}
+            startIcon={<ChevronDown className={showAccounts ? "rotate-180" : undefined} />}
             onClick={() => setShowAccounts((open) => !open)}
-            sx={{ textTransform: "none" }}
+            className="normal-case"
           >
             {showAccounts ? "Hide accounts" : `Show ${clearScope.accounts.length} accounts`}
           </Button>
           <Tooltip title={`Back to ${DEFAULT_CLEAR_PREFIXES.join(", ")}, with no exceptions`}>
-            <span>
-              <Button
-                size="small"
-                disabled={busy || isDefaultSet}
-                startIcon={<RestartAltIcon />}
-                onClick={() =>
-                  onSave({ clearPrefixes: [...DEFAULT_CLEAR_PREFIXES], clearExcludes: [] })
-                }
-                sx={{ textTransform: "none" }}
-              >
-                Reset
-              </Button>
-            </span>
+            <Button
+              size="small"
+              disabled={busy || isDefaultSet}
+              startIcon={<RotateCcw />}
+              onClick={() =>
+                onSave({ clearPrefixes: [...DEFAULT_CLEAR_PREFIXES], clearExcludes: [] })
+              }
+              className="normal-case"
+            >
+              Reset
+            </Button>
           </Tooltip>
-        </Stack>
-      </Stack>
+        </div>
+      </div>
 
       {/* ── Clear ── */}
       <RuleRow label="Clear" hint="Zero every account starting with…">
         {prefixes.length === 0 && (
-          <Typography variant="body2" sx={{ color: "warning.main", fontWeight: 600 }}>
+          <p className="text-body2 font-semibold text-warning">
             No rules — nothing will be cleared, whatever the months say.
-          </Typography>
+          </p>
         )}
         {prefixes.map((prefix) => {
           // Undefined means "saved, not yet re-counted against the file".
@@ -280,14 +269,10 @@ export default function ClearRulesCard({
                 // so it still stands apart from the healthy red.
                 variant="outlined"
                 color={empty ? "warning" : "error"}
-                icon={<DeleteOutlineIcon sx={{ fontSize: 14 }} />}
+                icon={<Trash2 size={14} />}
                 label={`${prefix} • ${rows === undefined ? "counting…" : `${rows.toLocaleString()} rows`}`}
                 onDelete={busy ? undefined : () => removeRule(prefix)}
-                sx={{
-                  fontFamily: MONO,
-                  fontSize: "0.6875rem",
-                  ...(empty ? { borderStyle: "dashed" } : {}),
-                }}
+                className={cn("font-mono text-[0.6875rem]", empty && "border-dashed")}
               />
             </Tooltip>
           );
@@ -304,14 +289,15 @@ export default function ClearRulesCard({
           onKeyDown={(event) => {
             if (event.key === "Enter") addRule();
           }}
-          sx={{ width: 168, "& .MuiInputBase-input": { fontSize: "0.8125rem" } }}
+          className="w-[168px]"
+          inputClassName="text-[0.8125rem]"
         />
         <Button
           size="small"
-          startIcon={<DeleteOutlineIcon />}
+          startIcon={<Trash2 />}
           disabled={!canAddRule}
           onClick={addRule}
-          sx={{ textTransform: "none" }}
+          className="normal-case"
         >
           Add rule
         </Button>
@@ -320,9 +306,9 @@ export default function ClearRulesCard({
       {/* ── Keep ── */}
       <RuleRow label="Keep" hint="…except accounts starting with">
         {excludes.length === 0 && (
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          <span className="text-caption text-muted">
             No exceptions — every account the rules reach is cleared.
-          </Typography>
+          </span>
         )}
         {excludes.map((exclude) => {
           const rows = clearScope.excludeMatches[exclude];
@@ -342,14 +328,10 @@ export default function ClearRulesCard({
                 size="small"
                 variant="outlined"
                 color={idle ? "warning" : "success"}
-                icon={<ShieldOutlinedIcon sx={{ fontSize: 14 }} />}
+                icon={<Shield size={14} />}
                 label={`${exclude} • ${rows === undefined ? "counting…" : `${rows.toLocaleString()} rows kept`}`}
                 onDelete={busy ? undefined : () => removeKeep(exclude)}
-                sx={{
-                  fontFamily: MONO,
-                  fontSize: "0.6875rem",
-                  ...(idle ? { borderStyle: "dashed" } : {}),
-                }}
+                className={cn("font-mono text-[0.6875rem]", idle && "border-dashed")}
               />
             </Tooltip>
           );
@@ -366,35 +348,33 @@ export default function ClearRulesCard({
           onKeyDown={(event) => {
             if (event.key === "Enter") addKeep();
           }}
-          sx={{ width: 168, "& .MuiInputBase-input": { fontSize: "0.8125rem" } }}
+          className="w-[168px]"
+          inputClassName="text-[0.8125rem]"
         />
         <Button
           size="small"
-          startIcon={<ShieldOutlinedIcon />}
+          startIcon={<Shield />}
           disabled={!canAddKeep}
           onClick={addKeep}
-          sx={{ textTransform: "none" }}
+          className="normal-case"
         >
           Add exception
         </Button>
       </RuleRow>
 
       {excludes.length > 0 && (
-        <Typography
-          variant="caption"
-          sx={{ display: "block", mt: 0.5, pl: "52px", color: "text.secondary" }}
-        >
+        <span className="mt-1 block pl-[52px] text-caption text-muted">
           Keep only stops the clearing. A <strong>Replace</strong> or <strong>Add</strong>{" "}
           month still writes Kairos values over a kept account — zeroes included, unless{" "}
           <strong>Skip unused combos</strong> is on in the push settings.
           {keptStillWritten.length > 0 && " Accounts marked * below are written this way."}
-        </Typography>
+        </span>
       )}
 
       {zeroesAreAProblem && (
         <Alert
           severity="warning"
-          sx={{ mt: 1 }}
+          className="mt-2"
           action={
             onSkipUnusedCombos ? (
               <Button
@@ -402,7 +382,7 @@ export default function ClearRulesCard({
                 color="inherit"
                 disabled={busy}
                 onClick={onSkipUnusedCombos}
-                sx={{ textTransform: "none", whiteSpace: "nowrap" }}
+                className="whitespace-nowrap normal-case"
               >
                 Skip unused combos
               </Button>
@@ -410,10 +390,10 @@ export default function ClearRulesCard({
           }
         >
           Kairos holds only zeroes for{" "}
-          <Box component="span" sx={{ fontFamily: MONO }}>
+          <span className="font-mono">
             {keptOnlyZeroes.slice(0, 6).map((a) => a.account).join(", ")}
             {keptOnlyZeroes.length > 6 ? ", …" : ""}
-          </Box>
+          </span>
           , so a replaced or added month writes those zeroes over{" "}
           {keptOnlyZeroes.length === 1 ? "it" : "them"} anyway — keeping{" "}
           {keptOnlyZeroes.length === 1 ? "it" : "them"} changes nothing until unused combos
@@ -422,12 +402,12 @@ export default function ClearRulesCard({
       )}
 
       {anyWriteMonths && keptWithValues.length > 0 && (
-        <Alert severity="info" sx={{ mt: 1 }}>
+        <Alert severity="info" className="mt-2">
           Kairos has values for{" "}
-          <Box component="span" sx={{ fontFamily: MONO }}>
+          <span className="font-mono">
             {keptWithValues.slice(0, 6).map((a) => a.account).join(", ")}
             {keptWithValues.length > 6 ? ", …" : ""}
-          </Box>
+          </span>
           ; they still land in every replaced or added month. The exception protects only
           the rows Kairos writes nothing to.
         </Alert>
@@ -436,7 +416,7 @@ export default function ClearRulesCard({
       {clearScope.uncoveredWritten.length > 0 && (
         <Alert
           severity="warning"
-          sx={{ mt: 1.25 }}
+          className="mt-2.5"
           action={
             <Button
               size="small"
@@ -452,24 +432,24 @@ export default function ClearRulesCard({
                   ],
                 })
               }
-              sx={{ textTransform: "none", whiteSpace: "nowrap" }}
+              className="whitespace-nowrap normal-case"
             >
               Add all {clearScope.uncoveredWritten.length}
             </Button>
           }
         >
           Kairos writes {clearScope.uncoveredWritten.length} account(s) no rule covers:{" "}
-          <Box component="span" sx={{ fontFamily: MONO }}>
+          <span className="font-mono">
             {clearScope.uncoveredWritten.slice(0, 8).join(", ")}
             {clearScope.uncoveredWritten.length > 8 ? ", …" : ""}
-          </Box>
+          </span>
           . They will still be overwritten — but a value an earlier push left in a row
           Kairos no longer produces can never be cleaned up.
         </Alert>
       )}
 
       {clearScope.clearedNotWritten.length > 0 && (
-        <Alert severity="info" sx={{ mt: 1 }}>
+        <Alert severity="info" className="mt-2">
           {clearScope.clearedNotWritten.length} account(s) match these rules but Kairos
           writes nothing back to them, so a cleared month leaves them at zero.
           {" "}Use <strong>Keep</strong> on any that should survive.
@@ -477,26 +457,9 @@ export default function ClearRulesCard({
       )}
 
       <Collapse in={showAccounts} unmountOnExit>
-        <Divider sx={{ my: 1.25 }} />
-        <Box sx={{ maxHeight: 260, overflowY: "auto" }}>
-          <Box
-            component="table"
-            sx={{
-              width: "100%",
-              borderCollapse: "collapse",
-              "& th": {
-                position: "sticky", top: 0, zIndex: 1,
-                textAlign: "left", fontSize: "0.6875rem", fontWeight: 700,
-                color: "text.secondary", py: 0.5, px: 1,
-                backgroundColor: (theme) => theme.palette.background.paper,
-                borderBottom: (theme) => `1px solid ${theme.palette.divider}`,
-              },
-              "& td": {
-                fontSize: "0.75rem", py: 0.4, px: 1,
-                borderBottom: (theme) => `1px solid ${theme.palette.divider}`,
-              },
-            }}
-          >
+        <Divider className="my-2.5" />
+        <div className="max-h-[260px] overflow-y-auto">
+          <table className="w-full border-collapse [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-[3.2px] [&_td]:text-[0.75rem] [&_th]:sticky [&_th]:top-0 [&_th]:z-1 [&_th]:border-b [&_th]:border-line [&_th]:bg-paper [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:text-[0.6875rem] [&_th]:font-bold [&_th]:text-muted">
             <thead>
               <tr>
                 <th>Account</th>
@@ -533,8 +496,8 @@ export default function ClearRulesCard({
                 </tr>
               ))}
             </tbody>
-          </Box>
-        </Box>
+          </table>
+        </div>
       </Collapse>
     </Paper>
   );
@@ -551,43 +514,29 @@ function RuleRow({
   children: React.ReactNode;
 }) {
   return (
-    <Stack
-      direction="row"
-      spacing={0.75}
-      sx={{ mt: 1.25, alignItems: "center", flexWrap: "wrap", rowGap: 0.75 }}
-    >
+    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
       <Tooltip title={hint} placement="left">
-        <Typography
-          variant="caption"
-          sx={{
-            fontWeight: 700,
-            color: "text.secondary",
-            textTransform: "uppercase",
-            letterSpacing: "0.04em",
-            width: 44,
-            flexShrink: 0,
-          }}
-        >
+        <span className="w-11 shrink-0 text-caption font-bold uppercase tracking-[0.04em] text-muted">
           {label}
-        </Typography>
+        </span>
       </Tooltip>
       {children}
-    </Stack>
+    </div>
   );
 }
 
 /** What the rules decide for one account, as the table shows it. */
 function ClearedCell({ account }: { account: ClearScopeAccount }) {
-  const tiny = { height: 18, fontSize: "0.625rem" } as const;
+  const tiny = "h-[18px] text-[0.625rem]";
   if (account.matchedBy && !account.keptBy) {
     return (
       <Chip
         size="small"
         color="error"
         variant="outlined"
-        icon={<DeleteOutlineIcon sx={{ fontSize: 12 }} />}
+        icon={<Trash2 size={12} />}
         label={`rule ${account.matchedBy}`}
-        sx={tiny}
+        className={tiny}
       />
     );
   }
@@ -604,17 +553,17 @@ function ClearedCell({ account }: { account: ClearScopeAccount }) {
           size="small"
           color={account.matchedBy ? "success" : "default"}
           variant="outlined"
-          icon={<ShieldOutlinedIcon sx={{ fontSize: 12 }} />}
+          icon={<Shield size={12} />}
           label={`kept · ${account.keptBy}`}
-          sx={tiny}
+          className={tiny}
         />
       </Tooltip>
     );
   }
   return (
-    <Typography variant="caption" sx={{ color: "text.disabled" }}>
+    <span className="text-caption text-disabled">
       no
-    </Typography>
+    </span>
   );
 }
 
@@ -633,9 +582,9 @@ function WrittenCell({
 }) {
   if (!account.written) {
     return (
-      <Typography variant="caption" sx={{ color: "text.disabled" }}>
+      <span className="text-caption text-disabled">
         no
-      </Typography>
+      </span>
     );
   }
   const kept = Boolean(account.matchedBy && account.keptBy);
@@ -646,7 +595,7 @@ function WrittenCell({
       color={kept && anyWriteMonths ? "warning" : "success"}
       variant="outlined"
       label={kept && anyWriteMonths ? `${label} *` : label}
-      sx={{ height: 18, fontSize: "0.625rem" }}
+      className="h-[18px] text-[0.625rem]"
     />
   );
   if (!kept || !anyWriteMonths) return chip;
@@ -682,16 +631,14 @@ function RowAction({
   onRemoveKeep: (exclude: string) => void;
 }) {
   const bare = bareOf(account);
-  const tiny = { textTransform: "none", minWidth: 0, px: 0.75, py: 0, fontSize: "0.6875rem" } as const;
+  const tiny = "min-w-0 px-1.5 py-0 text-[0.6875rem] leading-[1.75] normal-case";
 
   if (account.matchedBy && !account.keptBy) {
     return (
       <Tooltip title={`Add a ${bare} exception so this account is never cleared.`}>
-        <span>
-          <Button size="small" disabled={busy} startIcon={<ShieldOutlinedIcon />} onClick={() => onKeep(bare)} sx={tiny}>
-            Keep
-          </Button>
-        </span>
+        <Button size="small" disabled={busy} startIcon={<Shield />} onClick={() => onKeep(bare)} className={tiny}>
+          Keep
+        </Button>
       </Tooltip>
     );
   }
@@ -705,21 +652,17 @@ function RowAction({
             : `Kept by the broader ${account.keptBy} exception — remove that exception to clear this account.`
         }
       >
-        <span>
-          <Button size="small" disabled={busy || !exact} startIcon={<DeleteOutlineIcon />} onClick={() => onRemoveKeep(bare)} sx={tiny}>
-            Clear
-          </Button>
-        </span>
+        <Button size="small" disabled={busy || !exact} startIcon={<Trash2 />} onClick={() => onRemoveKeep(bare)} className={tiny}>
+          Clear
+        </Button>
       </Tooltip>
     );
   }
   return (
     <Tooltip title={`Add a ${bare} rule so this account is cleared too.`}>
-      <span>
-        <Button size="small" disabled={busy} startIcon={<DeleteOutlineIcon />} onClick={() => onClear(bare)} sx={tiny}>
-          Clear
-        </Button>
-      </span>
+      <Button size="small" disabled={busy} startIcon={<Trash2 />} onClick={() => onClear(bare)} className={tiny}>
+        Clear
+      </Button>
     </Tooltip>
   );
 }

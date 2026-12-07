@@ -24,21 +24,21 @@
  */
 
 import { useState } from "react";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import FormControl from "@mui/material/FormControl";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Radio from "@mui/material/Radio";
-import RadioGroup from "@mui/material/RadioGroup";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  FormControl,
+  FormControlLabel,
+  Radio,
+  RadioGroup,
+  TextField,
+} from "@/components/ui";
 import { LeaseCreate, LeaseMode } from "../../shared/kairosSync/protocol";
 
 /** Per acquisition. The overall ceiling is 1440 minutes across extensions. */
@@ -77,12 +77,12 @@ export function AcquireLeaseDialog({
     <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Take a support lease</DialogTitle>
       <DialogContent dividers>
-        <DialogContentText sx={{ mb: 2 }}>
+        <DialogContentText className="mb-4">
           On <strong>{planLabel}</strong>. Both modes are recorded against your
           account with the reference below.
         </DialogContentText>
 
-        <FormControl sx={{ mb: 2 }}>
+        <FormControl className="mb-4">
           <RadioGroup
             value={mode}
             onChange={(event) => setMode(event.target.value as LeaseMode)}
@@ -92,30 +92,30 @@ export function AcquireLeaseDialog({
               control={<Radio />}
               label={
                 <>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  <p className="text-body2 font-semibold">
                     Read only
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  </p>
+                  <span className="text-caption text-muted">
                     See everything, including employee details. Change nothing.
                     The hotel keeps working exactly as it is.
-                  </Typography>
+                  </span>
                 </>
               }
             />
             <FormControlLabel
-              sx={{ mt: 1 }}
+              className="mt-2"
               value="EXCLUSIVE"
               control={<Radio />}
               label={
                 <>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  <p className="text-body2 font-semibold">
                     Exclusive — the only mode that lets you save
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  </p>
+                  <span className="text-caption text-muted">
                     Locks the plan. Its owner cannot edit or publish until you
                     release it, and their attempts are refused rather than
                     queued.
-                  </Typography>
+                  </span>
                 </>
               }
             />
@@ -123,14 +123,14 @@ export function AcquireLeaseDialog({
         </FormControl>
 
         {mode === "EXCLUSIVE" && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
+          <Alert severity="warning" className="mb-4">
             <AlertTitle>This locks the hotel out</AlertTitle>
             Anyone editing this plan right now will be unable to save until you
             release the lease. Take the shortest time that will do.
           </Alert>
         )}
 
-        <Stack spacing={2}>
+        <div className="flex flex-col gap-4">
           <TextField
             fullWidth
             required
@@ -157,9 +157,9 @@ export function AcquireLeaseDialog({
             onChange={(event) => setMinutes(event.target.value)}
             error={minutes !== "" && !minutesValid}
             helperText={`${MIN_MINUTES}–${MAX_MINUTES}. You can extend it later.`}
-            sx={{ maxWidth: 200 }}
+            className="max-w-[200px]"
           />
-        </Stack>
+        </div>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>
@@ -206,11 +206,11 @@ export function ReleaseLeaseDialog({
     <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Release the lease</DialogTitle>
       <DialogContent dividers>
-        <DialogContentText sx={{ mb: 2 }}>
+        <DialogContentText className="mb-4">
           Hands <strong>{planLabel}</strong> back to its owner.
         </DialogContentText>
 
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" className="mb-4">
           Everyone working on this plan will re-download it from the server the
           next time they sync, and the server&rsquo;s copy wins. That is
           deliberate — it is how they pick up whatever you changed — but any

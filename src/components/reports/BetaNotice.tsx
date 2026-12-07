@@ -16,8 +16,8 @@
  * entries — see reports.tsx and signedinLanding.tsx.
  */
 
-import { Alert, AlertTitle, Box, Typography } from "@mui/material";
-import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
+import { FlaskConical } from "lucide-react";
+import { Alert, AlertTitle } from "@/components/ui";
 
 /** End of this day (local time) is when the round is expected to be done. */
 export const FINAL_TEST_DAY = "2026-09-10";
@@ -34,18 +34,18 @@ export function withinTestWindow(now: Date = new Date()): boolean {
 export default function BetaNotice() {
   const testing = withinTestWindow();
   return (
-    <Alert severity="info" icon={<ScienceOutlinedIcon fontSize="inherit" />} sx={{ mb: 1 }}>
-      <AlertTitle sx={{ mb: 0.25 }}>Reports are in testing</AlertTitle>
-      <Box>
-        <Typography variant="body2" component="span">
+    <Alert severity="info" icon={<FlaskConical size={22} />} className="mb-2">
+      <AlertTitle className="mb-0.5">Reports are in testing</AlertTitle>
+      <div>
+        <span className="text-body2">
           {testing
             ? `We are testing Reports with the team to find and fix any bugs. The final round of testing is expected to complete end of day ${FINAL_TEST_LABEL}. Figures here should be checked against the BST before they are relied on, and anything that looks wrong is worth reporting — that is what this round is for.`
             : "Reports are still in beta. Figures here should be checked against the BST before they are relied on, and anything that looks wrong is worth reporting."}
-        </Typography>{" "}
-        <Typography variant="body2" component="span" color="text.secondary">
+        </span>{" "}
+        <span className="text-body2 text-muted">
           Submitting your data will have its own page — Submit data, at the top of the report list.
-        </Typography>
-      </Box>
+        </span>
+      </div>
     </Alert>
   );
 }

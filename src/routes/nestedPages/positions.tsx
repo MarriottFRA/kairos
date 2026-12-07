@@ -17,18 +17,9 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  Alert,
-  AlertTitle,
-  Box,
-  Button,
-  Snackbar,
-} from "@mui/material";
-import {
-  GridFilterModel,
-  GridInitialState,
-  useGridApiRef,
-} from "@mui/x-data-grid-premium";
+import { Alert, AlertTitle, Button, Snackbar, toast } from "@/components/ui";
+import { useGridApiRef } from "@/components/kgrid";
+import type { GridFilterModel, GridInitialState } from "@/components/kgrid";
 import {
   FieldCatalog,
   FieldDataType,
@@ -281,8 +272,13 @@ const EMPTY_BLOCK_RESULTS: BlockResultsById = new Map();
  *  reference, so clearing back to a fresh object would cost a filter pass. */
 const EMPTY_FILTER: GridFilterModel = { items: [] };
 
-/** The only two operators MUI ships with `requiresFilterValue: false` — they
- *  narrow the grid on their own, so the filter count has to include them. */
+/** The page's short confirmations ("3 positions added"). */
+function showToast(message: string): void {
+  toast(message, { duration: 3000 });
+}
+
+/** The only two operators that need no filter value — they narrow the grid on
+ *  their own, so the filter count has to include them. */
 const NO_VALUE_OPERATORS = new Set(["isEmpty", "isNotEmpty"]);
 
 function applyDeptCodeAutofill(
@@ -351,11 +347,6 @@ export default function Positions() {
   const [editRowId, setEditRowId] = useState<string | null>(null);
   /** The cell the form was opened from, so it can focus the same field. */
   const [editFocusField, setEditFocusField] = useState<string | null>(null);
-  /** What the last write did in the other member hotels. */
-  const [clusterNotice, setClusterNotice] = useState<{
-    severity: "info" | "warning";
-    message: string;
-  } | null>(null);
   // KPI drivers with cached series: the block dialog's KPI options AND the
   // series feed for KPI-based blocks in the live sim.
   const [kpiDrivers, setKpiDrivers] = useState<KpiDriverWithSeries[]>([]);
@@ -378,7 +369,6 @@ export default function Positions() {
   } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [masked, setMasked] = useState(true); // masked on EVERY load, never persisted
   const [groupByDept, setGroupByDept] = useState(false);
   // Positions persist across years, so most scenarios carry rows that are on
@@ -963,7 +953,7 @@ export default function Positions() {
    *
    * All four change on every committed edit. Passed to the grid as four props
    * they were column-memo dependencies, so a single cell commit rebuilt ~100
-   * colDefs, re-ran MUI's column pipeline and re-rendered every mounted row —
+   * colDefs, re-ran the grid's column pipeline and re-rendered every mounted row —
    * a whole-grid repaint to move one number. The ref's identity never changes,
    * so the columns are built once and the cell callbacks read through it.
    *
@@ -992,21 +982,20 @@ export default function Positions() {
    *
    * Three of the four maps above are per-row pure: their values change only for
    * a row that was itself edited, and that row's object identity has already
-   * changed, so MUI re-renders it and re-applies sorting and filtering with the
-   * fresh value. `blockResults` is the exception — a POOL_SPREAD block re-slices
+   * changed, so the grid re-renders it and re-applies sorting and filtering with
+   * the fresh value. `blockResults` is the exception — a POOL_SPREAD block re-slices
    * its pot across every eligible member whenever any one of them is edited, so
    * row Y's displayed total can move while row Y's object did not.
    *
-   * `updateRows` with an id-only partial merges as `{...oldRow, ...partial}`,
-   * producing a content-identical clone: enough to defeat GridRow's memo for
-   * exactly those rows, with none of the column pipeline. It then publishes
-   * `rowsSet`, which is what re-applies sorting, filtering and aggregation — so
-   * a sort on a block Total cannot go stale. THE INVARIANT: an empty diff means
-   * no displayed value moved, so no cached order can be wrong.
+   * `updateRows` with an id-only entry is KGrid's "re-read this row": it bumps
+   * that row's version — enough to defeat the row memo for exactly those rows,
+   * with none of the column pipeline — and re-runs sorting, filtering and
+   * aggregation, so a sort on a block Total cannot go stale. THE INVARIANT: an
+   * empty diff means no displayed value moved, so no cached order can be wrong.
    *
-   * Must stay a passive effect. MUI syncs its `rows` prop into its row cache in
-   * a passive effect too, and passive effects flush child-first — a layout
-   * effect here would run BEFORE that sync and have its clones discarded.
+   * Must stay an effect, not something done during render: it has to run AFTER
+   * the render that put the recomputed maps behind `derivedRef`, or the grid
+   * re-reads the values it was asked to replace.
    */
   const prevBlockResults = useRef<BlockResultsById | null>(null);
   useEffect(() => {
@@ -1093,14 +1082,14 @@ export default function Positions() {
               })`
           )
           .join("; ");
-        setClusterNotice({
-          severity: "warning",
-          message: `Not mirrored: ${detail}. Add a matching block or column in that hotel, then re-save the row.`,
-        });
+        toast.warning(
+          `Not mirrored: ${detail}. Add a matching block or column in that hotel, then re-save the row.`,
+          { duration: 12000 }
+        );
         return;
       }
       if (parts.length > 0) {
-        setClusterNotice({ severity: "info", message: parts.join(" · ") });
+        toast.info(parts.join(" · "), { duration: 6000 });
       }
     },
     []
@@ -1212,7 +1201,7 @@ export default function Positions() {
       // any future caller land here directly. Refusing by returning `oldRow` is
       // the grid's own idiom for "that edit did not happen".
       if (!rowWritable(oldRow)) {
-        setToast(refusalReason(1));
+        showToast(refusalReason(1));
         return oldRow;
       }
 
@@ -1307,7 +1296,7 @@ export default function Positions() {
        */
       const refusal = writeScopeRef.current.addRefusal;
       if (refusal) {
-        setToast(refusal);
+        showToast(refusal);
         return;
       }
 
@@ -1347,7 +1336,7 @@ export default function Positions() {
        * saying so after the snackbar has gone.
        */
       if (!structureEditableRef.current) {
-        setToast(
+        showToast(
           drafts.length === 1
             ? "Position added. Give it a department before you publish — a row with no " +
                 "department can only be published by the plan's owner."
@@ -1355,7 +1344,7 @@ export default function Positions() {
                 "rows with no department can only be published by the plan's owner."
         );
       } else if (drafts.length > 1) {
-        setToast(`${drafts.length} positions added`);
+        showToast(`${drafts.length} positions added`);
       }
 
       requestAnimationFrame(() => {
@@ -1425,7 +1414,7 @@ export default function Positions() {
       return copy;
     });
     setRows((current) => [...current, ...copies]);
-    if (copies.length > 1) setToast(`${copies.length} positions duplicated`);
+    if (copies.length > 1) showToast(`${copies.length} positions duplicated`);
   }, []);
 
   /**
@@ -1440,7 +1429,7 @@ export default function Positions() {
     (targets: readonly PositionRow[]): PositionRow[] => {
       const allowed = targets.filter(rowWritable);
       const skipped = targets.length - allowed.length;
-      if (skipped > 0) setToast(refusalReason(skipped));
+      if (skipped > 0) showToast(refusalReason(skipped));
       return allowed;
     },
     [rowWritable, refusalReason]
@@ -1508,7 +1497,7 @@ export default function Positions() {
   }, [undoRows]);
 
   // ── Column filters ──
-  // The panel itself lives inside the grid (MUI anchors it to the headers), so
+  // The panel itself lives inside the grid (it anchors it to its own frame), so
   // the toolbar button only has to ask for it. A column's three-dots menu opens
   // the same panel with a row for that column already in it.
   const handleOpenFilters = useCallback(() => {
@@ -1567,7 +1556,7 @@ export default function Positions() {
           setCatalog(updated);
           setGridEpoch((epoch) => epoch + 1);
           setAddFieldSection(null);
-          setToast(`Added column "${label}"`);
+          showToast(`Added column "${label}"`);
         } catch (err) {
           console.error("Failed to add column:", err);
           setError(err instanceof Error ? err.message : "Could not add that column");
@@ -1641,7 +1630,7 @@ export default function Positions() {
         );
         setCatalog(updated);
         setGridEpoch((epoch) => epoch + 1);
-        setToast(`Restored "${target.label}"`);
+        showToast(`Restored "${target.label}"`);
       } catch (err) {
         console.error("Failed to restore column:", err);
         setError(err instanceof Error ? err.message : "Could not restore that column");
@@ -1688,7 +1677,7 @@ export default function Positions() {
           // single row, so ask for the repaint the grid cannot infer.
           setDerivedRepaint((epoch) => epoch + 1);
           setVacationSettingsOpen(false);
-          setToast("Vacation settings updated");
+          showToast("Vacation settings updated");
         } catch (err) {
           console.error("Failed to save vacation settings:", err);
           setError(err instanceof Error ? err.message : "Could not save vacation settings");
@@ -1715,7 +1704,7 @@ export default function Positions() {
           setCatalog(updated);
           setGridEpoch((epoch) => epoch + 1);
           await refreshRemoved();
-          setToast("Column restored");
+          showToast("Column restored");
         } catch (err) {
           console.error("Failed to restore column:", err);
           setError(err instanceof Error ? err.message : "Could not restore that column");
@@ -1735,7 +1724,7 @@ export default function Positions() {
         try {
           await purgeFields(selectedHotelOu, [key]);
           await refreshRemoved();
-          setToast("Column permanently deleted");
+          showToast("Column permanently deleted");
         } catch (err) {
           console.error("Failed to purge column:", err);
           setError(err instanceof Error ? err.message : "Could not delete that column");
@@ -1750,7 +1739,7 @@ export default function Positions() {
   /** A copy rewrote the scenario's rows server-side — reload rather than patch. */
   const handleCopied = useCallback((positions: number) => {
     setReloadToken((token) => token + 1);
-    setToast(
+    showToast(
       positions === 1 ? "Copied 1 position" : `Copied ${positions} positions`
     );
   }, []);
@@ -1760,7 +1749,7 @@ export default function Positions() {
   const handleSetupCopied = useCallback(
     (result: HotelCopySetupResponse, sourceName: string) => {
       setReloadToken((token) => token + 1);
-      setToast(
+      showToast(
         `Copied ${result.blocks} ${result.blocks === 1 ? "block" : "blocks"} and setup from ${sourceName}`
       );
     },
@@ -1796,7 +1785,7 @@ export default function Positions() {
           return { ...row, active };
         })
       );
-      setToast(
+      showToast(
         skipped > 0
           ? refusalReason(skipped)
           : `${changed} position${changed === 1 ? "" : "s"} marked ${
@@ -1833,7 +1822,7 @@ export default function Positions() {
           const response = await saveBlockService(selectedHotelOu, input);
           setBlocksModel(response);
           setBlockDialog(null);
-          setToast(input.id ? `Updated "${input.label}"` : `Added block "${input.label}"`);
+          showToast(input.id ? `Updated "${input.label}"` : `Added block "${input.label}"`);
         } catch (err) {
           console.error("Failed to save block:", err);
           setError(err instanceof Error ? err.message : "Could not save that block");
@@ -1860,7 +1849,7 @@ export default function Positions() {
           setBlocksModel(response);
           setBlockDialog(null);
           const count = preset?.steps.length ?? 0;
-          setToast(
+          showToast(
             `Added ${preset?.title ?? "blocks"}${count > 1 ? ` (${count} blocks)` : ""}`
           );
         } catch (err) {
@@ -1893,7 +1882,7 @@ export default function Positions() {
           // layout and the older saved one would put the bands back on the next
           // mount. The persist is debounced, so it exports after this render.
           persistLayout();
-          setToast("Block order saved");
+          showToast("Block order saved");
         } catch (err) {
           console.error("Failed to reorder blocks:", err);
           setError(err instanceof Error ? err.message : "Could not save that order");
@@ -1970,7 +1959,7 @@ export default function Positions() {
         try {
           await persistNi(save);
           setNiDialog(null);
-          setToast("National Insurance updated");
+          showToast("National Insurance updated");
         } catch (err) {
           console.error("Failed to save NI configuration:", err);
           setError(err instanceof Error ? err.message : "Could not save National Insurance");
@@ -1998,7 +1987,7 @@ export default function Positions() {
           );
           setNiDialog(null);
           setReloadToken((token) => token + 1);
-          setToast(`Opening balances recomputed for ${updated} position${updated === 1 ? "" : "s"}`);
+          showToast(`Opening balances recomputed for ${updated} position${updated === 1 ? "" : "s"}`);
         } catch (err) {
           console.error("Failed to recompute NI opening balances:", err);
           setError(err instanceof Error ? err.message : "Could not recompute opening balances");
@@ -2018,7 +2007,7 @@ export default function Positions() {
       try {
         const response = await restoreBlockService(selectedHotelOu, target.id);
         setBlocksModel(response);
-        setToast(`Restored "${target.label}"`);
+        showToast(`Restored "${target.label}"`);
       } catch (err) {
         console.error("Failed to restore block:", err);
         setError(err instanceof Error ? err.message : "Could not restore that block");
@@ -2037,30 +2026,22 @@ export default function Positions() {
   const secureLocked = queueSnapshot.state === "locked";
 
   return (
-    <Box
-      sx={{
-        p: 2,
-        display: "flex",
-        flexDirection: "column",
-        height: "calc(100vh - 64px)",
-        minHeight: 0,
-      }}
-    >
+    <div className="flex h-[calc(100vh-64px)] min-h-0 flex-col p-4">
       {!selectedHotelOu && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" className="mb-4">
           Select a hotel from the switcher in the top bar to load its positions.
         </Alert>
       )}
 
       {secureLocked && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert severity="error" className="mb-4">
           The secure store is locked. Sign out and back in to continue — recent
           changes are held in memory until then.
         </Alert>
       )}
 
       {error && !secureLocked && (
-        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
+        <Alert severity="error" className="mb-4" onClose={() => setError(null)}>
           {error}
         </Alert>
       )}
@@ -2070,7 +2051,7 @@ export default function Positions() {
           The grid is read-only via `planLocked`, and this is the only place that
           can say why — the alternative is a page that silently stopped saving. */}
       {planScope.notShared && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <Alert severity="warning" className="mb-4">
           <AlertTitle>This plan is no longer shared with you</AlertTitle>
           Seeing a hotel no longer means being able to edit every plan in it. You
           can read what is on this computer, and changes are not being saved to
@@ -2087,7 +2068,7 @@ export default function Positions() {
         !planScope.unpublished &&
         !planScope.notShared &&
         planScope.planLocked && (
-          <Alert severity="info" sx={{ mb: 2 }}>
+          <Alert severity="info" className="mb-4">
             <AlertTitle>This plan is read-only for you</AlertTitle>
             You can see everything and download it, but nothing here can be
             edited. The Sync page explains why.
@@ -2103,7 +2084,7 @@ export default function Positions() {
       {/* Structure problems (e.g. blocks referencing each other in a loop)
           pause the block totals; everything else keeps working. */}
       {liveSim.errors && liveSim.errors.length > 0 && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <Alert severity="warning" className="mb-4">
           Block totals are paused: {liveSim.errors[0]?.message} Edit the block
           configuration to fix this.
         </Alert>
@@ -2111,7 +2092,7 @@ export default function Positions() {
 
       {/* One row for controls and save status. The budget year and scenario are
           named in the app bar pickers, so the toolbar no longer repeats them. */}
-      <Box sx={{ mb: 1.5 }}>
+      <div className="mb-3">
         <PositionsToolbar
           disabled={controlsDisabled}
           masked={masked}
@@ -2140,9 +2121,9 @@ export default function Positions() {
           onClearFilters={handleClearFilters}
           onRefreshTotals={refreshTotals}
         />
-      </Box>
+      </div>
 
-      <Box sx={{ flex: 1, minHeight: 0 }}>
+      <div className="min-h-0 flex-1">
         {/* A scenario with no positions is the January case: the year rolled
             over and nothing has been carried across yet — or it is a fresh
             what-if. Offer the copy rather than an empty grid the user has to
@@ -2208,7 +2189,7 @@ export default function Positions() {
             onEditBlock={handleEditBlock}
           />
         )}
-      </Box>
+      </div>
 
       <CopyScenarioDialog
         open={copyOpen}
@@ -2369,21 +2350,6 @@ export default function Positions() {
       ) : null}
 
       <Snackbar
-        open={!!clusterNotice}
-        autoHideDuration={clusterNotice?.severity === "warning" ? 12000 : 6000}
-        onClose={() => setClusterNotice(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          severity={clusterNotice?.severity ?? "info"}
-          onClose={() => setClusterNotice(null)}
-          sx={{ maxWidth: 560 }}
-        >
-          {clusterNotice?.message}
-        </Alert>
-      </Snackbar>
-
-      <Snackbar
         open={!!undoRows}
         autoHideDuration={6000}
         onClose={() => setUndoRows(null)}
@@ -2423,13 +2389,6 @@ export default function Positions() {
         }
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
       />
-      <Snackbar
-        open={!!toast}
-        autoHideDuration={3000}
-        onClose={() => setToast(null)}
-        message={toast ?? ""}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-      />
-    </Box>
+    </div>
   );
 }

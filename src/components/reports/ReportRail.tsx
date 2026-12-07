@@ -9,8 +9,9 @@
  */
 
 import { useCallback, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  Box,
+  Chip,
   Divider,
   IconButton,
   List,
@@ -18,10 +19,9 @@ import {
   ListItemIcon,
   ListItemText,
   Tooltip,
-} from "@mui/material";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import Chip from "@mui/material/Chip";
+  cn,
+  iconSize,
+} from "@/components/ui";
 
 export const RAIL_OPEN_WIDTH = 240;
 export const RAIL_CLOSED_WIDTH = 52;
@@ -29,16 +29,8 @@ export const RAIL_CLOSED_WIDTH = 52;
 const STORAGE_KEY = "kairos.reports.railOpen";
 
 /** Matches the drawer's "Soon" chip: an annotation on the row, not a control. */
-const COMING_SOON_CHIP = {
-  height: 18,
-  fontSize: "0.625rem",
-  fontWeight: 600,
-  letterSpacing: "0.04em",
-  color: "text.secondary",
-  flexShrink: 0,
-  ml: 1,
-  "& .MuiChip-label": { px: 0.75 },
-};
+const COMING_SOON_CHIP =
+  "ml-2 h-[18px] shrink-0 text-[0.625rem] font-semibold tracking-[0.04em] text-muted [&>span]:px-1.5";
 
 function readStored(): boolean {
   try {
@@ -87,32 +79,20 @@ export interface ReportRailProps {
 
 export default function ReportRail({ entries, selectedId, onSelect, open, onOpenChange }: ReportRailProps) {
   return (
-    <Box
-      sx={{
-        width: open ? RAIL_OPEN_WIDTH : RAIL_CLOSED_WIDTH,
-        flexShrink: 0,
-        display: "flex",
-        flexDirection: "column",
-        borderRight: 1,
-        borderColor: "divider",
-        // Full height of the page: its top padding lines the collapse button
-        // up with the pane's first row, and it carries the gap to the pane.
-        pt: 1,
-        pl: 1,
-        mr: 1.5,
-        transition: (theme) =>
-          theme.transitions.create("width", { duration: theme.transitions.duration.shorter }),
-        overflow: "hidden",
-      }}
+    <div
+      // Full height of the page: its top padding lines the collapse button
+      // up with the pane's first row, and it carries the gap to the pane.
+      className="mr-3 flex shrink-0 flex-col overflow-hidden border-r border-line pl-2 pt-2 transition-[width] duration-200 ease-in-out"
+      style={{ width: open ? RAIL_OPEN_WIDTH : RAIL_CLOSED_WIDTH }}
     >
-      <Box sx={{ display: "flex", justifyContent: open ? "flex-end" : "center", pr: open ? 1 : 0 }}>
+      <div className={cn("flex", open ? "justify-end pr-2" : "justify-center")}>
         <Tooltip title={open ? "Collapse the report list" : "Expand the report list"} placement="right">
           <IconButton size="small" onClick={() => onOpenChange(!open)} aria-label={open ? "Collapse" : "Expand"}>
-            {open ? <ChevronLeftIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
+            {open ? <ChevronLeft size={iconSize.small} /> : <ChevronRight size={iconSize.small} />}
           </IconButton>
         </Tooltip>
-      </Box>
-      <List dense disablePadding sx={{ overflowY: "auto", overflowX: "hidden", flex: 1, pr: open ? 1 : 0 }}>
+      </div>
+      <List dense disablePadding className={cn("flex-1 overflow-y-auto overflow-x-hidden", open && "pr-2")}>
         {entries.map((entry) => {
           const button = (
             <ListItemButton
@@ -120,25 +100,21 @@ export default function ReportRail({ entries, selectedId, onSelect, open, onOpen
               selected={!entry.comingSoon && entry.id === selectedId}
               disabled={entry.comingSoon}
               onClick={entry.comingSoon ? undefined : () => onSelect(entry.id)}
-              sx={{
-                borderRadius: 1,
-                minHeight: 44,
-                px: open ? 1.5 : 1.25,
-                justifyContent: open ? "initial" : "center",
-              }}
+              className={cn("min-h-[44px] rounded", open ? "px-3" : "justify-center px-2.5")}
             >
-              <ListItemIcon sx={{ minWidth: 0, mr: open ? 1.5 : 0, justifyContent: "center" }}>
+              <ListItemIcon className={cn("min-w-0 justify-center", open && "mr-3")}>
                 {entry.icon}
               </ListItemIcon>
               {open && (
                 <ListItemText
                   primary={entry.name}
                   secondary={entry.description}
-                  slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+                  primaryClassName="truncate"
+                  secondaryClassName="truncate"
                 />
               )}
               {open && entry.comingSoon && (
-                <Chip label="Soon" size="small" variant="outlined" sx={COMING_SOON_CHIP} />
+                <Chip label="Soon" size="small" variant="outlined" className={COMING_SOON_CHIP} />
               )}
             </ListItemButton>
           );
@@ -155,19 +131,19 @@ export default function ReportRail({ entries, selectedId, onSelect, open, onOpen
           // greyed rows need a tooltip; collapsed, every row does.
           const needsTip = entry.comingSoon || !open;
           return (
-            <Box key={entry.id}>
+            <div key={entry.id}>
               {needsTip ? (
                 <Tooltip placement="right" title={tip}>
-                  {entry.comingSoon ? <span>{button}</span> : button}
+                  {entry.comingSoon ? <span className="block">{button}</span> : button}
                 </Tooltip>
               ) : (
                 button
               )}
-              {entry.dividerAfter && <Divider sx={{ my: 0.75 }} />}
-            </Box>
+              {entry.dividerAfter && <Divider className="my-1.5" />}
+            </div>
           );
         })}
       </List>
-    </Box>
+    </div>
   );
 }

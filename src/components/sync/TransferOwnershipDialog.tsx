@@ -51,20 +51,19 @@
  */
 
 import { useState } from "react";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Autocomplete from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import ListItemText from "@mui/material/ListItemText";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Chip,
+  Combobox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  ListItemText,
+  TextField,
+} from "@/components/ui";
 import { DelegationCandidate } from "../../shared/kairosSync/protocol";
 
 export interface TransferOwnershipDialogProps {
@@ -103,13 +102,13 @@ export default function TransferOwnershipDialog({
     <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Transfer ownership</DialogTitle>
       <DialogContent dividers>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <p className="text-body2 text-muted mb-4">
           Gives <strong>{planLabel}</strong> to somebody else.
-        </Typography>
+        </p>
 
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <Alert severity="warning" className="mb-4">
           <AlertTitle>What changes</AlertTitle>
-          <Box component="ul" sx={{ pl: 2.5, m: 0 }}>
+          <ul className="m-0 list-disc pl-5">
             <li>They can delegate, publish and push this plan to the budget workbook.</li>
             <li>
               You keep a read-only view of it — you can open it and read every
@@ -121,34 +120,36 @@ export default function TransferOwnershipDialog({
               is one of them, their delegation is withdrawn — an owner does not need
               one.
             </li>
-          </Box>
+          </ul>
         </Alert>
 
         {ineligible && (
-          <Alert severity="error" sx={{ mb: 2 }}>
+          <Alert severity="error" className="mb-4">
             <AlertTitle>They cannot own a plan at this hotel</AlertTitle>
-            <Typography variant="body2" sx={{ mb: 1 }}>
+            <p className="text-body2 mb-2">
               Owning requires all of the following. Their administrator can grant
               what is missing.
-            </Typography>
+            </p>
             <RequirementList context={ineligible} />
           </Alert>
         )}
 
-        <Stack spacing={2}>
-          <Box>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+        <div className="flex flex-col gap-4">
+          <div>
+            <h6 className="text-subtitle2 mb-2">
               New owner
-            </Typography>
-            <Autocomplete
+            </h6>
+            <Combobox
               options={candidates}
               value={person}
               loading={candidatesLoading}
               getOptionLabel={(option) => option.email}
-              onChange={(_event, value) => setPerson(value)}
-              onInputChange={(_event, value) => onSearch(value)}
-              renderOption={(optionProps, option) => (
-                <li {...optionProps} key={option.userId}>
+              getOptionKey={(option) => option.userId}
+              onChange={(value) => setPerson(value)}
+              onInputChange={(value) => onSearch(value)}
+              placeholder="Search colleagues at this hotel"
+              renderOption={(option) => (
+                <>
                   <ListItemText
                     primary={option.email}
                     secondary={
@@ -165,13 +166,10 @@ export default function TransferOwnershipDialog({
                     // refused, and saying so beats a 422.
                     <Chip size="small" color="warning" label="Not all departments" />
                   )}
-                </li>
-              )}
-              renderInput={(params) => (
-                <TextField {...params} placeholder="Search colleagues at this hotel" />
+                </>
               )}
             />
-          </Box>
+          </div>
 
           <TextField
             fullWidth
@@ -181,7 +179,7 @@ export default function TransferOwnershipDialog({
             onChange={(event) => setReason(event.target.value)}
             helperText="Recorded on the audit trail. “Previous owner left the business” is a perfectly good one."
           />
-        </Stack>
+        </div>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>
@@ -213,14 +211,14 @@ function RequirementList({ context }: { context: Record<string, unknown> }) {
   if (entries.length === 0) return null;
 
   return (
-    <Box component="ul" sx={{ pl: 2.5, m: 0 }}>
+    <ul className="m-0 list-disc pl-5">
       {entries.map(([key, value]) => (
         <li key={key}>
-          <Typography variant="body2">
+          <p className="text-body2">
             <strong>{key}</strong>: {Array.isArray(value) ? value.join(", ") : String(value)}
-          </Typography>
+          </p>
         </li>
       ))}
-    </Box>
+    </ul>
   );
 }

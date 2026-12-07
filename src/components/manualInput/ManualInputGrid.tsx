@@ -1,5 +1,5 @@
 /**
- * ManualInputGrid — the DataGridPremium for hand-entered cost lines.
+ * ManualInputGrid — the KGrid for hand-entered cost lines.
  *
  * Columns/groups come from buildManualColumns, including its two tinted,
  * collapsible setup bands (Drivers, Spread) — this file owns their colours, the
@@ -18,15 +18,14 @@
  */
 
 import { useCallback, useMemo } from "react";
-import Box from "@mui/material/Box";
-import { alpha } from "@mui/material/styles";
-import {
-  DataGridPremium,
+import { KGrid, useGridApiRef } from "@/components/kgrid";
+import type {
+  GridApiRef,
   GridCellParams,
   GridRowClassNameParams,
   GridRowSelectionModel,
-  useGridApiRef,
-} from "@mui/x-data-grid-premium";
+} from "@/components/kgrid";
+import "./manualInput.css";
 import { AccountOption, DepartmentOption } from "../../shared/mappingTables/types";
 import { AccountFilter } from "../../shared/positions/fields";
 import { rowDepartmentWritable } from "../../shared/positions/writeScope";
@@ -44,10 +43,7 @@ import {
   ManualGridRow,
   ManualStatsResolver,
 } from "./rowModel";
-import CellSelectionStats, {
-  CELL_SELECTION_PERF_SX,
-} from "../common/CellSelectionStats";
-import { makeCellRangePasteSplitter } from "../common/cellRangePaste";
+import CellSelectionStats from "../common/CellSelectionStats";
 
 export interface ManualInputGridProps {
   rows: ManualGridRow[];
@@ -63,7 +59,7 @@ export interface ManualInputGridProps {
   /** Cached series for a driver id — lets the month cells show derived Stats. */
   resolveKpiSeries?: ManualStatsResolver;
   /** Shared grid handle, so the page can focus a freshly added row. */
-  apiRef?: ReturnType<typeof useGridApiRef>;
+  apiRef?: GridApiRef;
   loading?: boolean;
   /**
    * What this user may write, derived from `/department-ownership` by
@@ -91,12 +87,6 @@ export interface ManualInputGridProps {
   onSelectionChange: (ids: string[]) => void;
 }
 
-// Translucent tints are painted as background-image gradients rather than
-// background-color so they composite over the grid's own opaque header and
-// pinned-cell backgrounds instead of replacing them — the same reason the
-// positions grid does it, explained at length there.
-const tint = (color: string) => `linear-gradient(${color}, ${color})`;
-
 export default function ManualInputGrid({
   rows,
   departments,
@@ -120,14 +110,6 @@ export default function ManualInputGrid({
   // the unused one costs a ref.
   const ownApiRef = useGridApiRef();
   const gridApiRef = apiRef ?? ownApiRef;
-
-  // Only reachable now that a cell range can be selected here at all; without
-  // it, pasting one copied row into a multi-row range fills the first row and
-  // silently drops the others, which is what the positions grid already fixed.
-  const splitClipboardPastedText = useMemo(
-    () => makeCellRangePasteSplitter(gridApiRef),
-    [gridApiRef]
-  );
 
   const { columns, grouping } = useMemo(
     () =>
@@ -207,9 +189,10 @@ export default function ManualInputGrid({
   );
 
   return (
-    <Box sx={{ position: "relative", height: "100%", width: "100%" }}>
-      <DataGridPremium
+    <div className="relative h-full w-full">
+      <KGrid
         apiRef={gridApiRef}
+        className="manual-grid"
         rows={rows}
         columns={columns}
         columnGroupingModel={grouping}
@@ -226,39 +209,12 @@ export default function ManualInputGrid({
         getRowClassName={getRowClassName}
         processRowUpdate={onRowUpdate}
         onProcessRowUpdateError={onRowUpdateError}
-        splitClipboardPastedText={splitClipboardPastedText}
         showToolbar
         hideFooterSelectedRowCount
         rowBufferPx={200}
-        sx={{
-          // Required by cellSelection — see where it is defined.
-          ...(CELL_SELECTION_PERF_SX as object),
-          "& .MuiDataGrid-columnHeaderTitle": { fontWeight: 600 },
-          "& .pos-cell--derived": { color: "text.disabled" },
-          "& .manual-row--locked": { color: "text.disabled" },
-          // The two setup bands. One hue each, strong on the band header and
-          // faint on the columns it spans — that pairing is what ties the two
-          // header rows together and separates the authoring zone from the
-          // identity columns on its left and the months on its right.
-          "& .man-band": { justifyContent: "center" },
-          "& .man-band--kpi": {
-            backgroundImage: (theme) => tint(alpha(theme.palette.info.main, 0.24)),
-          },
-          "& .man-col--kpi": {
-            backgroundImage: (theme) => tint(alpha(theme.palette.info.main, 0.07)),
-          },
-          "& .man-band--spread": {
-            backgroundImage: (theme) =>
-              tint(alpha(theme.palette.secondary.main, 0.22)),
-          },
-          "& .man-col--spread": {
-            backgroundImage: (theme) =>
-              tint(alpha(theme.palette.secondary.main, 0.06)),
-          },
-        }}
       />
       {/* Cleared of the footer, which prints the row count. */}
       <CellSelectionStats apiRef={gridApiRef} bottom={56} />
-    </Box>
+    </div>
   );
 }

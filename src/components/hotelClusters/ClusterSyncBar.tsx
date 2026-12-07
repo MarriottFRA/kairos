@@ -7,9 +7,7 @@
  * as everything else this app syncs. Working offline is the normal state.
  */
 
-import Alert from "@mui/material/Alert";
-import Typography from "@mui/material/Typography";
-import Stack from "@mui/material/Stack";
+import { Alert } from "@/components/ui";
 import type { ClusterSyncInfo } from "../../shared/hotelClusters/ipc";
 
 interface Props {
@@ -41,11 +39,11 @@ export default function ClusterSyncBar({ info, isAdmin }: Props) {
         ". Clusters sync when you download or publish a plan on the Sync page.";
 
   return (
-    <Stack spacing={1}>
-      <Typography variant="body2" color="text.secondary">
+    <div className="flex flex-col gap-2">
+      <p className="text-body2 text-muted">
         {status}
         {parts.length > 0 && ` ${parts.join(" · ")}.`}
-      </Typography>
+      </p>
       {pending > 0 && (
         <Alert severity="info" variant="outlined">
           {isAdmin
@@ -53,6 +51,6 @@ export default function ClusterSyncBar({ info, isAdmin }: Props) {
             : "Other computers will not have these until an administrator publishes them — the server only accepts cluster definitions from administrators. Your positions still carry each hotel's ratio when you publish a plan."}
         </Alert>
       )}
-    </Stack>
+    </div>
   );
 }

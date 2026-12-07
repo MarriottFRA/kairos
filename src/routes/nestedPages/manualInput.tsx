@@ -16,19 +16,17 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Box from "@mui/material/Box";
-import Stack from "@mui/material/Stack";
-import Button from "@mui/material/Button";
-import Alert from "@mui/material/Alert";
-import Snackbar from "@mui/material/Snackbar";
-import Tooltip from "@mui/material/Tooltip";
-import CircularProgress from "@mui/material/CircularProgress";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import AddIcon from "@mui/icons-material/Add";
-import CallSplitIcon from "@mui/icons-material/CallSplit";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
-import { useGridApiRef } from "@mui/x-data-grid-premium";
+import { Plus, Split, Trash2 } from "lucide-react";
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
+  toast,
+} from "@/components/ui";
+import { useGridApiRef } from "@/components/kgrid";
 import {
   usePlanningScenarioId,
   useSelectedHotel,
@@ -66,7 +64,8 @@ import {
   toInput,
 } from "../../components/manualInput/rowModel";
 
-type Toast = { severity: "success" | "error" | "info"; message: string } | null;
+/** Page notices stay up five seconds, as the snackbar they replace did. */
+const TOAST = { duration: 5000 } as const;
 
 export default function ManualInput() {
   const ou = useSelectedHotel();
@@ -85,7 +84,6 @@ export default function ManualInput() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [toast, setToast] = useState<Toast>(null);
   // A just-added row waiting to be focused once it lands in the grid.
   const pendingFocusId = useRef<string | null>(null);
 
@@ -204,7 +202,7 @@ export default function ManualInput() {
       })
       .catch((error) => {
         if (!cancelled)
-          setToast({ severity: "error", message: (error as Error).message });
+          toast.error((error as Error).message, TOAST);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -343,7 +341,7 @@ export default function ManualInput() {
       try {
         await persistRow(sane);
       } catch (error) {
-        setToast({ severity: "error", message: (error as Error).message });
+        toast.error((error as Error).message, TOAST);
         throw error;
       }
       return sane;
@@ -352,13 +350,13 @@ export default function ManualInput() {
   );
 
   const handleRowUpdateError = useCallback((error: unknown) => {
-    setToast({ severity: "error", message: (error as Error).message });
+    toast.error((error as Error).message, TOAST);
   }, []);
 
   const handleAddRow = useCallback(async () => {
     if (!ou || !scenario) return;
     if (writeRefusal) {
-      setToast({ severity: "error", message: writeRefusal });
+      toast.error(writeRefusal, TOAST);
       return;
     }
     setBusy(true);
@@ -376,7 +374,7 @@ export default function ManualInput() {
         result.find((row) => !existing.has(row.id))?.id ?? null;
       applyServerRows(result);
     } catch (error) {
-      setToast({ severity: "error", message: (error as Error).message });
+      toast.error((error as Error).message, TOAST);
     } finally {
       setBusy(false);
     }
@@ -389,7 +387,7 @@ export default function ManualInput() {
     // resolved scenario a null-deref rather than a no-op.
     if (!ou || !scenario || selectedIds.length === 0) return;
     if (writeRefusal) {
-      setToast({ severity: "error", message: writeRefusal });
+      toast.error(writeRefusal, TOAST);
       return;
     }
     const selected = new Set(selectedIds);
@@ -397,10 +395,7 @@ export default function ManualInput() {
       (row) => selected.has(row.id) && row.spreadMode !== ""
     );
     if (changed.length === 0) {
-      setToast({
-        severity: "info",
-        message: "Set a spread Mode and Base on the selected rows first.",
-      });
+      toast.info("Set a spread Mode and Base on the selected rows first.", TOAST);
       return;
     }
     // Refuse the whole action rather than spreading into the writable half and
@@ -408,12 +403,12 @@ export default function ManualInput() {
     // harder to notice than a refusal.
     const locked = changed.filter((row) => !rowWritable(row));
     if (locked.length > 0) {
-      setToast({
-        severity: "error",
-        message: `${locked.length} of those rows ${
+      toast.error(
+        `${locked.length} of those rows ${
           locked.length === 1 ? "is" : "are"
         } in a department somebody else is editing.`,
-      });
+        TOAST
+      );
       return;
     }
     setBusy(true);
@@ -424,12 +419,12 @@ export default function ManualInput() {
         last = await saveManualRow(ou, scenario.id, toInput(filled), userEmail);
       }
       if (last) applyServerRows(last);
-      setToast({
-        severity: "success",
-        message: `Spread applied to ${changed.length} row${changed.length === 1 ? "" : "s"}.`,
-      });
+      toast.success(
+        `Spread applied to ${changed.length} row${changed.length === 1 ? "" : "s"}.`,
+        TOAST
+      );
     } catch (error) {
-      setToast({ severity: "error", message: (error as Error).message });
+      toast.error((error as Error).message, TOAST);
     } finally {
       setBusy(false);
     }
@@ -448,18 +443,18 @@ export default function ManualInput() {
   const handleDelete = useCallback(async () => {
     if (!ou || !scenario || selectedIds.length === 0) return;
     if (writeRefusal) {
-      setToast({ severity: "error", message: writeRefusal });
+      toast.error(writeRefusal, TOAST);
       return;
     }
     const selected = new Set(selectedIds);
     const locked = rows.filter((row) => selected.has(row.id) && !rowWritable(row));
     if (locked.length > 0) {
-      setToast({
-        severity: "error",
-        message: `${locked.length} of those rows ${
+      toast.error(
+        `${locked.length} of those rows ${
           locked.length === 1 ? "is" : "are"
         } in a department somebody else is editing.`,
-      });
+        TOAST
+      );
       return;
     }
     if (
@@ -478,7 +473,7 @@ export default function ManualInput() {
       applyServerRows(result);
       setSelectedIds([]);
     } catch (error) {
-      setToast({ severity: "error", message: (error as Error).message });
+      toast.error((error as Error).message, TOAST);
     } finally {
       setBusy(false);
     }
@@ -487,50 +482,44 @@ export default function ManualInput() {
   const hasSelection = selectedIds.length > 0;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2, height: "100%" }}>
-      <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+    <div className="flex h-full flex-col gap-4">
+      <div className="flex items-center gap-4">
         {/* Drawing a button whose only outcome is a refusal is the thing the
             scope checks exist to prevent — so the reason is the tooltip and the
             button is off, rather than a toast after the click. */}
         <Tooltip title={writeRefusal ?? ""}>
-          <span>
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={handleAddRow}
-              disabled={!ou || busy || writeRefusal !== null}
-            >
-              Add row
-            </Button>
-          </span>
+          <Button
+            variant="contained"
+            startIcon={<Plus />}
+            onClick={handleAddRow}
+            disabled={!ou || busy || writeRefusal !== null}
+          >
+            Add row
+          </Button>
         </Tooltip>
         <Tooltip title={writeRefusal ?? ""}>
-          <span>
-            <Button
-              variant="outlined"
-              startIcon={<CallSplitIcon sx={{ transform: "rotate(90deg)" }} />}
-              onClick={handleApplySpread}
-              disabled={!ou || busy || !hasSelection || writeRefusal !== null}
-            >
-              Apply spread{hasSelection ? ` (${selectedIds.length})` : ""}
-            </Button>
-          </span>
+          <Button
+            variant="outlined"
+            startIcon={<Split className="rotate-90" />}
+            onClick={handleApplySpread}
+            disabled={!ou || busy || !hasSelection || writeRefusal !== null}
+          >
+            Apply spread{hasSelection ? ` (${selectedIds.length})` : ""}
+          </Button>
         </Tooltip>
         <Tooltip title={writeRefusal ?? ""}>
-          <span>
-            <Button
-              variant="outlined"
-              color="error"
-              startIcon={<DeleteOutlineIcon />}
-              onClick={handleDelete}
-              disabled={!ou || busy || !hasSelection || writeRefusal !== null}
-            >
-              Delete{hasSelection ? ` (${selectedIds.length})` : ""}
-            </Button>
-          </span>
+          <Button
+            variant="outlined"
+            color="error"
+            startIcon={<Trash2 />}
+            onClick={handleDelete}
+            disabled={!ou || busy || !hasSelection || writeRefusal !== null}
+          >
+            Delete{hasSelection ? ` (${selectedIds.length})` : ""}
+          </Button>
         </Tooltip>
         {(loading || busy) && <CircularProgress size={20} />}
-        <Box sx={{ flexGrow: 1 }} />
+        <div className="grow" />
         <ToggleButtonGroup
           size="small"
           exclusive
@@ -544,7 +533,7 @@ export default function ManualInput() {
           <ToggleButton value="amount">Amount</ToggleButton>
           <ToggleButton value="both">Both</ToggleButton>
         </ToggleButtonGroup>
-      </Stack>
+      </div>
 
       {!ou && (
         <Alert severity="info">
@@ -569,7 +558,7 @@ export default function ManualInput() {
       )}
 
       {ou && (
-        <Box sx={{ flexGrow: 1, minHeight: 360, height: "calc(100vh - 200px)" }}>
+        <div className="h-[calc(100vh-200px)] min-h-[360px] grow">
           <ManualInputGrid
             rows={rows}
             departments={departments}
@@ -586,21 +575,8 @@ export default function ManualInput() {
             onRowUpdateError={handleRowUpdateError}
             onSelectionChange={setSelectedIds}
           />
-        </Box>
+        </div>
       )}
-
-      <Snackbar
-        open={!!toast}
-        autoHideDuration={5000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        {toast ? (
-          <Alert severity={toast.severity} onClose={() => setToast(null)}>
-            {toast.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
-    </Box>
+    </div>
   );
 }

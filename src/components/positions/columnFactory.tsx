@@ -1,5 +1,5 @@
 /**
- * Column factory — generates DataGridPremium columns from the field catalog.
+ * Column factory — generates the grid's (KGrid) columns from the field catalog.
  * -----------------------------------------------------------
  * Nothing about the grid's column set is hardcoded: the catalog rows (system
  * seed + user fields) map 1:1 onto GridColDefs here, and the section grouping
@@ -12,29 +12,31 @@
  * cells is the grid's isCellEditable (see PositionsGrid).
  */
 
-import { useEffect, useRef } from "react";
-import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
-import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
-import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import AddIcon from "@mui/icons-material/Add";
-import LinkIcon from "@mui/icons-material/Link";
-import KeyboardDoubleArrowLeftIcon from "@mui/icons-material/KeyboardDoubleArrowLeft";
-import KeyboardDoubleArrowRightIcon from "@mui/icons-material/KeyboardDoubleArrowRight";
-import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
-import TuneIcon from "@mui/icons-material/Tune";
+import { useEffect, useRef, useState } from "react";
 import {
-  gridColumnVisibilityModelSelector,
+  ChevronsLeft,
+  ChevronsRight,
+  Link2,
+  Plus,
+  Settings,
+  SlidersHorizontal,
+} from "lucide-react";
+import {
+  Button,
+  cn,
+  Combobox,
+  createFilterOptions,
+  IconButton,
+  MenuItem,
+  Select,
+  Tooltip,
+} from "@/components/ui";
+import { useColumnVisibilityModel, useGridApiContext } from "@/components/kgrid";
+import type {
   GridColDef,
   GridColumnGroupingModel,
   GridRenderEditCellParams,
-  useGridApiContext,
-  useGridSelector,
-} from "@mui/x-data-grid-premium";
+} from "@/components/kgrid";
 import {
   AccountFilter,
   ACCOUNT_FIELD_KEYS,
@@ -225,57 +227,45 @@ function DepartmentEditCell(
   }, [hasFocus]);
 
   return (
-    <Autocomplete<DepartmentOption>
+    <Combobox<DepartmentOption>
       options={options}
       value={current}
+      autoFocus
       openOnFocus
       autoHighlight
       fullWidth
+      variant="standard"
+      disableUnderline
       filterOptions={filterDepartments}
       getOptionLabel={(option) => option.name}
+      getOptionKey={(option) => option.code || option.name}
       isOptionEqualToValue={(option, picked) => option.name === picked.name}
       // By name, not identity: `filterOptions` hands back new array entries.
       getOptionDisabled={(option) => disabledNames.has(option.name)}
-      renderOption={(optionProps, option) => {
+      renderOption={(option) => {
         const reason = reasonByName.get(option.name);
         return (
-          <Box component="li" {...optionProps} key={option.code || option.name}>
-            <Box sx={{ minWidth: 0 }}>
-              <Box component="span" sx={{ display: "block" }}>
-                {option.name}
-              </Box>
-              {reason && (
-                <Box
-                  component="span"
-                  sx={{ display: "block", fontSize: 12, color: "text.secondary" }}
-                >
-                  {reason}
-                </Box>
-              )}
-            </Box>
-          </Box>
+          <div className="min-w-0">
+            <span className="block">{option.name}</span>
+            {reason && (
+              <span className="block text-[12px] text-muted">{reason}</span>
+            )}
+          </div>
         );
       }}
-      onChange={(_event, picked) => {
+      onChange={(picked) => {
         // Commit immediately: without stopCellEditMode the pick sets the edit
         // value but the cell stays open, so processRowUpdate (and the code
         // auto-fill) never runs and the selection looks like it did nothing.
         // setEditCellValue may return void or a Promise, so normalize first.
         void Promise.resolve(
-          apiRef.current.setEditCellValue({ id, field, value: picked?.name ?? "" })
-        ).then(() => apiRef.current.stopCellEditMode({ id, field }));
+          apiRef.current?.setEditCellValue({ id, field, value: picked?.name ?? "" })
+        ).then(() => apiRef.current?.stopCellEditMode({ id, field }));
       }}
-      slotProps={{ paper: { sx: { minWidth: 360 } } }}
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          inputRef={inputRef}
-          variant="standard"
-          placeholder="Search department…"
-          sx={{ px: 1 }}
-        />
-      )}
-      sx={{ width: "100%" }}
+      minPopupWidth={360}
+      inputRef={inputRef}
+      placeholder="Search department…"
+      className="w-full px-2"
     />
   );
 }
@@ -313,14 +303,14 @@ function AccountEditCell(
       autoFocus
       openOnFocus
       variant="standard"
-      sx={{ px: 1 }}
+      className="px-2"
       onChange={(code) => {
         // Commit immediately: without stopCellEditMode the pick sets the edit
         // value but the cell stays open, so processRowUpdate never runs.
         // setEditCellValue may return void or a Promise, so normalize first.
         void Promise.resolve(
-          apiRef.current.setEditCellValue({ id, field, value: code })
-        ).then(() => apiRef.current.stopCellEditMode({ id, field }));
+          apiRef.current?.setEditCellValue({ id, field, value: code })
+        ).then(() => apiRef.current?.stopCellEditMode({ id, field }));
       }}
     />
   );
@@ -345,7 +335,7 @@ function SelectEditCell(
 ) {
   const { id, field, value, options, hasFocus } = props;
   const apiRef = useGridApiContext();
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
   // onChange fires before onClose on a selection; the flag lets onClose tell a
   // real pick apart from a bare dismiss so it doesn't double-stop the edit.
   const pickedRef = useRef(false);
@@ -355,7 +345,7 @@ function SelectEditCell(
   }, [hasFocus]);
 
   return (
-    <Select
+    <Select<string | number>
       ref={ref}
       value={value ?? ""}
       defaultOpen
@@ -365,20 +355,21 @@ function SelectEditCell(
       onChange={(event) => {
         pickedRef.current = true;
         void Promise.resolve(
-          apiRef.current.setEditCellValue({ id, field, value: event.target.value })
-        ).then(() => apiRef.current.stopCellEditMode({ id, field }));
+          apiRef.current?.setEditCellValue({ id, field, value: event.target.value })
+        ).then(() => apiRef.current?.stopCellEditMode({ id, field }));
       }}
       onClose={() => {
         if (pickedRef.current) return;
-        apiRef.current.stopCellEditMode({ id, field, ignoreModifications: true });
+        apiRef.current?.stopCellEditMode({ id, field, ignoreModifications: true });
       }}
-      sx={{ px: 1, fontSize: "0.8125rem", width: "100%" }}
+      className="w-full px-2"
+      inputClassName="text-[0.8125rem]"
     >
       {options.map((option) => (
         <MenuItem
           key={String(option.value)}
           value={option.value}
-          sx={{ fontSize: "0.8125rem" }}
+          className="text-[0.8125rem]"
         >
           {option.label}
         </MenuItem>
@@ -416,14 +407,13 @@ const filterOptionsByLabel = createFilterOptions<SelectOption>({
  * group happens to come first.
  *
  * Options carrying a `group` are shown under section headers, so a long list
- * reads as a stack of short ones. The seed emits them group-contiguously (MUI
- * starts a new header every time the key changes); ungrouped lists pass "",
- * which renders no header at all.
+ * reads as a stack of short ones. The seed emits them group-contiguously;
+ * ungrouped lists pass no groupBy, which renders no header at all.
  */
 function OptionEditCell(
   props: GridRenderEditCellParams<PositionRow> & { options: SelectOption[] }
 ) {
-  const { id, field, value, options, hasFocus } = props;
+  const { id, field, value, options, hasFocus, initialValue } = props;
   const apiRef = useGridApiContext();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -435,42 +425,46 @@ function OptionEditCell(
   const selectable = orphan ? [orphan, ...options] : options;
   const grouped = selectable.some((option) => option.group);
 
+  // The search box. Opened by typing, it starts on the typed character — the
+  // grid does not make a stray keystroke the cell's value on a pick-list column,
+  // so the row keeps its title until something is actually picked. Opened any
+  // other way, it shows the current pick, as an untouched picker does.
+  const [search, setSearch] = useState<string>(() =>
+    typeof initialValue === "string" && initialValue !== ""
+      ? initialValue
+      : (known ?? orphan)?.label ?? ""
+  );
+
   useEffect(() => {
     if (hasFocus) inputRef.current?.focus();
   }, [hasFocus]);
 
   return (
-    <Autocomplete<SelectOption>
+    <Combobox<SelectOption>
       options={selectable}
       value={known ?? orphan}
+      autoFocus
       openOnFocus
       autoHighlight
       fullWidth
+      variant="standard"
+      disableUnderline
       filterOptions={filterOptionsByLabel}
       getOptionLabel={(option) => option.label}
+      getOptionKey={(option) => String(option.value)}
       groupBy={grouped ? (option) => option.group ?? "" : undefined}
       isOptionEqualToValue={(option, picked) => option.value === picked.value}
-      renderOption={(optionProps, option) => (
-        <Box component="li" {...optionProps} key={String(option.value)}>
-          {option.label}
-        </Box>
-      )}
-      onChange={(_event, picked) => {
+      inputValue={search}
+      onInputChange={setSearch}
+      onChange={(picked) => {
         void Promise.resolve(
-          apiRef.current.setEditCellValue({ id, field, value: picked?.value ?? "" })
-        ).then(() => apiRef.current.stopCellEditMode({ id, field }));
+          apiRef.current?.setEditCellValue({ id, field, value: picked?.value ?? "" })
+        ).then(() => apiRef.current?.stopCellEditMode({ id, field }));
       }}
-      slotProps={{ paper: { sx: { minWidth: 280 } } }}
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          inputRef={inputRef}
-          variant="standard"
-          placeholder="Search…"
-          sx={{ px: 1 }}
-        />
-      )}
-      sx={{ width: "100%" }}
+      minPopupWidth={280}
+      inputRef={inputRef}
+      placeholder="Search…"
+      className="w-full px-2"
     />
   );
 }
@@ -518,7 +512,7 @@ function MonthFamilyToggle({
   label: string;
 }) {
   const apiRef = useGridApiContext();
-  const visibility = useGridSelector(apiRef, gridColumnVisibilityModelSelector);
+  const visibility = useColumnVisibilityModel(apiRef);
   const keys = vectorKeys(vector);
   // The model only carries explicit entries — an absent key is visible.
   const expanded = keys.some((key) => visibility[key] !== false);
@@ -537,27 +531,14 @@ function MonthFamilyToggle({
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();
-          apiRef.current.setColumnVisibilityModel({
+          apiRef.current?.setColumnVisibilityModel({
             ...visibility,
             ...Object.fromEntries(keys.map((key) => [key, !expanded])),
           });
         }}
-        sx={{
-          flexShrink: 0,
-          width: 20,
-          height: 20,
-          mr: 0.25,
-          color: "text.secondary",
-          border: (theme) => `1px solid ${theme.palette.divider}`,
-          borderRadius: 0.75,
-          bgcolor: "background.paper",
-        }}
+        className="mr-0.5 size-5 shrink-0 rounded-[3px] border border-solid border-line bg-paper p-0 text-muted dark:text-muted"
       >
-        {expanded ? (
-          <KeyboardDoubleArrowLeftIcon sx={{ fontSize: 13 }} />
-        ) : (
-          <KeyboardDoubleArrowRightIcon sx={{ fontSize: 13 }} />
-        )}
+        {expanded ? <ChevronsLeft size={13} /> : <ChevronsRight size={13} />}
       </IconButton>
     </Tooltip>
   );
@@ -581,67 +562,35 @@ function renderHeaderCell(
 ): NonNullable<GridColDef<PositionRow>["renderHeader"]> {
   const { short, unit } = headerPresentation(def);
   const stack = (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: alignRight ? "flex-end" : "flex-start",
-        lineHeight: 1.15,
-        overflow: "hidden",
-        minWidth: 0,
-        flexGrow: 1,
-      }}
+    <div
+      className={cn(
+        "flex min-w-0 grow flex-col justify-center overflow-hidden leading-[1.15]",
+        alignRight ? "items-end" : "items-start"
+      )}
     >
-      <Box
-        component="span"
-        sx={{
-          fontWeight: 600,
-          fontSize: "0.8125rem",
-          whiteSpace: "normal",
-          textAlign: alignRight ? "right" : "left",
-          // Two lines, then ellipsis — the tooltip carries the rest.
-          display: "-webkit-box",
-          WebkitBoxOrient: "vertical",
-          WebkitLineClamp: 2,
-          overflow: "hidden",
-        }}
+      {/* Two lines, then ellipsis — the tooltip carries the rest. */}
+      <span
+        className={cn(
+          "line-clamp-2 whitespace-normal text-[0.8125rem] font-semibold",
+          alignRight ? "text-right" : "text-left"
+        )}
       >
         {short}
-      </Box>
+      </span>
       {unit && (
-        <Box
-          component="span"
-          sx={{
-            fontSize: "0.625rem",
-            fontWeight: 500,
-            letterSpacing: "0.04em",
-            color: "text.disabled",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            maxWidth: "100%",
-          }}
-        >
+        <span className="max-w-full truncate text-[0.625rem] font-medium tracking-[0.04em] text-disabled">
           {unit}
-        </Box>
+        </span>
       )}
-    </Box>
+    </div>
   );
 
   if (!collapses) return () => stack;
   return () => (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        width: "100%",
-        overflow: "hidden",
-      }}
-    >
+    <div className="flex w-full items-center overflow-hidden">
       <MonthFamilyToggle vector={collapses} label={fieldLabel(def)} />
       {stack}
-    </Box>
+    </div>
   );
 }
 
@@ -1022,16 +971,14 @@ function buildColumn(
       if (options) {
         delete column.align;
         delete column.headerAlign;
-        // GridColDef is a discriminated union; widen through Object.assign to
-        // attach the singleSelect variant's valueOptions. singleSelect still owns
+        // Attach the singleSelect variant's valueOptions. singleSelect still owns
         // the *display* (value -> label) and filtering; the custom edit cell only
         // replaces the editor, so a pick commits on the first click.
         Object.assign(column, { type: "singleSelect", valueOptions: options });
-        // MUI's default singleSelect paste parser strict-compares the clipboard
-        // string against each option's VALUE, but copy emitted its LABEL — so
-        // every one of these columns silently drops a paste (and a numeric
-        // option list like Increase Month's could never match at all). Accept
-        // either face and hand back the option's own typed value.
+        // Copy emits an option's LABEL, and a numeric option list like Increase
+        // Month's holds numbers where the clipboard holds text — so the paste
+        // parser accepts either face and hands back the option's own typed
+        // value, rejecting (rather than storing) anything that matches neither.
         column.pastedValueParser = makeOptionPasteParser(options);
         // Months stay a plain menu however many they are — a list of twelve you
         // already know the order of beats a search box.
@@ -1278,8 +1225,7 @@ function buildColumn(
     // singleSelect owns filtering; display + editor are custom below.
     Object.assign(column, { type: "singleSelect", valueOptions: options });
     // The cell copies out as the cluster NAME, so paste has to match on the
-    // name and store the id — MUI's default parser compares the name against
-    // uuids and never lands. "None" (and an empty cell) clears; a stale
+    // name and store the id. "None" (and an empty cell) clears; a stale
     // "(deleted cluster)" finds no match and is rejected, which leaves the
     // orphan id intact rather than blanking it behind the user's back.
     column.pastedValueParser = makeOptionPasteParser(options);
@@ -1386,15 +1332,10 @@ function buildColumn(
 
       return (
         <Tooltip title={title}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
-            <LinkIcon sx={{ fontSize: 14, color: "text.secondary", flexShrink: 0 }} />
-            <Box
-              component="span"
-              sx={{ overflow: "hidden", textOverflow: "ellipsis" }}
-            >
-              {label}
-            </Box>
-          </Box>
+          <div className="flex min-w-0 items-center gap-1">
+            <Link2 size={14} className="shrink-0 text-muted" />
+            <span className="truncate">{label}</span>
+          </div>
         </Tooltip>
       );
     };
@@ -1560,8 +1501,8 @@ function buildColumn(
  * Section banner with an inline "add a column here" affordance.
  *
  * Rendering the label ourselves means the grid's own title styling no longer
- * applies, so the band typography is restated here (it lives in PositionsGrid's
- * sx for the plain banners).
+ * applies, so the band typography is restated here (it lives in
+ * positionsGrid.css for the plain banners).
  */
 function renderSectionBanner(
   label: string,
@@ -1573,61 +1514,27 @@ function renderSectionBanner(
   // The banner is a header cell; without stopPropagation the grid steals the
   // click for column-group selection and the dialog never opens.
   const swallow = (event: { stopPropagation: () => void }) => event.stopPropagation();
+  const iconButtonClass =
+    "size-[22px] shrink-0 rounded border border-solid border-line bg-paper p-0 text-muted dark:text-muted";
   return () => (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 0.75,
-        width: "100%",
-      }}
-    >
-      <Box
-        component="span"
-        sx={{
-          minWidth: 0,
-          fontWeight: 700,
-          fontSize: "0.6875rem",
-          letterSpacing: "0.09em",
-          textTransform: "uppercase",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}
-      >
+    <div className="flex w-full items-center justify-center gap-1.5">
+      <span className="min-w-0 truncate text-[0.6875rem] font-bold uppercase tracking-[0.09em]">
         {label}
-      </Box>
+      </span>
       {onAdd && (
         <Tooltip title={`Add a hotel-wide column to ${label}`}>
           <Button
             size="small"
             variant="outlined"
             color="inherit"
-            startIcon={<AddIcon sx={{ fontSize: 14 }} />}
+            startIcon={<Plus size={14} />}
             aria-label={`Add a column to ${label}`}
             onMouseDown={swallow}
             onClick={(event) => {
               event.stopPropagation();
               onAdd();
             }}
-            sx={{
-              flexShrink: 0,
-              height: 22,
-              px: 0.75,
-              py: 0,
-              minWidth: 0,
-              borderRadius: 1,
-              color: "text.secondary",
-              borderColor: "divider",
-              bgcolor: "background.paper",
-              fontWeight: 700,
-              fontSize: "0.625rem",
-              letterSpacing: "0.06em",
-              lineHeight: 1,
-              whiteSpace: "nowrap",
-              "& .MuiButton-startIcon": { mr: 0.375, ml: 0 },
-            }}
+            className="h-[22px] min-w-0 shrink-0 whitespace-nowrap rounded border-line bg-paper px-1.5 py-0 text-[0.625rem] font-bold leading-none tracking-[0.06em] text-muted [&>span:first-child]:ml-0 [&>span:first-child]:mr-[3px]"
           >
             Add column
           </Button>
@@ -1643,17 +1550,9 @@ function renderSectionBanner(
               event.stopPropagation();
               settings.onOpen();
             }}
-            sx={{
-              flexShrink: 0,
-              width: 22,
-              height: 22,
-              color: "text.secondary",
-              border: (theme) => `1px solid ${theme.palette.divider}`,
-              borderRadius: 1,
-              bgcolor: "background.paper",
-            }}
+            className={iconButtonClass}
           >
-            <SettingsOutlinedIcon sx={{ fontSize: 14 }} />
+            <Settings size={14} />
           </IconButton>
         </Tooltip>
       )}
@@ -1667,21 +1566,13 @@ function renderSectionBanner(
               event.stopPropagation();
               onManage();
             }}
-            sx={{
-              flexShrink: 0,
-              width: 22,
-              height: 22,
-              color: "text.secondary",
-              border: (theme) => `1px solid ${theme.palette.divider}`,
-              borderRadius: 1,
-              bgcolor: "background.paper",
-            }}
+            className={iconButtonClass}
           >
-            <TuneIcon sx={{ fontSize: 14 }} />
+            <SlidersHorizontal size={14} />
           </IconButton>
         </Tooltip>
       )}
-    </Box>
+    </div>
   );
 }
 

@@ -1,0 +1,16 @@
+/* ResultsGrid: figures in the mono face, the inspected cell marked, every cell clickable. */
+.res-grid {
+  border-radius: 8px;
+}
+.res-grid .res-cell--num,
+.res-grid .kgrid-cell--agg {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+.res-grid .res-cell--selected {
+  background-color: var(--selected);
+  font-weight: 700;
+}
+.res-grid .kgrid-cell {
+  cursor: pointer;
+}

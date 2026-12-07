@@ -15,18 +15,17 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControlLabel,
+} from "@/components/ui";
 
 import {
   TERMS_ACKNOWLEDGEMENT,
@@ -115,46 +114,43 @@ export default function TermsAcceptanceGate({ userEmail, onDecline }: Props) {
       fullWidth
       aria-labelledby="terms-acceptance-title"
     >
-      <DialogTitle id="terms-acceptance-title" sx={{ fontWeight: 700, pb: 1 }}>
+      <DialogTitle id="terms-acceptance-title" className="pb-2 font-bold">
         {TERMS_TITLE}
       </DialogTitle>
       <DialogContent dividers>
-        <Stack spacing={2.5}>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {TERMS_INTRO}
-          </Typography>
+        <div className="flex flex-col gap-5">
+          <p className="text-body2 text-muted">{TERMS_INTRO}</p>
           <Divider />
           <TermsContent />
-        </Stack>
+        </div>
       </DialogContent>
       {/* Outside DialogContent on purpose: a second content block would share
           the scroll area's flex sizing and shrink as the terms grow. The
           acknowledgement must stay pinned above the buttons. */}
-      <Box sx={{ px: 3, pt: 2 }}>
+      <div className="px-6 pt-4">
         <FormControlLabel
           control={
             <Checkbox
               checked={checked}
               onChange={(e) => setChecked(e.target.checked)}
-              sx={{ alignSelf: "flex-start", pt: 0 }}
+              className="self-start pt-0"
             />
           }
-          label={
-            <Typography variant="body2">{TERMS_ACKNOWLEDGEMENT}</Typography>
-          }
-          sx={{ alignItems: "flex-start", mr: 0 }}
+          label={TERMS_ACKNOWLEDGEMENT}
+          labelClassName="text-body2"
+          className="mr-0 items-start"
         />
         {error && (
-          <Alert severity="error" sx={{ mt: 2 }}>
+          <Alert severity="error" className="mt-4">
             {error}
           </Alert>
         )}
-      </Box>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      </div>
+      <DialogActions className="px-6 pb-4">
         <Button
           onClick={handleDecline}
           disabled={saving}
-          sx={{ textTransform: "none" }}
+          className="normal-case"
         >
           Decline and sign out
         </Button>
@@ -162,7 +158,7 @@ export default function TermsAcceptanceGate({ userEmail, onDecline }: Props) {
           variant="contained"
           onClick={handleAccept}
           disabled={!checked || saving}
-          sx={{ textTransform: "none" }}
+          className="normal-case"
         >
           Accept and continue
         </Button>

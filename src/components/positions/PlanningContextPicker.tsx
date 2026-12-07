@@ -12,9 +12,8 @@
  */
 
 import { useEffect, useState } from "react";
-import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import CheckIcon from "@mui/icons-material/Check";
-import { ListItemIcon, ListItemText, MenuItem, Stack } from "@mui/material";
+import { CalendarDays, Check } from "lucide-react";
+import { ListItemIcon, ListItemText, MenuItem, iconSize } from "@/components/ui";
 import {
   useBudgetYear,
   usePlanningScenarioId,
@@ -52,9 +51,9 @@ export default function PlanningContextPicker() {
   if (!selectedHotelOu) return null;
 
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center", mr: 1 }}>
+    <div className="mr-2 flex items-center gap-2">
       <ContextChip
-        icon={<CalendarMonthIcon />}
+        icon={<CalendarDays size={19} />}
         label={String(budgetYear)}
         tooltip="Budget year — scopes positions and everything generated from them"
       >
@@ -68,8 +67,8 @@ export default function PlanningContextPicker() {
                 close();
               }}
             >
-              <ListItemIcon sx={{ minWidth: 32 }}>
-                {year === budgetYear && <CheckIcon fontSize="small" />}
+              <ListItemIcon className="min-w-8">
+                {year === budgetYear && <Check size={iconSize.small} />}
               </ListItemIcon>
               <ListItemText primary={year} />
             </MenuItem>
@@ -84,6 +83,6 @@ export default function PlanningContextPicker() {
         onSelect={(id) => void setPlanningScenarioId(id)}
         onError={setError}
       />
-    </Stack>
+    </div>
   );
 }

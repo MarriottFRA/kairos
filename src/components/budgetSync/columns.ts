@@ -10,7 +10,7 @@
 import type {
   GridColDef,
   GridColumnGroupingModel,
-} from "@mui/x-data-grid-premium";
+} from "@/components/kgrid";
 import {
   BucketMeta,
   PERIODS_PER_BUCKET,

@@ -30,9 +30,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
+  CircleCheck,
+  Copy,
+  FileText,
+  FileUp,
+  FolderOpen,
+  History,
+} from "lucide-react";
+import {
   Alert,
   AlertTitle,
-  Box,
   Button,
   Chip,
   CircularProgress,
@@ -43,19 +51,11 @@ import {
   Divider,
   LinearProgress,
   Paper,
-  Snackbar,
-  Stack,
   Tooltip,
-  Typography,
-  alpha,
-} from "@mui/material";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
-import HistoryIcon from "@mui/icons-material/History";
-import FolderOpenIcon from "@mui/icons-material/FolderOpen";
-import UploadFileIcon from "@mui/icons-material/UploadFile";
+  cn,
+  iconSize,
+  toast,
+} from "@/components/ui";
 
 import ClearRulesCard, {
   ClearRulesPatch,
@@ -108,11 +108,29 @@ import PushAdvisoryAlert from "../../components/sync/PushAdvisoryAlert";
 
 type Stage = "idle" | "review" | "done";
 type RowFilter = "all" | "problems" | "allocation" | "protected";
-type Toast = { severity: "success" | "error" | "info"; message: string } | null;
 
 const count = (n: number) => n.toLocaleString();
 
 // ── Small presentational pieces ─────────────────────────────────────
+
+/** A stat tile's accent per tone: the number, the active state, the hover. */
+const TILE_TONE = {
+  bad: {
+    value: "text-error",
+    active: "border-error bg-error/8",
+    hover: "hover:border-error hover:bg-error/6",
+  },
+  good: {
+    value: "text-success",
+    active: "border-success bg-success/8",
+    hover: "hover:border-success hover:bg-success/6",
+  },
+  default: {
+    value: "text-fg",
+    active: "border-muted bg-fg-alpha-8",
+    hover: "hover:border-muted hover:bg-fg-alpha-6",
+  },
+} as const;
 
 /** One number from the plan, big enough to read at a glance and clickable
  *  when it corresponds to a row filter — the summary IS the filter. */
@@ -131,54 +149,24 @@ function StatTile({
   onClick?: () => void;
   hint?: string;
 }) {
+  const accent = TILE_TONE[tone];
   const tile = (
     <Paper
       variant="outlined"
       onClick={onClick}
-      sx={(theme) => {
-        const accent =
-          tone === "bad"
-            ? theme.palette.error.main
-            : tone === "good"
-              ? theme.palette.success.main
-              : theme.palette.text.secondary;
-        return {
-          px: 2,
-          py: 1.25,
-          minWidth: 132,
-          borderRadius: 2,
-          cursor: onClick ? "pointer" : "default",
-          borderColor: active ? accent : theme.palette.divider,
-          backgroundColor: active ? alpha(accent, 0.08) : "transparent",
-          transition: theme.transitions.create([
-            "border-color",
-            "background-color",
-          ]),
-          "&:hover": onClick
-            ? { borderColor: accent, backgroundColor: alpha(accent, 0.06) }
-            : undefined,
-        };
-      }}
+      className={cn(
+        "min-w-[132px] rounded-lg px-4 py-2.5 transition-[border-color,background-color] duration-300",
+        onClick ? "cursor-pointer" : "cursor-default",
+        active ? accent.active : "bg-transparent",
+        onClick && accent.hover
+      )}
     >
-      <Typography
-        variant="h5"
-        sx={(theme) => ({
-          fontWeight: 700,
-          lineHeight: 1.1,
-          fontFamily: "'IBM Plex Mono', monospace",
-          color:
-            tone === "bad"
-              ? theme.palette.error.main
-              : tone === "good"
-                ? theme.palette.success.main
-                : theme.palette.text.primary,
-        })}
-      >
+      <h5 className={cn("font-mono text-h5 font-bold leading-[1.1]", accent.value)}>
         {value}
-      </Typography>
-      <Typography variant="caption" color="text.secondary">
+      </h5>
+      <span className="text-caption text-muted">
         {label}
-      </Typography>
+      </span>
     </Paper>
   );
   return hint ? <Tooltip title={hint}>{tile}</Tooltip> : tile;
@@ -196,23 +184,19 @@ function Fact({
   matched?: boolean;
 }) {
   return (
-    <Box sx={{ minWidth: 0 }}>
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{ display: "block", lineHeight: 1.4 }}
-      >
+    <div className="min-w-0">
+      <span className="block text-caption leading-[1.4] text-muted">
         {label}
-      </Typography>
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
+      </span>
+      <div className="flex items-center gap-1">
+        <p className="truncate text-body2 font-semibold">
           {value}
-        </Typography>
+        </p>
         {matched && (
-          <CheckCircleIcon color="success" sx={{ fontSize: 15, flexShrink: 0 }} />
+          <CircleCheck size={15} className="shrink-0 text-success" />
         )}
-      </Stack>
-    </Box>
+      </div>
+    </div>
   );
 }
 
@@ -394,7 +378,6 @@ export default function BstPush() {
   // of this review. A new file brings it back — its warnings are new facts.
   const [warningsDismissed, setWarningsDismissed] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [toast, setToast] = useState<Toast>(null);
   const [error, setError] = useState<string | null>(null);
 
   // The saved clear rules + last-used month plan. Main owns it; this is a
@@ -767,66 +750,55 @@ export default function BstPush() {
 
   // ── Header, shared by every state ──
   const header = (
-    <Stack
-      direction="row"
-      spacing={1.5}
-      sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1, mb: 2 }}
-    >
-      <UploadFileIcon color="primary" />
-      <Typography variant="h6" sx={{ fontWeight: 600 }}>
+    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <FileUp size={iconSize.medium} className="shrink-0 text-primary" />
+      <h6 className="text-h6 font-semibold">
         BST Push
-      </Typography>
+      </h6>
       {stage !== "idle" && (
-        <Button size="small" startIcon={<ArrowBackIcon />} onClick={startOver}>
+        <Button size="small" startIcon={<ArrowLeft />} onClick={startOver}>
           {stage === "done" ? "Push another" : "Choose a different file"}
         </Button>
       )}
-      <Stack direction="row" spacing={1} sx={{ ml: "auto", alignItems: "center" }}>
+      <div className="ml-auto flex items-center gap-2">
         <Chip
           size="small"
           variant="outlined"
           label={ou ?? "No hotel"}
-          sx={{ height: 28, fontWeight: 600 }}
+          className="h-7 font-semibold"
         />
         <Chip
           size="small"
           variant="outlined"
           label={`Budget ${budgetYear}`}
-          sx={{ height: 28, fontWeight: 600 }}
+          className="h-7 font-semibold"
         />
         <Chip
           size="small"
           variant="outlined"
           color="primary"
           label={scenario?.label ?? "No scenario"}
-          sx={{ height: 28, fontWeight: 600 }}
+          className="h-7 font-semibold"
         />
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   );
 
   return (
-    <Box
-      sx={{
-        p: 2,
-        display: "flex",
-        flexDirection: "column",
-        height: "calc(100vh - 64px)",
-        minHeight: 0,
-        // The review state stacks a lot above the grid — file card, tiles, the
-        // month strip, the rules card. Scroll rather than crush the grid.
-        overflowY: "auto",
-      }}
+    <div
+      // The review state stacks a lot above the grid — file card, tiles, the
+      // month strip, the rules card. Scroll rather than crush the grid.
+      className="flex h-[calc(100vh-64px)] min-h-0 flex-col overflow-y-auto p-4"
     >
       {header}
 
       {!ou && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" className="mb-4">
           Select a hotel from the switcher in the top bar to push its budget.
         </Alert>
       )}
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
+        <Alert severity="error" className="mb-4" onClose={() => setError(null)}>
           {error}
         </Alert>
       )}
@@ -841,7 +813,7 @@ export default function BstPush() {
       {refusalMessage && (
         <Alert
           severity="warning"
-          sx={{ mb: 2 }}
+          className="mb-4"
           onClose={() => setRefusal(null)}
           action={
             <Button color="inherit" size="small" onClick={handleChooseFile}>
@@ -878,7 +850,7 @@ export default function BstPush() {
               try {
                 await revealBstFile(ou ?? "", target);
               } catch (err) {
-                setToast({ severity: "error", message: (err as Error).message });
+                toast.error((err as Error).message, { duration: 4000 });
               }
             }}
           />
@@ -890,7 +862,7 @@ export default function BstPush() {
           />
 
           {stage === "review" && plan && (
-            <Stack spacing={1.5} sx={{ mb: 1.5 }}>
+            <div className="mb-3 flex flex-col gap-3">
               {/* Only a commit locks these — a refresh must not, or every
                   edit would cost a full round-trip before the next one. */}
               <MonthPlanBar
@@ -924,40 +896,38 @@ export default function BstPush() {
                 disabled={busy === "commit"}
                 backupDisabled={working}
               />
-            </Stack>
+            </div>
           )}
 
           {stage === "done" && report && (
-            <Box sx={{ mb: 1.5 }}>
+            <div className="mb-3">
               <MonthPlanBar monthPlan={report.monthPlan} readOnly />
-            </Box>
+            </div>
           )}
 
           {!warningsDismissed &&
             (stage === "done" ? report! : plan!).warnings.length > 0 && (
               <Alert
                 severity="info"
-                sx={{ mb: 1.5 }}
+                className="mb-3"
                 onClose={() => setWarningsDismissed(true)}
               >
-                <AlertTitle sx={{ mb: 0.5 }}>
+                <AlertTitle className="mb-1">
                   Worth knowing ({(stage === "done" ? report! : plan!).warnings.length})
                 </AlertTitle>
-                <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                <ul className="m-0 list-disc pl-5">
                   {(stage === "done" ? report! : plan!).warnings.map((warning) => (
                     <li key={warning}>
-                      <Typography variant="body2">{warning}</Typography>
+                      <p className="text-body2">{warning}</p>
                     </li>
                   ))}
-                </Box>
+                </ul>
               </Alert>
             )}
 
-          <Box sx={{ flex: 1, minHeight: 320, position: "relative" }}>
+          <div className="relative min-h-[320px] flex-1">
             {busy === "refresh" && (
-              <LinearProgress
-                sx={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 3 }}
-              />
+              <LinearProgress className="absolute inset-x-0 top-0 z-3" />
             )}
             <PushPlanGrid
               rows={shownRows}
@@ -973,7 +943,7 @@ export default function BstPush() {
                       : "No rows to push."
               }
             />
-          </Box>
+          </div>
 
           {stage === "review" && plan && (
             <CommitBar
@@ -989,7 +959,7 @@ export default function BstPush() {
               report={report}
               onCopy={async () => {
                 await navigator.clipboard.writeText(reportText(report));
-                setToast({ severity: "success", message: "Report copied." });
+                toast.success("Report copied.", { duration: 4000 });
               }}
               onDone={startOver}
             />
@@ -1003,20 +973,7 @@ export default function BstPush() {
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleCommit}
       />
-
-      <Snackbar
-        open={Boolean(toast)}
-        autoHideDuration={4000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        {toast ? (
-          <Alert severity={toast.severity} onClose={() => setToast(null)}>
-            {toast.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
-    </Box>
+    </div>
   );
 }
 
@@ -1051,37 +1008,31 @@ function RecentFileCard({
   return (
     <Paper
       variant="outlined"
-      sx={(theme) => ({
-        p: 1.75,
-        borderRadius: 2,
-        borderColor: alpha(theme.palette.primary.main, 0.4),
-        backgroundColor: alpha(theme.palette.primary.main, 0.04),
-      })}
+      className="rounded-lg border-primary/40 bg-primary/4 p-3.5"
     >
-      <Stack spacing={1.5}>
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start" }}>
-          <DescriptionOutlinedIcon color="primary" sx={{ mt: 0.25 }} />
-          <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start gap-2.5">
+          <FileText size={iconSize.medium} className="mt-0.5 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-body2 font-semibold">
               {recent.fileName}
-            </Typography>
+            </p>
             <Tooltip title={recent.filePath}>
-              <Typography variant="caption" color="text.secondary" noWrap
-                sx={{ display: "block" }}>
+              <span className="block truncate text-caption text-muted">
                 {folder || recent.filePath}
-              </Typography>
+              </span>
             </Tooltip>
-          </Box>
+          </div>
           {recent.usedAt > 0 && (
             <Chip
               size="small"
               variant="outlined"
-              icon={<HistoryIcon sx={{ fontSize: 15 }} />}
+              icon={<History size={15} />}
               label={`Last used ${new Date(recent.usedAt).toLocaleDateString()}`}
-              sx={{ flexShrink: 0 }}
+              className="shrink-0"
             />
           )}
-        </Stack>
+        </div>
         <Button
           variant="contained"
           size="large"
@@ -1091,7 +1042,7 @@ function RecentFileCard({
             busy ? (
               <CircularProgress size={18} color="inherit" />
             ) : (
-              <UploadFileIcon />
+              <FileUp />
             )
           }
           onClick={onUse}
@@ -1099,7 +1050,7 @@ function RecentFileCard({
         >
           {busy ? "Reading the BST…" : "Use this BST"}
         </Button>
-      </Stack>
+      </div>
     </Paper>
   );
 }
@@ -1125,48 +1076,36 @@ function IdleState({
   const nothingToPush = Boolean(outputs) && rowCount === 0;
 
   return (
-    <Box
-      sx={{
-        flex: 1,
-        minHeight: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
+    <div className="flex min-h-0 flex-1 items-center justify-center">
       <Paper
         variant="outlined"
-        sx={{ p: 4, maxWidth: 620, width: "100%", borderRadius: 3 }}
+        className="w-full max-w-[620px] rounded-xl p-8"
       >
-        <Stack spacing={2.5}>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>
+        <div className="flex flex-col gap-5">
+          <div>
+            <h6 className="mb-1 text-h6 font-semibold">
               Push this plan into the BST
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
+            </h6>
+            <p className="text-body2 text-muted">
               Kairos recalculates the scenario, opens the BST you pick, and writes
               the Results rows into each department sheet&apos;s budget columns
               (Jan–Dec). Currency lands in thousands and statistics in units, just
               as the BST stores them.
-            </Typography>
-          </Box>
+            </p>
+          </div>
 
           <Divider />
 
           {/* What is on its way — answers "is this current?" before any file is picked. */}
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}
-          >
-            <Typography variant="body2" color="text.secondary">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-body2 text-muted">
               Ready to send:
-            </Typography>
+            </p>
             <Chip
               size="small"
               variant="outlined"
               label={`${count(rowCount)} result row${rowCount === 1 ? "" : "s"}`}
-              sx={{ fontWeight: 600 }}
+              className="font-semibold"
             />
             {outputs?.run && (
               <Chip
@@ -1180,12 +1119,12 @@ function IdleState({
                 }
               />
             )}
-          </Stack>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: -1.5 }}>
+          </div>
+          <span className="-mt-3 text-caption text-muted">
             {outputs?.stale
               ? "No need to recalculate first — the push always recalculates before it writes."
               : "The push recalculates before it writes, so what lands is always current."}
-          </Typography>
+          </span>
 
           {nothingToPush && (
             <Alert severity="info">
@@ -1213,9 +1152,9 @@ function IdleState({
               busy === "preview" && !recent ? (
                 <CircularProgress size={18} color="inherit" />
               ) : recent ? (
-                <FolderOpenIcon />
+                <FolderOpen />
               ) : (
-                <UploadFileIcon />
+                <FileUp />
               )
             }
             onClick={onChoose}
@@ -1228,15 +1167,15 @@ function IdleState({
                 : "Choose BST file…"}
           </Button>
 
-          <Typography variant="caption" color="text.secondary">
+          <span className="text-caption text-muted">
             Nothing is written until you review the plan and confirm. You choose
             which months are touched, and which accounts are cleared, on the next
             screen — counted against the file you pick. Kairos refuses any file
             whose own hotel or budget year disagrees with your selection.
-          </Typography>
-        </Stack>
+          </span>
+        </div>
       </Paper>
-    </Box>
+    </div>
   );
 }
 
@@ -1258,35 +1197,26 @@ function FileCard({
   return (
     <Paper
       variant="outlined"
-      sx={(theme) => ({
-        p: 2,
-        mb: 1.5,
-        borderRadius: 2,
-        borderColor: done ? theme.palette.success.main : theme.palette.divider,
-        backgroundColor: done
-          ? alpha(theme.palette.success.main, 0.06)
-          : "transparent",
-      })}
+      className={cn(
+        "mb-3 rounded-lg p-4",
+        done ? "border-success bg-success/6" : "bg-transparent"
+      )}
     >
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1.5 }}
-      >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         {done ? (
-          <CheckCircleIcon color="success" />
+          <CircleCheck size={iconSize.medium} className="shrink-0 text-success" />
         ) : (
-          <DescriptionOutlinedIcon color="action" />
+          <FileText size={iconSize.medium} className="shrink-0 fg-alpha-54" />
         )}
-        <Box sx={{ minWidth: 220, flex: "1 1 260px" }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }} noWrap>
+        <div className="min-w-[220px] flex-[1_1_260px]">
+          <h6 className="truncate text-subtitle1 font-semibold">
             {file.sourceFileName}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
+          </h6>
+          <span className="text-caption text-muted">
             {done ? "Pushed · " : ""}
             {file.filePath}
-          </Typography>
-        </Box>
+          </span>
+        </div>
 
         <Fact
           label="Hotel"
@@ -1308,9 +1238,9 @@ function FileCard({
         {done && report?.backupPath && (
           <Button
             size="small"
-            startIcon={<FolderOpenIcon />}
+            startIcon={<FolderOpen />}
             onClick={() => onReveal(report.backupPath as string)}
-            sx={{ ml: "auto" }}
+            className="ml-auto"
           >
             Show backup
           </Button>
@@ -1318,14 +1248,14 @@ function FileCard({
         {done && (
           <Button
             size="small"
-            startIcon={<FolderOpenIcon />}
+            startIcon={<FolderOpen />}
             onClick={() => onReveal(file.filePath)}
-            sx={{ ml: report?.backupPath ? 0 : "auto" }}
+            className={report?.backupPath ? "ml-0" : "ml-auto"}
           >
             Show BST
           </Button>
         )}
-      </Stack>
+      </div>
     </Paper>
   );
 }
@@ -1343,11 +1273,7 @@ function SummaryTiles({
   const past = !("departmentCount" in source);
 
   return (
-    <Stack
-      direction="row"
-      spacing={1.5}
-      sx={{ mb: 1.5, flexWrap: "wrap", rowGap: 1.5 }}
-    >
+    <div className="mb-3 flex flex-wrap gap-3">
       {written !== null && (
         <StatTile value={count(written)} label="Department sheets" />
       )}
@@ -1422,7 +1348,7 @@ function SummaryTiles({
             : "Every row found its place"
         }
       />
-    </Stack>
+    </div>
   );
 }
 
@@ -1440,23 +1366,12 @@ function CommitBar({
   return (
     <Paper
       elevation={0}
-      sx={(theme) => ({
-        mt: 1.5,
-        px: 2,
-        py: 1.5,
-        borderRadius: 2,
-        border: `1px solid ${theme.palette.divider}`,
-        backgroundColor: alpha(theme.palette.primary.main, 0.04),
-      })}
+      className="mt-3 rounded-lg border border-line bg-primary/4 px-4 py-3"
     >
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}
-      >
-        <Typography variant="body2" sx={{ flex: "1 1 320px" }}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="flex-[1_1_320px] text-body2">
           {consequence(plan)}
-        </Typography>
+        </p>
         <Button onClick={onCancel} disabled={Boolean(busy)}>
           Cancel
         </Button>
@@ -1468,7 +1383,7 @@ function CommitBar({
             busy === "commit" ? (
               <CircularProgress size={18} color="inherit" />
             ) : (
-              <UploadFileIcon />
+              <FileUp />
             )
           }
           onClick={onPush}
@@ -1482,7 +1397,7 @@ function CommitBar({
         >
           {busy === "commit" ? "Writing…" : "Push to BST"}
         </Button>
-      </Stack>
+      </div>
     </Paper>
   );
 }
@@ -1499,21 +1414,10 @@ function DoneBar({
   return (
     <Paper
       elevation={0}
-      sx={(theme) => ({
-        mt: 1.5,
-        px: 2,
-        py: 1.5,
-        borderRadius: 2,
-        border: `1px solid ${theme.palette.success.main}`,
-        backgroundColor: alpha(theme.palette.success.main, 0.06),
-      })}
+      className="mt-3 rounded-lg border border-success bg-success/6 px-4 py-3"
     >
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}
-      >
-        <Typography variant="body2" sx={{ flex: "1 1 320px" }}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="flex-[1_1_320px] text-body2">
           Wrote {count(report.cellCount)} cell
           {report.cellCount === 1 ? "" : "s"} across{" "}
           {count(report.writeCount)} row{report.writeCount === 1 ? "" : "s"}
@@ -1526,14 +1430,14 @@ function DoneBar({
             ? " The original was backed up beside the file."
             : " No backup was made."}{" "}
           Open the BST in Excel — it recalculates itself on open.
-        </Typography>
-        <Button startIcon={<ContentCopyIcon />} onClick={onCopy}>
+        </p>
+        <Button startIcon={<Copy />} onClick={onCopy}>
           Copy report
         </Button>
         <Button variant="contained" disableElevation onClick={onDone}>
           Done
         </Button>
-      </Stack>
+      </div>
     </Paper>
   );
 }
@@ -1558,23 +1462,23 @@ function ConfirmPushDialog({
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Push into {plan.file.sourceFileName}?</DialogTitle>
       <DialogContent>
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <Alert severity="warning" className="mb-4">
           The budget columns you chose are replaced with values. Any driver
           formula the BST had in those cells is gone afterwards — that is what a
           push is for, but there is no undo inside Excel.
         </Alert>
-        <Typography variant="body2" sx={{ mb: 1.5 }}>
+        <p className="mb-3 text-body2">
           {consequence(plan)}
-        </Typography>
+        </p>
 
         {/* The highest-stakes fact on the screen: what is NOT being touched. */}
-        <Alert severity={untouched.length > 0 ? "success" : "info"} sx={{ mb: 1.5 }}>
+        <Alert severity={untouched.length > 0 ? "success" : "info"} className="mb-3">
           {untouched.length > 0
             ? `${untouched.join(", ")} ${untouched.length === 1 ? "is" : "are"} left exactly as ${untouched.length === 1 ? "it is" : "they are"}.`
             : "Every month is being written or cleared — nothing is left as it is."}
         </Alert>
 
-        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
+        <div className="flex flex-wrap gap-2">
           <Chip
             size="small"
             label={`${count(plan.writeCount)} rows`}
@@ -1612,15 +1516,15 @@ function ConfirmPushDialog({
               label={`${count(plan.problemCount)} rows can't land`}
             />
           )}
-        </Stack>
+        </div>
         {plan.problemCount > 0 && (
-          <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, display: "block" }}>
+          <span className="mt-3 block text-caption text-muted">
             The rows that can&apos;t land are listed in the report afterwards, so
             you can add them in the BST and push again.
-          </Typography>
+          </span>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions className="px-6 pb-4">
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" disableElevation onClick={onConfirm}>
           Push to BST

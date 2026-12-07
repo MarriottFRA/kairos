@@ -7,19 +7,19 @@
  * commit-on-click Select for the small enum/month dropdowns. All three chain
  * stopCellEditMode after setEditCellValue so a single pick commits straight in —
  * the grid's native singleSelect editor otherwise leaves the cell open and
- * processRowUpdate never runs.
+ * processRowUpdate never runs. Escape (or, for the Select, closing the list
+ * without a pick) cancels the edit.
  */
 
 import { useEffect, useRef } from "react";
-import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
-import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
-import TextField from "@mui/material/TextField";
 import {
-  GridRenderEditCellParams,
-  useGridApiContext,
-} from "@mui/x-data-grid-premium";
+  Combobox,
+  MenuItem,
+  Select,
+  createFilterOptions,
+} from "@/components/ui";
+import { useGridApiContext } from "@/components/kgrid";
+import type { GridRenderEditCellParams } from "@/components/kgrid";
 import { AccountOption, DepartmentOption } from "../../shared/mappingTables/types";
 import { AccountFilter } from "../../shared/positions/fields";
 import type { DepartmentPickList } from "../../shared/positions/departmentPickList";
@@ -80,9 +80,10 @@ export function DepartmentEditCell(
   }, [hasFocus]);
 
   return (
-    <Autocomplete<DepartmentOption>
+    <Combobox<DepartmentOption>
       options={selectable}
       value={current}
+      autoFocus
       openOnFocus
       autoHighlight
       fullWidth
@@ -91,42 +92,32 @@ export function DepartmentEditCell(
       isOptionEqualToValue={(option, picked) => option.name === picked.name}
       // By name, not identity: `filterOptions` hands back new array entries.
       getOptionDisabled={(option) => disabledNames.has(option.name)}
-      renderOption={(optionProps, option) => {
+      getOptionKey={(option) => option.code || option.name}
+      renderOption={(option) => {
         const reason = reasonByName.get(option.name);
         return (
-          <Box component="li" {...optionProps} key={option.code || option.name}>
-            <Box sx={{ minWidth: 0 }}>
-              <Box component="span" sx={{ display: "block" }}>
-                {option.name}
-              </Box>
-              {reason && (
-                <Box
-                  component="span"
-                  sx={{ display: "block", fontSize: 12, color: "text.secondary" }}
-                >
-                  {reason}
-                </Box>
-              )}
-            </Box>
-          </Box>
+          <div className="min-w-0">
+            <span className="block">{option.name}</span>
+            {reason && (
+              <span className="block text-[12px] text-muted">{reason}</span>
+            )}
+          </div>
         );
       }}
-      onChange={(_event, picked) => {
+      onChange={(picked) => {
         void Promise.resolve(
-          apiRef.current.setEditCellValue({ id, field, value: picked?.name ?? "" })
-        ).then(() => apiRef.current.stopCellEditMode({ id, field }));
+          apiRef.current?.setEditCellValue({ id, field, value: picked?.name ?? "" })
+        ).then(() => apiRef.current?.stopCellEditMode({ id, field }));
       }}
-      slotProps={{ paper: { sx: { minWidth: 360 } } }}
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          inputRef={inputRef}
-          variant="standard"
-          placeholder="Search department…"
-          sx={{ px: 1 }}
-        />
-      )}
-      sx={{ width: "100%" }}
+      onClose={(reason) => {
+        if (reason !== "escape") return;
+        apiRef.current?.stopCellEditMode({ id, field, ignoreModifications: true });
+      }}
+      minPopupWidth={360}
+      inputRef={inputRef}
+      variant="standard"
+      placeholder="Search department…"
+      className="w-full px-2"
     />
   );
 }
@@ -155,11 +146,15 @@ export function AccountEditCell(
       autoFocus
       openOnFocus
       variant="standard"
-      sx={{ px: 1 }}
+      className="px-2"
       onChange={(code) => {
         void Promise.resolve(
-          apiRef.current.setEditCellValue({ id, field, value: code })
-        ).then(() => apiRef.current.stopCellEditMode({ id, field }));
+          apiRef.current?.setEditCellValue({ id, field, value: code })
+        ).then(() => apiRef.current?.stopCellEditMode({ id, field }));
+      }}
+      onClose={(reason) => {
+        if (reason !== "escape") return;
+        apiRef.current?.stopCellEditMode({ id, field, ignoreModifications: true });
       }}
     />
   );
@@ -173,7 +168,7 @@ export function SelectEditCell(
 ) {
   const { id, field, value, options, hasFocus } = props;
   const apiRef = useGridApiContext();
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
   const pickedRef = useRef(false);
 
   useEffect(() => {
@@ -181,7 +176,7 @@ export function SelectEditCell(
   }, [hasFocus]);
 
   return (
-    <Select
+    <Select<string | number>
       ref={ref}
       value={value ?? ""}
       defaultOpen
@@ -191,20 +186,21 @@ export function SelectEditCell(
       onChange={(event) => {
         pickedRef.current = true;
         void Promise.resolve(
-          apiRef.current.setEditCellValue({ id, field, value: event.target.value })
-        ).then(() => apiRef.current.stopCellEditMode({ id, field }));
+          apiRef.current?.setEditCellValue({ id, field, value: event.target.value })
+        ).then(() => apiRef.current?.stopCellEditMode({ id, field }));
       }}
       onClose={() => {
         if (pickedRef.current) return;
-        apiRef.current.stopCellEditMode({ id, field, ignoreModifications: true });
+        apiRef.current?.stopCellEditMode({ id, field, ignoreModifications: true });
       }}
-      sx={{ px: 1, fontSize: "0.8125rem", width: "100%" }}
+      className="w-full px-2 text-[0.8125rem]"
+      inputClassName="text-[0.8125rem]"
     >
       {options.map((option) => (
         <MenuItem
           key={String(option.value)}
           value={option.value}
-          sx={{ fontSize: "0.8125rem" }}
+          className="text-[0.8125rem]"
         >
           {option.label}
         </MenuItem>

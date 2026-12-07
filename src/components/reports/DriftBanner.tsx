@@ -8,12 +8,7 @@
  * difference stands.
  */
 
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
+import { Alert, AlertTitle, Button, Chip } from "@/components/ui";
 import type { PlanDrift } from "../../shared/reports/sources";
 import type { SourceMode } from "../../shared/reports/columnConfig";
 import { formatReportValue } from "./format";
@@ -34,7 +29,7 @@ export default function DriftBanner({ drift, mode, onGoToPush }: DriftBannerProp
   return (
     <Alert
       severity={mode === "plan" ? "error" : "warning"}
-      sx={{ mb: 2 }}
+      className="mb-4"
       action={
         <Button color="inherit" size="small" onClick={onGoToPush}>
           Go to BST Push
@@ -46,24 +41,24 @@ export default function DriftBanner({ drift, mode, onGoToPush }: DriftBannerProp
           ? "UNPUSHED PLAN DATA — this report is ahead of the BST"
           : "The BST is behind your plan — push before reporting"}
       </AlertTitle>
-      <Typography variant="body2">
+      <p className="text-body2">
         {parts.join(", ")}. Total movement {formatReportValue(drift.absDelta[12], "number")} across the year.
         {mode === "plan"
           ? " These figures include Kairos results the BST does not hold yet."
           : " These figures are what the BST holds; the plan in Kairos has moved on."}
-      </Typography>
+      </p>
       {top.length > 0 && (
-        <Stack direction="row" spacing={0.5} sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5 }}>
+        <div className="mt-1.5 flex flex-wrap gap-1">
           {top.map((entry) => (
             <Chip
               key={`${entry.dept}|${entry.account}`}
               size="small"
               variant="outlined"
               label={`${entry.dept} · ${entry.account}: ${entry.kind === "onlyInBst" ? "clear" : entry.kind === "onlyInPlan" ? "new" : "Δ"} ${formatReportValue(entry.delta[12], "number")}`}
-              sx={{ height: 22, fontSize: "0.6875rem" }}
+              className="h-[22px] text-[0.6875rem]"
             />
           ))}
-        </Stack>
+        </div>
       )}
     </Alert>
   );

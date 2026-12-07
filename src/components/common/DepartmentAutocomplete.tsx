@@ -22,11 +22,7 @@
  * should land. Controlled and presentation-only: `value` in, `onChange` out.
  */
 
-import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
-import type { SxProps, Theme } from "@mui/material/styles";
+import { Combobox, cn, createFilterOptions } from "@/components/ui";
 import { DepartmentOption } from "../../shared/mappingTables/types";
 
 // Cap how many options the popup renders — same reasoning as the account
@@ -53,7 +49,7 @@ export interface DepartmentAutocompleteProps {
   helperText?: string;
   /** Min width of the dropdown paper — names read wider than the cell. */
   minPopupWidth?: number;
-  sx?: SxProps<Theme>;
+  className?: string;
 }
 
 export default function DepartmentAutocomplete({
@@ -69,7 +65,7 @@ export default function DepartmentAutocomplete({
   error,
   helperText,
   minPopupWidth = 320,
-  sx,
+  className,
 }: DepartmentAutocompleteProps) {
   // A code from unsynced mapping tables is injected as its own option rather
   // than dropped, so re-opening the picker never silently blanks a real value.
@@ -81,7 +77,7 @@ export default function DepartmentAutocomplete({
   const selectable = orphan ? [orphan, ...options] : options;
 
   return (
-    <Autocomplete<DepartmentOption>
+    <Combobox<DepartmentOption>
       options={selectable}
       value={current}
       openOnFocus={openOnFocus}
@@ -91,38 +87,29 @@ export default function DepartmentAutocomplete({
       // The input shows the CODE — that is what gets stored.
       getOptionLabel={(option) => option.code}
       isOptionEqualToValue={(option, picked) => option.code === picked.code}
-      renderOption={(optionProps, option) => (
-        <Box component="li" {...optionProps} key={option.code}>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
-              {option.code}
-            </Typography>
-            {option.name && (
-              <Typography
-                variant="caption"
-                sx={{ color: "text.secondary", lineHeight: 1.2 }}
-              >
-                {option.name}
-              </Typography>
-            )}
-          </Box>
-        </Box>
+      getOptionKey={(option) => option.code}
+      renderOption={(option) => (
+        <div className="min-w-0">
+          <p className="m-0 text-body2 font-semibold leading-[1.3]">
+            {option.code}
+          </p>
+          {option.name && (
+            <span className="text-caption leading-[1.2] text-muted">
+              {option.name}
+            </span>
+          )}
+        </div>
       )}
-      onChange={(_event, picked) => onChange(picked?.code ?? "")}
-      slotProps={{ paper: { sx: { minWidth: minPopupWidth } } }}
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          inputRef={inputRef}
-          variant={variant}
-          size={size}
-          placeholder={placeholder}
-          autoFocus={autoFocus}
-          error={error}
-          helperText={helperText}
-        />
-      )}
-      sx={{ width: "100%", ...sx }}
+      onChange={(picked) => onChange(picked?.code ?? "")}
+      minPopupWidth={minPopupWidth}
+      inputRef={inputRef}
+      variant={variant}
+      size={size}
+      placeholder={placeholder}
+      autoFocus={autoFocus}
+      error={error}
+      helperText={helperText}
+      className={cn("w-full", className)}
     />
   );
 }

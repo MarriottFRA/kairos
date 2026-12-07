@@ -9,9 +9,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
 import {
   Alert,
-  Box,
   Button,
   CircularProgress,
   Dialog,
@@ -19,11 +19,8 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Stack,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
+} from "@/components/ui";
 import { listScenarios } from "../../services/scenarioService";
 import {
   listAllocations,
@@ -239,36 +236,28 @@ export default function Allocations() {
   const hasAllocations = view.allocations.length > 0;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", gap: 2 }}>
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ alignItems: "center", justifyContent: "space-between" }}
-      >
-        <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>
-            Allocations
-          </Typography>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+    <div className="flex h-full flex-col gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h5 className="text-h5 font-bold">Allocations</h5>
+          <p className="text-body2 text-muted">
             Spread shared costs across departments. Each column is normalized to
             100 by its chosen driver{scenario ? ` · ${scenario.label}` : ""}.
-          </Typography>
-        </Box>
+          </p>
+        </div>
         <Tooltip title={writeRefusal ?? ""}>
-          <span>
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={openCreate}
-              disabled={
-                !scenario || loading || partialScope || writeRefusal !== null
-              }
-            >
-              Add allocation
-            </Button>
-          </span>
+          <Button
+            variant="contained"
+            startIcon={<Plus />}
+            onClick={openCreate}
+            disabled={
+              !scenario || loading || partialScope || writeRefusal !== null
+            }
+          >
+            Add allocation
+          </Button>
         </Tooltip>
-      </Stack>
+      </div>
 
       {error && <Alert severity="error">{error}</Alert>}
 
@@ -299,17 +288,17 @@ export default function Allocations() {
       )}
 
       {loading ? (
-        <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
+        <div className="flex justify-center p-8">
           <CircularProgress />
-        </Box>
+        </div>
       ) : (
         // The grid itself is withheld, not merely captioned: the whole failure
         // mode of a partial scope here is that the percentages LOOK right.
         hasDepartments &&
         !partialScope && (
-          <Box sx={{ flexGrow: 1, minHeight: 320 }}>
+          <div className="min-h-[320px] grow">
             {!hasAllocations && (
-              <Alert severity="info" sx={{ mb: 2 }}>
+              <Alert severity="info" className="mb-4">
                 No allocations yet — use “Add allocation” to create your first
                 spread column (e.g. Laundry by Head Count).
               </Alert>
@@ -321,7 +310,7 @@ export default function Allocations() {
               onEdit={openEdit}
               onDelete={setPendingDelete}
             />
-          </Box>
+          </div>
         )
       )}
 
@@ -354,6 +343,6 @@ export default function Allocations() {
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 }

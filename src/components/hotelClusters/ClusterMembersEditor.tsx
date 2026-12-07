@@ -12,14 +12,8 @@
  * block Save, enforced in ClusterDialog and flagged on the row here.
  */
 
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import BalanceIcon from "@mui/icons-material/Balance";
+import { Scale } from "lucide-react";
+import { Button, Chip, TextField, Tooltip } from "@/components/ui";
 import {
   isValidClusterWeight,
   type HotelClusterMember,
@@ -80,51 +74,35 @@ export default function ClusterMembersEditor({
   };
 
   return (
-    <Stack spacing={1}>
+    <div className="flex flex-col gap-2">
       {members.map((member) => (
-        <Stack
-          key={member.ou}
-          direction="row"
-          spacing={2}
-          sx={{ alignItems: "center" }}
-        >
-          <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-            <Typography variant="body2" noWrap>
-              {hotelName(member.ou)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {member.ou}
-            </Typography>
-          </Box>
+        <div key={member.ou} className="flex items-center gap-4">
+          <div className="min-w-0 grow">
+            <p className="truncate text-body2">{hotelName(member.ou)}</p>
+            <span className="text-caption text-muted">{member.ou}</span>
+          </div>
           <TextField
             size="small"
             type="number"
             value={member.weight}
             onChange={(e) => setWeight(member.ou, e.target.value)}
             error={!isValidClusterWeight(member.weight)}
-            slotProps={{
-              htmlInput: { min: 0, max: 1, step: 0.05 },
-              input: {
-                sx: { fontFamily: "'IBM Plex Mono', monospace" },
-              },
-            }}
-            sx={{ width: 128, "& .MuiOutlinedInput-root": { height: 36 } }}
+            inputProps={{ min: 0, max: 1, step: 0.05 }}
+            // 36px box (the small field is 40px by default), mono digits.
+            inputClassName="h-9 font-mono"
+            className="w-32 shrink-0"
           />
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ width: 52, textAlign: "right" }}
-          >
+          <span className="w-[52px] shrink-0 text-right text-caption text-muted">
             = {Math.round((member.weight || 0) * 1000) / 10}%
-          </Typography>
-        </Stack>
+          </span>
+        </div>
       ))}
 
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", pt: 0.5 }}>
+      <div className="flex items-center gap-2 pt-1">
         <Button
           size="small"
           variant="text"
-          startIcon={<BalanceIcon />}
+          startIcon={<Scale />}
           onClick={() => {
             onTouched(false);
             onChange(equalSplit(members.map((m) => m.ou)));
@@ -132,7 +110,7 @@ export default function ClusterMembersEditor({
         >
           Distribute evenly
         </Button>
-        <Box sx={{ flexGrow: 1 }} />
+        <div className="grow" />
         <Tooltip
           title={
             sumOk
@@ -151,17 +129,17 @@ export default function ClusterMembersEditor({
             label={`Total ${sum.toFixed(2)}`}
             color={sumOk ? "success" : "warning"}
             variant={sumOk ? "outlined" : "filled"}
-            sx={{ fontFamily: "'IBM Plex Mono', monospace" }}
+            className="font-mono"
           />
         </Tooltip>
-      </Stack>
+      </div>
 
       {members.length === 1 && (
-        <Typography variant="caption" color="text.secondary">
+        <span className="text-caption text-muted">
           Single-hotel cluster — assigned positions can override this
           multiplier individually in the Positions grid.
-        </Typography>
+        </span>
       )}
-    </Stack>
+    </div>
   );
 }

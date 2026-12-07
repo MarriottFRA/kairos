@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { RefreshCw, TriangleAlert } from "lucide-react";
 import {
-  Box,
-  Typography,
   Card,
   CardContent,
   FormControl,
@@ -10,25 +9,21 @@ import {
   FormControlLabel,
   Radio,
   Divider,
-  Autocomplete,
+  Combobox,
   createFilterOptions,
   Alert,
   CircularProgress,
   Button,
-  Stack,
   Slider,
   Switch,
   TextField,
-  Grid,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogContentText,
   DialogActions,
-} from "@mui/material";
-import RefreshIcon from "@mui/icons-material/Refresh";
+} from "@/components/ui";
 import AccountPortalActions from "../../components/account/AccountPortalActions";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { useSettingsStore } from "../../store/settings";
 import authService, { Hotel } from "../../services/auth";
 import {
@@ -208,42 +203,36 @@ export default function Settings() {
   };
 
   return (
-    <Box sx={{ maxWidth: 800, mx: "auto" }}>
-      <Typography variant="h4" sx={{ mb: 3, fontWeight: 600 }}>
-        Settings
-      </Typography>
+    <div className="mx-auto max-w-[800px]">
+      <h4 className="mb-6 text-h4 font-semibold">Settings</h4>
 
       {/* One gap rule for the whole page. Cards must NOT carry their own
-          mt/mb — the Stack owns the rhythm, so a new card can never land
+          mt/mb — this column owns the rhythm, so a new card can never land
           flush against its neighbour. (Dialogs the cards render are
           portalled, so they add no phantom gap here.) */}
-      <Stack spacing={2}>
+      <div className="flex flex-col gap-4">
         {/* Everything in this card is owned by the Atlas portal: a desktop
             session that has not verified a device cannot reach the access API
             at all, so none of it can be built in-app. */}
-        <Card variant="outlined" sx={{ borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+        <Card variant="outlined" className="rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <CardContent>
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-              Account &amp; access
-            </Typography>
-            <Divider sx={{ mb: 2 }} />
-            <Typography variant="body2" sx={{ mb: 2, color: "text.secondary" }}>
+            <h6 className="mb-4 text-h6 font-semibold">Account &amp; access</h6>
+            <Divider className="mb-4" />
+            <p className="mb-4 text-body2 text-muted">
               Your account details, access requests, device approvals and
               permissions are managed on the Atlas portal.
-            </Typography>
+            </p>
             <AccountPortalActions label="Open Atlas portal" />
           </CardContent>
         </Card>
 
-        <Card variant="outlined" sx={{ borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+        <Card variant="outlined" className="rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <CardContent>
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-              Appearance
-            </Typography>
-            <Divider sx={{ mb: 3 }} />
+            <h6 className="mb-4 text-h6 font-semibold">Appearance</h6>
+            <Divider className="mb-6" />
 
             <FormControl component="fieldset">
-              <FormLabel component="legend" sx={{ mb: 2 }}>
+              <FormLabel component="legend" className="mb-4">
                 Theme
               </FormLabel>
               <RadioGroup value={themeMode} onChange={handleThemeChange}>
@@ -251,47 +240,37 @@ export default function Settings() {
                   value="light"
                   control={<Radio />}
                   label={
-                    <Box>
-                      <Typography variant="body1">Light</Typography>
-                      <Typography variant="body2" sx={{
-                        color: "text.secondary"
-                      }}>
+                    <span className="block">
+                      <span className="block text-body1">Light</span>
+                      <span className="block text-body2 text-muted">
                         Clean and bright interface
-                      </Typography>
-                    </Box>
+                      </span>
+                    </span>
                   }
-                  sx={{ mb: 1 }}
+                  className="mb-2"
                 />
                 <FormControlLabel
                   value="dark"
                   control={<Radio />}
                   label={
-                    <Box>
-                      <Typography variant="body1">Dark</Typography>
-                      <Typography variant="body2" sx={{
-                        color: "text.secondary"
-                      }}>
+                    <span className="block">
+                      <span className="block text-body1">Dark</span>
+                      <span className="block text-body2 text-muted">
                         Easy on the eyes in low light
-                      </Typography>
-                    </Box>
+                      </span>
+                    </span>
                   }
                 />
               </RadioGroup>
             </FormControl>
 
-            <Divider sx={{ my: 3 }} />
+            <Divider className="my-6" />
 
-            <FormControl component="fieldset" sx={{ width: "100%" }}>
-              <FormLabel component="legend" sx={{ mb: 1 }}>
+            <FormControl component="fieldset" className="w-full">
+              <FormLabel component="legend" className="mb-2">
                 Display Scale
               </FormLabel>
-              <Stack
-                direction="row"
-                sx={{
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  mb: 1
-                }}>
+              <div className="mb-2 flex items-center justify-between">
                 <FormControlLabel
                   control={
                     <Switch
@@ -307,12 +286,12 @@ export default function Settings() {
                   size="small"
                   onClick={() => resetUiScaleToAuto()}
                   disabled={uiScaleMode === "auto"}
-                  sx={{ textTransform: "none" }}
+                  className="normal-case"
                 >
                   Reset to Auto
                 </Button>
-              </Stack>
-              <Box sx={{ px: 1 }}>
+              </div>
+              <div className="px-2">
                 <Slider
                   value={Math.round((uiScale || 1) * 100)}
                   min={50}
@@ -328,75 +307,54 @@ export default function Settings() {
                   disabled={uiScaleMode === "auto"}
                   onChange={(_, v) => setUiScale((v as number) / 100)}
                 />
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  sx={{
-                    alignItems: "center",
-                    justifyContent: "space-between"
-                  }}>
-                  <Typography variant="caption" sx={{
-                    color: "text.secondary"
-                  }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-caption text-muted">
                     {uiScaleMode === "auto"
                       ? "Automatically sized to the app window — larger windows show the UI at full size, smaller windows scale it down."
                       : `Manual scale: ${Math.round((uiScale || 1) * 100)}%`}
-                  </Typography>
+                  </span>
                   <Button
                     size="small"
-                    startIcon={<RefreshIcon />}
+                    startIcon={<RefreshCw />}
                     onClick={() => window.location.reload()}
-                    sx={{ textTransform: "none", flexShrink: 0 }}
+                    className="shrink-0 normal-case"
                   >
                     Reload to apply
                   </Button>
-                </Stack>
-              </Box>
+                </div>
+              </div>
             </FormControl>
           </CardContent>
         </Card>
-        <Card variant="outlined" sx={{ borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+        <Card variant="outlined" className="rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <CardContent>
-            <Stack
-              direction="row"
-              sx={{
-                justifyContent: "space-between",
-                alignItems: "center",
-                mb: 2
-              }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                Hotel Settings
-              </Typography>
+            <div className="mb-4 flex items-center justify-between">
+              <h6 className="text-h6 font-semibold">Hotel Settings</h6>
               <Button
                 variant="outlined"
                 size="small"
-                startIcon={<RefreshIcon />}
+                startIcon={<RefreshCw />}
                 onClick={handleRefreshHotels}
                 disabled={isRefreshing}
-                sx={{
-                  borderRadius: 1,
-                  textTransform: "none",
-                  minWidth: "auto",
-                  px: 2,
-                }}
+                className="min-w-0 rounded px-4 normal-case"
               >
                 {isRefreshing ? "Refreshing..." : "Refresh"}
               </Button>
-            </Stack>
-            <Divider sx={{ mb: 3 }} />
+            </div>
+            <Divider className="mb-6" />
 
             {hotelsError && (
-              <Alert severity="error" sx={{ mb: 2 }}>
+              <Alert severity="error" className="mb-4">
                 {hotelsError}
               </Alert>
             )}
 
             <FormControl fullWidth>
-              <Autocomplete
+              <Combobox
                 id="hotel-select"
                 options={hotels}
                 value={hotels.find((h) => h.ou === selectedHotelOu) ?? null}
-                onChange={(_e, hotel) => handleHotelChange(hotel?.ou ?? "")}
+                onChange={(hotel) => handleHotelChange(hotel?.ou ?? "")}
                 disabled={loadingHotels}
                 loading={loadingHotels}
                 autoHighlight
@@ -404,172 +362,144 @@ export default function Settings() {
                 getOptionLabel={(h) => `${h.hotel_name} (${h.ou})`}
                 isOptionEqualToValue={(a, b) => a.ou === b.ou}
                 noOptionsText="No matching hotel"
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Select Hotel OU"
-                    placeholder="Type to search name, OU, city or country"
-                  />
+                label="Select Hotel OU"
+                placeholder="Type to search name, OU, city or country"
+                renderOption={(hotel) => (
+                  <div>
+                    <p className="text-body1">
+                      {hotel.hotel_name} ({hotel.ou})
+                    </p>
+                    <span className="text-caption text-muted">
+                      {hotel.room_count} rooms
+                      {hotel.city && hotel.country && ` • ${hotel.city}, ${hotel.country}`}
+                      {hotel.currency && ` • ${hotel.currency}`}
+                    </span>
+                  </div>
                 )}
-                renderOption={(props, hotel) => {
-                  const { key, ...liProps } = props as typeof props & { key: string };
-                  return (
-                    <Box component="li" key={key} {...liProps}>
-                      <Box>
-                        <Typography variant="body1">
-                          {hotel.hotel_name} ({hotel.ou})
-                        </Typography>
-                        <Typography variant="caption" sx={{
-                          color: "text.secondary"
-                        }}>
-                          {hotel.room_count} rooms
-                          {hotel.city && hotel.country && ` • ${hotel.city}, ${hotel.country}`}
-                          {hotel.currency && ` • ${hotel.currency}`}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  );
-                }}
               />
               {loadingHotels && (
-                <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+                <div className="mt-4 flex justify-center">
                   <CircularProgress size={20} />
-                </Box>
+                </div>
               )}
             </FormControl>
 
             {selectedHotelOu && hotels.find((h) => h.ou === selectedHotelOu) && (
               <>
-                <Divider sx={{ my: 3 }} />
-                <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600 }}>
-                  Hotel Details
-                </Typography>
-                <Grid container spacing={2}>
-                  <Grid size={{ xs: 12, sm: 6 }}>
+                <Divider className="my-6" />
+                <h6 className="mb-4 text-subtitle1 font-semibold">Hotel Details</h6>
+                <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
+                  <div>
                     <TextField
                       fullWidth
                       label="Currency"
                       value={hotels.find((h) => h.ou === selectedHotelOu)?.currency || ""}
-                      slotProps={{ input: { readOnly: true } }}
+                      readOnly
                       variant="outlined"
                     />
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 6 }}>
+                  </div>
+                  <div>
                     <TextField
                       fullWidth
                       label="Country"
                       value={hotels.find((h) => h.ou === selectedHotelOu)?.country || ""}
-                      slotProps={{ input: { readOnly: true } }}
+                      readOnly
                       variant="outlined"
                     />
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 6 }}>
+                  </div>
+                  <div>
                     <TextField
                       fullWidth
                       label="City"
                       value={hotels.find((h) => h.ou === selectedHotelOu)?.city || ""}
-                      slotProps={{ input: { readOnly: true } }}
+                      readOnly
                       variant="outlined"
                     />
-                  </Grid>
-                </Grid>
+                  </div>
+                </div>
               </>
             )}
           </CardContent>
         </Card>
-        <Card variant="outlined" sx={{ borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+        <Card variant="outlined" className="rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <CardContent>
-            <Stack
-              direction="row"
-              sx={{
-                justifyContent: "space-between",
-                alignItems: "center",
-                mb: 2,
-              }}
-            >
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                Mapping Tables
-              </Typography>
+            <div className="mb-4 flex items-center justify-between">
+              <h6 className="text-h6 font-semibold">Mapping Tables</h6>
               <Button
                 variant="outlined"
                 size="small"
                 color="warning"
                 startIcon={
-                  isRebuilding ? <CircularProgress size={16} /> : <RefreshIcon />
+                  isRebuilding ? <CircularProgress size={16} /> : <RefreshCw />
                 }
                 onClick={handleRebuildMappingTables}
                 disabled={isRebuilding}
-                sx={{
-                  borderRadius: 1,
-                  textTransform: "none",
-                  minWidth: "auto",
-                  px: 2,
-                }}
+                className="min-w-0 rounded px-4 normal-case"
               >
                 {isRebuilding ? "Rebuilding..." : "Clear & Rebuild"}
               </Button>
-            </Stack>
-            <Divider sx={{ mb: 2 }} />
+            </div>
+            <Divider className="mb-4" />
 
-            <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+            <p className="mb-4 text-body2 text-muted">
               Cached account and department maps plus their valid combinations.
               These sync automatically when the server publishes a new version;
               use Clear &amp; Rebuild to force a fresh download.
-            </Typography>
+            </p>
 
             {mappingMessage && (
-              <Alert severity={mappingMessage.severity} sx={{ mb: 2 }}>
+              <Alert severity={mappingMessage.severity} className="mb-4">
                 {mappingMessage.text}
               </Alert>
             )}
 
-            <Grid container spacing={2}>
-              <Grid size={{ xs: 6, sm: 3 }}>
+            <div className="grid grid-cols-2 gap-4 min-[600px]:grid-cols-4">
+              <div>
                 <TextField
                   fullWidth
                   label="Account maps"
                   value={mappingStatus?.counts.accountMaps ?? 0}
-                  slotProps={{ input: { readOnly: true } }}
+                  readOnly
                   variant="outlined"
                   size="small"
                 />
-              </Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
+              </div>
+              <div>
                 <TextField
                   fullWidth
                   label="Department maps"
                   value={mappingStatus?.counts.departmentMaps ?? 0}
-                  slotProps={{ input: { readOnly: true } }}
+                  readOnly
                   variant="outlined"
                   size="small"
                 />
-              </Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
+              </div>
+              <div>
                 <TextField
                   fullWidth
                   label="Combos"
                   value={mappingStatus?.counts.combos ?? 0}
-                  slotProps={{ input: { readOnly: true } }}
+                  readOnly
                   variant="outlined"
                   size="small"
                 />
-              </Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
+              </div>
+              <div>
                 <TextField
                   fullWidth
                   label="Version"
                   value={mappingStatus?.version ?? "—"}
-                  slotProps={{ input: { readOnly: true } }}
+                  readOnly
                   variant="outlined"
                   size="small"
                 />
-              </Grid>
-            </Grid>
+              </div>
+            </div>
 
             {mappingStatus?.lastSyncedAt && (
-              <Typography variant="caption" sx={{ color: "text.secondary", mt: 2, display: "block" }}>
+              <span className="mt-4 block text-caption text-muted">
                 Last synced {new Date(mappingStatus.lastSyncedAt).toLocaleString()}
-              </Typography>
+              </span>
             )}
           </CardContent>
         </Card>
@@ -605,52 +535,40 @@ export default function Settings() {
 
         <Card
           variant="outlined"
-          sx={{
-            borderRadius: 2,
-            borderColor: "error.main",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
-          }}
+          className="rounded-lg border-error shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
         >
           <CardContent>
-            <Stack
-              direction="row"
-              spacing={1}
-              sx={{ alignItems: "center", mb: 2 }}
-            >
-              <WarningAmberIcon color="error" />
-              <Typography variant="h6" sx={{ fontWeight: 600, color: "error.main" }}>
-                Danger Zone
-              </Typography>
-            </Stack>
-            <Divider sx={{ mb: 2 }} />
+            <div className="mb-4 flex items-center gap-2">
+              <TriangleAlert className="text-error" />
+              <h6 className="text-h6 font-semibold text-error">Danger Zone</h6>
+            </div>
+            <Divider className="mb-4" />
 
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-              Rebuild database
-            </Typography>
-            <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+            <h6 className="mb-2 text-subtitle1 font-semibold">Rebuild database</h6>
+            <p className="mb-4 text-body2 text-muted">
               Drops and recreates the local databases from the current schema. Use
               this only if the app reports a database error that a restart does not
               fix. This <strong>permanently deletes all planning data</strong> —
               every scenario, position, cost component, calendar, budget import,
               KPI driver, block, hotel cluster and any manual input. Your sign-in,
               device, and app settings are kept. This cannot be undone.
-            </Typography>
+            </p>
 
             <Button
               variant="outlined"
               color="error"
-              startIcon={<WarningAmberIcon />}
+              startIcon={<TriangleAlert />}
               onClick={() => {
                 setRebuildDbError(null);
                 setRebuildDbOpen(true);
               }}
-              sx={{ textTransform: "none" }}
+              className="normal-case"
             >
               Rebuild database…
             </Button>
 
             {rebuildDbError && (
-              <Alert severity="error" sx={{ mt: 2 }}>
+              <Alert severity="error" className="mt-4">
                 {rebuildDbError}
               </Alert>
             )}
@@ -664,8 +582,8 @@ export default function Settings() {
           }}
           maxWidth="xs"
         >
-          <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <WarningAmberIcon color="error" />
+          <DialogTitle className="flex items-center gap-2">
+            <TriangleAlert className="text-error" />
             Rebuild database?
           </DialogTitle>
           <DialogContent>
@@ -675,20 +593,20 @@ export default function Settings() {
               imports, KPI drivers, blocks, hotel clusters and manual input. Your
               sign-in and app settings are kept. This cannot be undone.
             </DialogContentText>
-            <DialogContentText sx={{ mt: 2 }}>
+            <DialogContentText className="mt-4">
               The app will reload once the rebuild finishes.
             </DialogContentText>
             {rebuildDbError && (
-              <Alert severity="error" sx={{ mt: 2 }}>
+              <Alert severity="error" className="mt-4">
                 {rebuildDbError}
               </Alert>
             )}
           </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
+          <DialogActions className="px-6 pb-4">
             <Button
               onClick={() => setRebuildDbOpen(false)}
               disabled={isRebuildingDb}
-              sx={{ textTransform: "none" }}
+              className="normal-case"
             >
               Cancel
             </Button>
@@ -700,7 +618,7 @@ export default function Settings() {
               startIcon={
                 isRebuildingDb ? <CircularProgress size={16} color="inherit" /> : undefined
               }
-              sx={{ textTransform: "none" }}
+              className="normal-case"
             >
               {isRebuildingDb ? "Rebuilding…" : "Delete everything & rebuild"}
             </Button>
@@ -712,21 +630,16 @@ export default function Settings() {
         {import.meta.env.DEV && (
           <Card
             variant="outlined"
-            sx={{ borderRadius: 2, borderStyle: "dashed", opacity: 0.9 }}
+            className="rounded-lg border-dashed opacity-90"
           >
             <CardContent>
-              <Typography
-                variant="overline"
-                sx={{ color: "text.secondary", fontWeight: 700 }}
-              >
+              <span className="block text-overline font-bold uppercase text-muted">
                 Developer · dev build only
-              </Typography>
-              <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-                Secure database key
-              </Typography>
-              <Divider sx={{ mb: 2 }} />
+              </span>
+              <h6 className="mb-2 text-h6 font-semibold">Secure database key</h6>
+              <Divider className="mb-4" />
 
-              <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+              <p className="mb-4 text-body2 text-muted">
                 Reveals the derived key for <code>kairos_secure.db</code>, assembled
                 from this session's local + server halves. Feed it to{" "}
                 <code>db:browse</code>, which writes a throwaway SQLCipher copy you
@@ -734,33 +647,29 @@ export default function Settings() {
                 cannot be opened there directly). One-way and deleted on exit — no
                 plaintext ever hits disk. You must be signed in; this control does
                 not exist in packaged builds.
-              </Typography>
+              </p>
 
               <Button
                 variant="outlined"
                 color="warning"
                 onClick={handleRevealDevKey}
-                sx={{ textTransform: "none" }}
+                className="normal-case"
               >
                 {devKeyHex ? "Re-reveal key" : "Reveal secure DB key"}
               </Button>
 
               {devKeyError && (
-                <Alert severity="error" sx={{ mt: 2 }}>
+                <Alert severity="error" className="mt-4">
                   {devKeyError}
                 </Alert>
               )}
 
               {devKeyHex && (
-                <Box sx={{ mt: 2 }}>
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.5 }}
-                  >
-                    <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                <div className="mt-4">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="text-caption text-muted">
                       Run this from the repo root:
-                    </Typography>
+                    </span>
                     <Button
                       size="small"
                       onClick={() =>
@@ -768,41 +677,26 @@ export default function Settings() {
                           `npm run db:browse -- --key ${devKeyHex}`
                         )
                       }
-                      sx={{ textTransform: "none" }}
+                      className="normal-case"
                     >
                       Copy command
                     </Button>
-                  </Stack>
-                  <Box
-                    component="pre"
-                    sx={{
-                      fontFamily: "'IBM Plex Mono', monospace",
-                      fontSize: "0.8125rem",
-                      bgcolor: "action.hover",
-                      borderRadius: 1,
-                      p: 1.5,
-                      m: 0,
-                      whiteSpace: "pre-wrap",
-                      wordBreak: "break-all",
-                      userSelect: "all",
-                    }}
-                  >
+                  </div>
+                  <pre className="m-0 select-all whitespace-pre-wrap break-all rounded bg-hover p-3 font-mono text-[0.8125rem]">
                     {`npm run db:browse -- --key ${devKeyHex}`}
-                  </Box>
-                </Box>
+                  </pre>
+                </div>
               )}
             </CardContent>
           </Card>
         )}
-      </Stack>
+      </div>
 
-      <Box sx={{ mt: 4, textAlign: "center", pb: 2 }}>
-        <Typography variant="caption" sx={{
-          color: "text.secondary"
-        }}>
+      <div className="mt-8 pb-4 text-center">
+        <span className="text-caption text-muted">
           Kairos Version {__APP_VERSION__}
-        </Typography>
-      </Box>
-    </Box>
+        </span>
+      </div>
+    </div>
   );
 }

@@ -1,117 +1,85 @@
 import React from "react";
+import { CircleHelp, FileText, Info, Mail } from "lucide-react";
 import {
-  Box,
-  Typography,
   Card,
   CardContent,
   Divider,
-  Stack,
   Button,
   Link,
   List,
   ListItem,
   ListItemIcon,
   ListItemText,
-} from "@mui/material";
-import EmailIcon from "@mui/icons-material/Email";
-import DescriptionIcon from "@mui/icons-material/Description";
-import HelpOutlineIcon from "@mui/icons-material/HelpOutlined";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+} from "@/components/ui";
 
 export default function HelpSupport() {
   const supportEmail = "emeapowerBIsupport@marriott.com";
 
   return (
-    <Box sx={{ maxWidth: 800, mx: "auto" }}>
-      <Typography variant="h4" sx={{ mb: 3, fontWeight: 600 }}>
-        Help & Support
-      </Typography>
+    <div className="mx-auto max-w-[800px]">
+      <h4 className="mb-6 text-h4 font-semibold">Help &amp; Support</h4>
       {/* Contact Support */}
-      <Card variant="outlined" sx={{ mb: 2, borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+      <Card variant="outlined" className="mb-4 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
         <CardContent>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              alignItems: "center",
-              mb: 2
-            }}>
-            <EmailIcon color="primary" />
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Contact Support
-            </Typography>
-          </Stack>
-          <Divider sx={{ mb: 3 }} />
+          <div className="mb-4 flex items-center gap-2">
+            <Mail className="text-primary" />
+            <h6 className="text-h6 font-semibold">Contact Support</h6>
+          </div>
+          <Divider className="mb-6" />
 
-          <Typography variant="body1" sx={{ mb: 2 }}>
+          <p className="mb-4 text-body1">
             Need help? Our support team is here to assist you with any questions or issues.
-          </Typography>
+          </p>
 
           <Button
             variant="contained"
-            startIcon={<EmailIcon />}
+            startIcon={<Mail />}
             href={`mailto:${supportEmail}`}
-            sx={{
-              borderRadius: 1,
-              textTransform: "none",
-            }}
+            className="rounded normal-case"
           >
             Email Support
           </Button>
 
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              mt: 2
-            }}>
+          <p className="mt-4 text-body2 text-muted">
             Email: <Link href={`mailto:${supportEmail}`}>{supportEmail}</Link>
-          </Typography>
+          </p>
         </CardContent>
       </Card>
       {/* Required Import Files */}
-      <Card variant="outlined" sx={{ mb: 2, borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+      <Card variant="outlined" className="mb-4 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
         <CardContent>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              alignItems: "center",
-              mb: 2
-            }}>
-            <DescriptionIcon color="primary" />
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Required Import Files
-            </Typography>
-          </Stack>
-          <Divider sx={{ mb: 3 }} />
+          <div className="mb-4 flex items-center gap-2">
+            <FileText className="text-primary" />
+            <h6 className="text-h6 font-semibold">Required Import Files</h6>
+          </div>
+          <Divider className="mb-6" />
 
-          <Typography variant="body1" sx={{ mb: 2 }}>
+          <p className="mb-4 text-body1">
             The following files are required for data import. Detailed instructions on how to obtain and format these files will be provided soon.
-          </Typography>
+          </p>
 
           <List>
-            <ListItem sx={{ px: 0 }}>
+            <ListItem className="px-0">
               <ListItemIcon>
-                <InfoOutlinedIcon color="action" />
+                <Info className="fg-alpha-54 dark:text-fg" />
               </ListItemIcon>
               <ListItemText
                 primary="Financial Data File"
                 secondary="Details coming soon..."
               />
             </ListItem>
-            <ListItem sx={{ px: 0 }}>
+            <ListItem className="px-0">
               <ListItemIcon>
-                <InfoOutlinedIcon color="action" />
+                <Info className="fg-alpha-54 dark:text-fg" />
               </ListItemIcon>
               <ListItemText
                 primary="Room Revenue File"
                 secondary="Details coming soon..."
               />
             </ListItem>
-            <ListItem sx={{ px: 0 }}>
+            <ListItem className="px-0">
               <ListItemIcon>
-                <InfoOutlinedIcon color="action" />
+                <Info className="fg-alpha-54 dark:text-fg" />
               </ListItemIcon>
               <ListItemText
                 primary="Statistics File"
@@ -120,58 +88,44 @@ export default function HelpSupport() {
             </ListItem>
           </List>
 
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              mt: 2,
-              fontStyle: "italic"
-            }}>
+          <p className="mt-4 text-body2 italic text-muted">
             This section will be updated with detailed file specifications and instructions.
-          </Typography>
+          </p>
         </CardContent>
       </Card>
       {/* FAQ / Getting Started */}
-      <Card variant="outlined" sx={{ borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+      <Card variant="outlined" className="rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
         <CardContent>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              alignItems: "center",
-              mb: 2
-            }}>
-            <HelpOutlineIcon color="primary" />
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Getting Started
-            </Typography>
-          </Stack>
-          <Divider sx={{ mb: 3 }} />
+          <div className="mb-4 flex items-center gap-2">
+            <CircleHelp className="text-primary" />
+            <h6 className="text-h6 font-semibold">Getting Started</h6>
+          </div>
+          <Divider className="mb-6" />
 
-          <Typography variant="body1" sx={{ mb: 2 }}>
+          <p className="mb-4 text-body1">
             New to Kairos? Here are some quick tips to get you started:
-          </Typography>
+          </p>
 
           <List>
-            <ListItem sx={{ px: 0 }}>
+            <ListItem className="px-0">
               <ListItemText
                 primary="1. Select your hotel"
                 secondary="Go to Settings and select your hotel from the dropdown menu."
               />
             </ListItem>
-            <ListItem sx={{ px: 0 }}>
+            <ListItem className="px-0">
               <ListItemText
                 primary="2. Sync your data"
                 secondary="Use the Data Synchronization options in Settings to sync mapping configurations and tables."
               />
             </ListItem>
-            <ListItem sx={{ px: 0 }}>
+            <ListItem className="px-0">
               <ListItemText
                 primary="3. Import your files"
                 secondary="Navigate to Data Import to upload your financial data files."
               />
             </ListItem>
-            <ListItem sx={{ px: 0 }}>
+            <ListItem className="px-0">
               <ListItemText
                 primary="4. Review and validate"
                 secondary="Check your data in the Validations section before finalizing."
@@ -180,6 +134,6 @@ export default function HelpSupport() {
           </List>
         </CardContent>
       </Card>
-    </Box>
+    </div>
   );
 }

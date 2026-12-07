@@ -23,34 +23,29 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, Download } from "lucide-react";
 import {
   Alert,
-  Box,
   Button,
   Chip,
   CircularProgress,
-  FormControl,
   IconButton,
-  InputLabel,
   MenuItem,
   Select,
-  Stack,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import {
-  DataGridPremium,
+  cn,
+  iconSize,
+} from "@/components/ui";
+import { KGrid, useGridApiContext, useGridApiRef } from "@/components/kgrid";
+import type {
   GridColDef,
   GridColumnGroupingModel,
   GridRenderCellParams,
-  useGridApiContext,
-  useGridApiRef,
-} from "@mui/x-data-grid-premium";
+  GridRowClassNameParams,
+} from "@/components/kgrid";
+import "./reportGrids.css";
 import type { ScenarioDto } from "../../shared/positions/ipc";
 import { describeEffectiveWeek } from "../../shared/positions/effectiveWeek";
 import {
@@ -101,6 +96,10 @@ const TIER_CHIP: Record<GradeTier, { label: string; color: "primary" | "secondar
   assoc: { label: "Assoc", color: "default" },
 };
 
+/** Stable, so the grid does not repaint every row when the page re-renders. */
+const getRowClassName = (params: GridRowClassNameParams<GridRow>) =>
+  params.row.node ? `ss-row--${params.row.node.kind}` : "";
+
 const accField = (code: string) => `acc_${code}`;
 const kindField = (kind: HoursKind) => `kind_${kind}`;
 const entryKey = (dept: string, account: string) => `${dept}|${account}`;
@@ -134,40 +133,36 @@ function LabelCell(params: GridRenderCellParams<GridRow>) {
   const depth = rowNode.type === "pinnedRow" ? 0 : rowNode.depth;
   const label = node.kind === "department" ? `${node.code} · ${node.label}` : node.label;
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pl: depth * 2.5, minWidth: 0, width: "100%" }}>
+    <div className="flex w-full min-w-0 items-center gap-1" style={{ paddingLeft: depth * 20 }}>
       {isGroup ? (
         <IconButton
           size="small"
           aria-label={expanded ? "Collapse" : "Expand"}
           onClick={(event) => {
             event.stopPropagation();
-            apiRef.current.setRowChildrenExpansion(params.id, !expanded);
+            apiRef.current?.setRowChildrenExpansion(params.id, !expanded);
           }}
-          sx={{ p: 0.25 }}
+          className="p-0.5"
         >
-          {expanded ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
+          {expanded ? <ChevronDown size={iconSize.small} /> : <ChevronRight size={iconSize.small} />}
         </IconButton>
       ) : (
-        <Box sx={{ width: 26, flexShrink: 0 }} />
+        <div className="w-[26px] shrink-0" />
       )}
-      <Typography
-        variant="body2"
-        noWrap
+      <p
         title={label}
-        sx={{
-          fontWeight: node.kind === "hotel" || node.kind === "group" ? 700 : node.kind === "department" ? 500 : 400,
-          color: node.deleted || node.kind === "other" ? "text.secondary" : "text.primary",
-          fontStyle: node.kind === "other" ? "italic" : "normal",
-          minWidth: 0,
-        }}
+        className={cn(
+          "min-w-0 truncate text-body2",
+          node.kind === "hotel" || node.kind === "group" ? "font-bold" : node.kind === "department" ? "font-medium" : "font-normal",
+          node.deleted || node.kind === "other" ? "text-muted" : "text-fg",
+          node.kind === "other" ? "italic" : "not-italic"
+        )}
       >
         {label}
         {node.deleted ? " (deleted)" : ""}
-      </Typography>
+      </p>
       {node.kind === "group" && (
-        <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
-          {node.children.length}
-        </Typography>
+        <span className="shrink-0 text-caption font-normal text-muted">{node.children.length}</span>
       )}
       {node.tier && (
         <Tooltip title={node.jobTypeCode ?? ""}>
@@ -176,11 +171,11 @@ function LabelCell(params: GridRenderCellParams<GridRow>) {
             variant="outlined"
             color={TIER_CHIP[node.tier].color}
             label={TIER_CHIP[node.tier].label}
-            sx={{ height: 18, fontSize: "0.6875rem", flexShrink: 0, "& .MuiChip-label": { px: 0.75 } }}
+            className="h-[18px] shrink-0 text-[0.6875rem] font-normal [&>span]:px-1.5"
           />
         </Tooltip>
       )}
-    </Box>
+    </div>
   );
 }
 
@@ -251,8 +246,24 @@ export default function StaffingStatistics({ ou, scenario, hotelName, onError, o
     if (!api) return;
     for (const row of rows) if (row.hasChildren) api.setRowChildrenExpansion(row.id, row.depth < depth);
     // Only a change of depth re-applies it (rows left out on purpose): new
-    // rows take defaultGroupingExpansionDepth instead.
+    // rows are opened to the depth by the effect below instead.
   }, [depth, apiRef]);
+
+  // Rows the grid has not seen before (another scenario's departments) open to
+  // the chosen depth; rows it has seen keep whatever the chevrons left them at.
+  // KGrid's defaultGroupingExpansionDepth only knows "everything open" (-1), so
+  // the depth is applied here rather than left to the grid.
+  const seenIds = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const previous = seenIds.current;
+    seenIds.current = new Set(rows.map((row) => row.id));
+    const api = apiRef.current;
+    if (!api || !previous) return;
+    for (const row of rows) {
+      if (row.hasChildren && !previous.has(row.id)) api.setRowChildrenExpansion(row.id, row.depth < depth);
+    }
+    // The depth is read, not followed: a change of depth is the effect above.
+  }, [rows, apiRef]);
 
   const mixMark = useCallback(
     (row: GridRow, cellAccounts: readonly StaffingStatsAccount[]) => {
@@ -305,10 +316,8 @@ export default function StaffingStatistics({ ou, scenario, hotelName, onError, o
           const mark = mixMark(params.row, cellAccounts);
           if (!mark) return text;
           return (
-            <Tooltip title={<span style={{ whiteSpace: "pre-line" }}>{mark.title}</span>}>
-              <Box component="span" sx={{ width: "100%", textAlign: "right" }}>
-                {text}
-              </Box>
+            <Tooltip title={<span className="whitespace-pre-line">{mark.title}</span>}>
+              <span className="block w-full text-right">{text}</span>
             </Tooltip>
           );
         },
@@ -388,6 +397,16 @@ export default function StaffingStatistics({ ou, scenario, hotelName, onError, o
     return [...codes.entries()];
   }, [data]);
 
+  const groupingColDef = useMemo(
+    () => ({
+      headerName: "Department group · department · position",
+      width: 360,
+      sortable: false,
+      renderCell: (params: GridRenderCellParams<GridRow>) => <LabelCell {...params} />,
+    }),
+    []
+  );
+
   const mixSummary = useMemo(() => {
     const list = data?.gradeMix ?? [];
     if (list.length === 0) return null;
@@ -397,19 +416,16 @@ export default function StaffingStatistics({ ou, scenario, hotelName, onError, o
   }, [data]);
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1.5, flexWrap: "wrap", rowGap: 1 }}>
-        <FormControl size="small" sx={{ minWidth: 120 }}>
-          <InputLabel id="ss-period">Period</InputLabel>
-          <Select labelId="ss-period" label="Period" value={slot} onChange={(e) => setSlot(Number(e.target.value))}>
-            <MenuItem value={YEAR_SLOT}>Year</MenuItem>
-            {MONTH_LABELS.map((label, m) => (
-              <MenuItem key={label} value={m}>
-                {label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Select<number> size="small" className="min-w-[120px]" label="Period" value={slot} onChange={(e) => setSlot(Number(e.target.value))}>
+          <MenuItem value={YEAR_SLOT}>Year</MenuItem>
+          {MONTH_LABELS.map((label, m) => (
+            <MenuItem key={label} value={m}>
+              {label}
+            </MenuItem>
+          ))}
+        </Select>
         <Tooltip title="Open every row to this level — the chevrons still open one row at a time">
           <ToggleButtonGroup exclusive size="small" value={depth} onChange={(_event, next: Depth | null) => next !== null && setDepth(next)}>
             <ToggleButton value={0}>Groups</ToggleButton>
@@ -424,24 +440,22 @@ export default function StaffingStatistics({ ou, scenario, hotelName, onError, o
           </ToggleButtonGroup>
         </Tooltip>
         <Tooltip title="Every group, department and position, plus a sheet of the flagged accounts — for the period shown">
-          <span>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <FileDownloadOutlinedIcon />}
-              onClick={handleExport}
-              disabled={!data || exporting}
-              sx={{ height: 36 }}
-            >
-              Export
-            </Button>
-          </span>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <Download />}
+            onClick={handleExport}
+            disabled={!data || exporting}
+            className="h-9"
+          >
+            Export
+          </Button>
         </Tooltip>
-        <Stack direction="row" spacing={1} sx={{ ml: "auto", alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
+        <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1">
           {mixSummary && (
             <Tooltip
               title={
-                <span style={{ whiteSpace: "pre-line" }}>
+                <span className="whitespace-pre-line">
                   {`Marked cells are hours accounts that more than one grade books to (amber) — they can't be reported by grade — or that put hours on the wrong side of FTE (red): manager hours counted twice, or staff hours left out.\n\nHover a mark for who put how many hours there. The Excel export lists them on a "Grade mixing" sheet.\n\nClick to ${showMix ? "hide" : "show"} the marks.`}
                 </span>
               }
@@ -452,7 +466,7 @@ export default function StaffingStatistics({ ou, scenario, hotelName, onError, o
                 variant={showMix ? "filled" : "outlined"}
                 onClick={() => setShowMix((previous) => !previous)}
                 label={`Grades share hours accounts · ${mixSummary.departments} dept${mixSummary.departments === 1 ? "" : "s"}`}
-                sx={{ height: 28, fontWeight: 600 }}
+                className="h-7 font-semibold"
               />
             </Tooltip>
           )}
@@ -468,7 +482,7 @@ export default function StaffingStatistics({ ou, scenario, hotelName, onError, o
                 variant="outlined"
                 color={data.weeklyHours.origin === "derived" || data.weeklyHours.origin === "setup" ? "warning" : "default"}
                 label={`${data.weeklyHours.value.toFixed(2)}h effective week`}
-                sx={{ height: 28, fontWeight: 600 }}
+                className="h-7 font-semibold"
               />
             </Tooltip>
           )}
@@ -478,34 +492,35 @@ export default function StaffingStatistics({ ou, scenario, hotelName, onError, o
               variant="outlined"
               color={data.run.stale ? "warning" : "success"}
               label={data.run.stale ? "Results out of date — the positions changed since the last calculation" : `Calculated ${new Date(data.run.computedAt).toLocaleString()}`}
-              sx={{ height: 28, fontWeight: 600 }}
+              className="h-7 font-semibold"
             />
           ) : (
-            data && <Chip size="small" variant="outlined" color="warning" label="Never calculated — Recalculate on Results" sx={{ height: 28, fontWeight: 600 }} />
+            data && <Chip size="small" variant="outlined" color="warning" label="Never calculated — Recalculate on Results" className="h-7 font-semibold" />
           )}
-        </Stack>
-      </Stack>
+        </div>
+      </div>
 
       {warnings.length > 0 && (
-        <Stack direction="row" spacing={0.5} sx={{ mb: 1, flexWrap: "wrap", rowGap: 0.5 }}>
+        <div className="mb-2 flex flex-wrap gap-1">
           {warnings.map(([code, message]) => (
             <Tooltip key={code} title={message}>
               <Chip size="small" color="warning" variant="outlined" label={code.toLowerCase().replace(/_/g, " ")} />
             </Tooltip>
           ))}
-        </Stack>
+        </div>
       )}
 
       {data && data.unmappedDepartments.length > 0 && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" className="mb-4">
           {data.unmappedDepartments.length === 1
             ? `Department ${data.unmappedDepartments[0]} has no group in the mapping tables and is listed under "Unmapped departments".`
             : `Departments ${data.unmappedDepartments.join(", ")} have no group in the mapping tables and are listed under "Unmapped departments".`}
         </Alert>
       )}
 
-      <Box sx={{ flex: 1, minHeight: 0 }}>
-        <DataGridPremium
+      <div className="min-h-0 flex-1">
+        <KGrid
+          className="ss-grid"
           apiRef={apiRef}
           rows={rows}
           columns={columns}
@@ -513,42 +528,19 @@ export default function StaffingStatistics({ ou, scenario, hotelName, onError, o
           loading={loading}
           treeData
           getTreeDataPath={(row) => row.path}
-          groupingColDef={{
-            headerName: "Department group · department · position",
-            width: 360,
-            sortable: false,
-            renderCell: (params) => <LabelCell {...(params as GridRenderCellParams<GridRow>)} />,
-          }}
-          defaultGroupingExpansionDepth={depth}
+          groupingColDef={groupingColDef}
+          // Opens fully expanded — the starting depth; the two effects above
+          // take it from there.
+          defaultGroupingExpansionDepth={-1}
           pinnedRows={pinnedRows}
-          getRowClassName={(params) => `ss-row--${(params.row as GridRow).node.kind}`}
+          getRowClassName={getRowClassName}
           disableRowSelectionOnClick
           disableColumnMenu
           disableColumnSorting
           rowHeight={32}
           columnHeaderHeight={36}
-          sx={(theme) => ({
-            borderRadius: 2,
-            "& .ss-num": { fontFamily: "'IBM Plex Mono', monospace", fontSize: "0.8125rem" },
-            "& .ss-row--hotel": { fontWeight: 700, backgroundColor: theme.palette.action.selected },
-            "& .ss-row--group": { fontWeight: 600, backgroundColor: theme.palette.action.hover },
-            "& .ss-row--position .ss-num, & .ss-row--other .ss-num": { color: theme.palette.text.secondary },
-            "& .ss-mix": { position: "relative" },
-            "& .ss-mix::after": {
-              content: '""',
-              position: "absolute",
-              top: 0,
-              right: 0,
-              width: 0,
-              height: 0,
-              borderLeft: "8px solid transparent",
-              borderTop: `8px solid ${theme.palette.warning.main}`,
-            },
-            "& .ss-mix--error::after": { borderTopColor: theme.palette.error.main },
-            "& .MuiDataGrid-columnHeader--filledGroup .MuiDataGrid-columnHeaderTitleContainer": { fontWeight: 700 },
-          })}
         />
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }

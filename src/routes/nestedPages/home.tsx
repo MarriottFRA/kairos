@@ -13,9 +13,9 @@
  */
 
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { Info, Link as LinkIcon, RotateCcw, Save, Unlink } from "lucide-react";
 import {
   Alert,
-  Box,
   Button,
   Card,
   CardContent,
@@ -27,26 +27,17 @@ import {
   IconButton,
   InputAdornment,
   MenuItem,
-  Snackbar,
-  Stack,
   Switch,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import { alpha } from "@mui/material/styles";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import RestartAltIcon from "@mui/icons-material/RestartAlt";
-import SaveIcon from "@mui/icons-material/Save";
-import LinkIcon from "@mui/icons-material/Link";
-import LinkOffIcon from "@mui/icons-material/LinkOff";
-import {
-  DataGridPremium,
-  GridCellParams,
-  GridColDef,
-} from "@mui/x-data-grid-premium";
+  cn,
+  toast,
+} from "@/components/ui";
+import { KGrid } from "@/components/kgrid";
+import type { GridCellParams, GridColDef } from "@/components/kgrid";
+import "./home.css";
 import {
   BankHolidayAppliesTo,
   CalendarYear,
@@ -110,6 +101,8 @@ import { loadEffectiveWeek } from "../../services/reportsService";
 // rows/header. Sharing these constants is what keeps the row of controls reading
 // as a single band rather than three differently-sized clusters.
 const CONTROL_HEIGHT = 36;
+// CONTROL_HEIGHT as a class, for the box of a TextField / Select.
+const CONTROL_INPUT = "h-9";
 const LABEL_HEIGHT = 18;
 const ROW_HEIGHT = 44;
 
@@ -234,32 +227,19 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <Box>
-      <Stack
-        direction="row"
-        spacing={0.5}
-        sx={{ alignItems: "center", height: LABEL_HEIGHT, mb: 0.5 }}
-      >
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-            fontWeight: 600,
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            lineHeight: 1,
-          }}
-        >
+    <div>
+      <div className="mb-1 flex items-center gap-1" style={{ height: LABEL_HEIGHT }}>
+        <span className="text-caption font-semibold uppercase leading-none tracking-[0.06em] text-muted">
           {label}
-        </Typography>
+        </span>
         {hint && (
           <Tooltip title={hint}>
-            <InfoOutlinedIcon sx={{ fontSize: 14, color: "text.disabled" }} />
+            <Info size={14} className="shrink-0 text-disabled" />
           </Tooltip>
         )}
-      </Stack>
+      </div>
       {children}
-    </Box>
+    </div>
   );
 }
 
@@ -289,61 +269,37 @@ function DefaultCell({
   onValueChange: (value: number) => void;
 }) {
   return (
-    <Box
-      sx={{
-        flex: "1 1 0",
-        minWidth: 150,
-        border: 1,
-        borderColor: linked ? "divider" : "primary.main",
-        borderRadius: 2,
-        px: 1.5,
-        py: 1,
-        bgcolor: (theme) =>
-          linked ? "transparent" : alpha(theme.palette.primary.main, 0.06),
-      }}
+    <div
+      className={cn(
+        "min-w-[150px] flex-[1_1_0] rounded-lg border px-3 py-2",
+        linked ? "border-line" : "border-primary bg-primary/6"
+      )}
     >
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.5 }}
-      >
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-            fontWeight: 600,
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            lineHeight: 1,
-          }}
-        >
+      <div className="mb-1 flex items-center justify-between">
+        <span className="text-caption font-semibold uppercase leading-none tracking-[0.06em] text-muted">
           {label}
-        </Typography>
+        </span>
         <Tooltip title={linked ? "Linked to calendar — click to set your own" : "Unlinked — click to follow the calendar"}>
-          <span>
-            <IconButton
-              size="small"
-              onClick={onToggleLink}
-              disabled={disabled}
-              color={linked ? "default" : "primary"}
-              sx={{ p: 0.25 }}
-              aria-label={linked ? "Unlink from calendar" : "Relink to calendar"}
-            >
-              {linked ? (
-                <LinkIcon sx={{ fontSize: 18 }} />
-              ) : (
-                <LinkOffIcon sx={{ fontSize: 18 }} />
-              )}
-            </IconButton>
-          </span>
+          <IconButton
+            size="small"
+            onClick={onToggleLink}
+            disabled={disabled}
+            color={linked ? "default" : "primary"}
+            className="p-0.5"
+            aria-label={linked ? "Unlink from calendar" : "Relink to calendar"}
+          >
+            {linked ? (
+              <LinkIcon size={18} />
+            ) : (
+              <Unlink size={18} />
+            )}
+          </IconButton>
         </Tooltip>
-      </Stack>
+      </div>
       {linked ? (
-        <Typography
-          variant="h6"
-          sx={{ fontWeight: 700, color: "text.secondary", lineHeight: 1.2 }}
-        >
+        <h6 className="text-h6 font-bold leading-[1.2] text-muted">
           {formatDefault(value)}
-        </Typography>
+        </h6>
       ) : (
         <TextField
           type="number"
@@ -351,11 +307,12 @@ function DefaultCell({
           value={value}
           disabled={disabled}
           onChange={(event) => onValueChange(Number(event.target.value))}
-          slotProps={{ htmlInput: { min: 0 } }}
-          sx={{ width: "100%", "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT } }}
+          inputProps={{ min: 0 }}
+          className="w-full"
+          inputClassName={CONTROL_INPUT}
         />
       )}
-    </Box>
+    </div>
   );
 }
 
@@ -388,7 +345,6 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
 
   // Load the saved calendar + defaults for the current hotel/year from the
   // store. Shared by the initial load effect and the Reset button, which is
@@ -586,6 +542,7 @@ export default function Home() {
         field: "metric",
         headerName: "Budget / Forecast Year",
         width: 210,
+        display: "flex",
         sortable: false,
         disableColumnMenu: true,
       },
@@ -602,6 +559,7 @@ export default function Home() {
         disableColumnMenu: true,
         headerAlign: "center",
         align: "center",
+        display: "flex",
         valueFormatter: formatDays,
       })),
       {
@@ -613,6 +571,7 @@ export default function Home() {
         disableColumnMenu: true,
         headerAlign: "center",
         align: "center",
+        display: "flex",
         valueFormatter: formatDays,
         cellClassName: "calendar-cell--total",
         headerClassName: "calendar-cell--total",
@@ -818,7 +777,7 @@ export default function Home() {
         setSavedDefaultsSig(defaultsSignature(persistedDefaults));
       }
 
-      setToast(`Calendar saved for ${persisted.year}`);
+      toast(`Calendar saved for ${persisted.year}`, { duration: 3000 });
     } catch (err) {
       console.error("Failed to save calendar:", err);
       setError(err instanceof Error ? err.message : "Failed to save calendar");
@@ -891,41 +850,34 @@ export default function Home() {
   });
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1600, mx: "auto" }}>
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
+    <div className="mx-auto max-w-[1600px] p-6">
+      <div className="mb-6">
+        <h4 className="mb-1 text-h4 font-bold">
           Budget / Forecast Calendar
-        </Typography>
-        <Typography variant="body1" sx={{ color: "text.secondary", maxWidth: 720 }}>
+        </h4>
+        <p className="max-w-[720px] text-body1 text-muted">
           Record public holidays and weekend days per month. Net productive days and
           the yearly totals are calculated for you.
-        </Typography>
-      </Box>
+        </p>
+      </div>
 
       {!selectedHotelOu && (
-        <Alert severity="info" sx={{ mb: 3 }}>
+        <Alert severity="info" className="mb-6">
           Select a hotel from the switcher in the top bar to load its calendar.
         </Alert>
       )}
 
       {error && (
-        <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
+        <Alert severity="error" className="mb-6" onClose={() => setError(null)}>
           {error}
         </Alert>
       )}
 
-      <Card sx={{ borderRadius: 3, border: 1, borderColor: "divider" }}>
-        <CardContent sx={{ p: 3 }}>
-          <Stack
-            direction={{ xs: "column", lg: "row" }}
-            spacing={3}
-            sx={{
-              alignItems: { xs: "stretch", lg: "flex-end" },
-              justifyContent: "space-between",
-            }}
-          >
+      <Card className="rounded-xl border border-line">
+        <CardContent className="p-6">
+          <div className="flex flex-col items-stretch justify-between gap-6 min-[1200px]:flex-row min-[1200px]:items-end">
             {/* Inputs — each labelled, all on one baseline. */}
-            <Stack direction="row" spacing={2.5} sx={{ alignItems: "flex-end" }}>
+            <div className="flex items-end gap-5">
               <Field label="Year" hint="The budget year everything plans against — persisted, and shared with the Positions grid.">
                 <TextField
                   select
@@ -933,30 +885,17 @@ export default function Home() {
                   value={year}
                   onChange={(event) => void setBudgetYear(Number(event.target.value))}
                   disabled={!selectedHotelOu}
-                  sx={{
-                    width: 132,
-                    "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT },
-                  }}
+                  className="w-[132px]"
+                  inputClassName={CONTROL_INPUT}
                 >
                   {yearOptions(savedYears).map((option) => (
                     <MenuItem key={option} value={option}>
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        sx={{ alignItems: "center", width: "100%" }}
-                      >
+                      <div className="flex w-full items-center gap-2">
                         <span>{option}</span>
                         {savedYears.includes(option) && (
-                          <Box
-                            sx={{
-                              width: 6,
-                              height: 6,
-                              borderRadius: "50%",
-                              bgcolor: "success.main",
-                            }}
-                          />
+                          <span className="block size-1.5 rounded-full bg-success" />
                         )}
-                      </Stack>
+                      </div>
                     </MenuItem>
                   ))}
                 </TextField>
@@ -972,19 +911,17 @@ export default function Home() {
                   onChange={handleWeekendPatternChange}
                   disabled={!calendar}
                   aria-label="Weekend days"
-                  sx={{
-                    "& .MuiToggleButton-root": {
-                      width: CONTROL_HEIGHT,
-                      height: CONTROL_HEIGHT,
-                      p: 0,
-                      fontWeight: 600,
-                    },
-                  }}
                 >
                   {WEEKDAY_ORDER.map((day) => {
                     const label = WEEKDAY_LABELS[day];
                     return (
-                      <ToggleButton key={label} value={day} aria-label={label}>
+                      <ToggleButton
+                        key={label}
+                        value={day}
+                        aria-label={label}
+                        className="p-0 font-semibold"
+                        style={{ width: CONTROL_HEIGHT, height: CONTROL_HEIGHT }}
+                      >
                         {label[0]}
                       </ToggleButton>
                     );
@@ -992,21 +929,17 @@ export default function Home() {
                 </ToggleButtonGroup>
               </Field>
 
-            </Stack>
+            </div>
 
             {/* Status + actions — same height band as the inputs. */}
-            <Stack
-              direction="row"
-              spacing={1.5}
-              sx={{ alignItems: "center", height: CONTROL_HEIGHT }}
-            >
+            <div className="flex items-center gap-3" style={{ height: CONTROL_HEIGHT }}>
               {totals && (
                 <Chip
                   size="small"
                   variant="outlined"
                   color="primary"
                   label={`${totals.netProductiveDays} net productive days`}
-                  sx={{ height: 28, fontWeight: 600 }}
+                  className="h-7 font-semibold"
                 />
               )}
               <Chip
@@ -1014,36 +947,40 @@ export default function Home() {
                 variant={dirty ? "filled" : "outlined"}
                 color={dirty ? "warning" : savedSnapshot ? "success" : "default"}
                 label={dirty ? "Unsaved changes" : savedSnapshot ? "Saved" : "Not saved yet"}
-                sx={{ height: 28, fontWeight: 600 }}
+                className="h-7 font-semibold"
               />
-              <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
+              <Divider orientation="vertical" flexItem className="my-1" />
               <Button
                 variant="outlined"
-                startIcon={<RestartAltIcon />}
+                startIcon={<RotateCcw />}
                 onClick={handleReset}
                 disabled={!calendar || !dirty || saving}
-                sx={{ height: CONTROL_HEIGHT, px: 2 }}
+                className="px-4"
+                style={{ height: CONTROL_HEIGHT }}
               >
                 Reset
               </Button>
               <Button
                 variant="contained"
                 disableElevation
-                startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
+                startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <Save />}
                 onClick={handleSave}
                 disabled={!calendar || !dirty || saving}
-                sx={{ height: CONTROL_HEIGHT, px: 2.5, minWidth: 108 }}
+                className="min-w-[108px] px-5"
+                style={{ height: CONTROL_HEIGHT }}
               >
                 Save
               </Button>
-            </Stack>
-          </Stack>
+            </div>
+          </div>
 
-          <Divider sx={{ my: 3 }} />
+          <Divider className="my-6" />
 
-          {/* Header + one row per metric, so the grid never scrolls vertically. */}
-          <Box sx={{ height: ROW_HEIGHT * (METRIC_ORDER.length + 1) + 2, width: "100%" }}>
-            <DataGridPremium
+          {/* Header + one row per metric, so the grid never scrolls vertically.
+              The extra pixels are the grid's own border and header rule. */}
+          <div className="w-full" style={{ height: ROW_HEIGHT * (METRIC_ORDER.length + 1) + 3 }}>
+            <KGrid
+              className="calendar-grid"
               rows={rows}
               columns={columns}
               loading={loading}
@@ -1058,95 +995,58 @@ export default function Home() {
                 setError("Could not apply that change");
               }}
               initialState={{ pinnedColumns: { left: ["metric"], right: ["total"] } }}
-              getCellClassName={(params) =>
-                isCellEditable(params) || params.field === "metric" ? "" : "calendar-cell--derived"
-              }
+              getCellClassName={(params) => {
+                const editable = isCellEditable(params);
+                // Editable cells read as inputs (see home.css).
+                if (editable && params.colDef.editable) return "calendar-cell--editable";
+                return editable || params.field === "metric" ? "" : "calendar-cell--derived";
+              }}
               getRowClassName={(params) =>
                 params.id === "netProductiveDays" ? "calendar-row--net" : ""
               }
-              sx={{
-                borderRadius: 2,
-                "& .MuiDataGrid-columnHeaderTitle": {
-                  fontWeight: 700,
-                  letterSpacing: "0.02em",
-                },
-                "& .MuiDataGrid-cell": { display: "flex", alignItems: "center" },
-                "& .calendar-cell--derived": { color: "text.secondary" },
-                "& .calendar-cell--total": { fontWeight: 700 },
-                // Editable cells read as inputs: subtle tint plus a hover affordance.
-                "& .MuiDataGrid-cell--editable": {
-                  bgcolor: (theme) => alpha(theme.palette.primary.main, 0.04),
-                  cursor: "text",
-                  "&:hover": {
-                    bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
-                  },
-                },
-                "& .calendar-row--net": {
-                  fontWeight: 700,
-                  bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
-                },
-                "& .MuiDataGrid-cell:focus-within": { outlineOffset: -2 },
-              }}
             />
-          </Box>
+          </div>
 
-          <Typography variant="caption" sx={{ color: "text.secondary", mt: 2, display: "block" }}>
+          <span className="mt-4 block text-caption text-muted">
             Net Productive Days = Calendar Days − Public Holidays − Weekends. Double-click
             a Public Holidays or Weekends cell to edit it. Public Holidays accept part
             days (e.g. 0.5 for a half-day closure).
-          </Typography>
+          </span>
 
           {/* ── Bank holiday premium ── */}
-          <Divider sx={{ my: 3 }} />
+          <Divider className="my-6" />
 
-          <Stack
-            direction="row"
-            spacing={2}
-            sx={{ justifyContent: "space-between", alignItems: "flex-start" }}
-          >
-            <Box>
-              <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 0.25 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="mb-0.5 flex items-center gap-2">
+                <h6 className="text-subtitle1 font-bold">
                   Bank holiday premium
-                </Typography>
+                </h6>
                 <Chip
                   size="small"
                   label={
                     bankHolidayAppliesTo === "ALL" ? "All staff" : "Hourly staff only"
                   }
-                  sx={{ height: 20, fontSize: 11, fontWeight: 600 }}
+                  className="h-5 text-[11px] font-semibold"
                 />
-              </Stack>
-              <Typography variant="body2" sx={{ color: "text.secondary", maxWidth: 640 }}>
+              </div>
+              <p className="max-w-[640px] text-body2 text-muted">
                 Add the cost of the staff who work each public holiday. Set a hotel-wide
                 starting point here and refine it per department — or leave it off and
                 build the cost yourself with a block.
-              </Typography>
-            </Box>
+              </p>
+            </div>
             <Switch
               checked={bankHolidayEnabled}
               onChange={(event) => handleToggleBankHoliday(event.target.checked)}
               disabled={!calendar}
-              slotProps={{ input: { "aria-label": "Enable bank holiday premium" } }}
+              aria-label="Enable bank holiday premium"
             />
-          </Stack>
+          </div>
 
           <Collapse in={bankHolidayEnabled} unmountOnExit>
-            <Box
-              sx={{
-                mt: 2,
-                p: 2,
-                border: 1,
-                borderColor: "divider",
-                borderRadius: 2,
-                bgcolor: (theme) => alpha(theme.palette.primary.main, 0.04),
-              }}
-            >
-              <Stack
-                direction={{ xs: "column", sm: "row" }}
-                spacing={2.5}
-                sx={{ alignItems: { sm: "flex-start" } }}
-              >
+            <div className="mt-4 rounded-lg border border-line bg-primary/4 p-4">
+              <div className="flex flex-col gap-5 min-[600px]:flex-row min-[600px]:items-start">
                 <Field
                   label="Staff working"
                   hint="Share of a position's staff rostered to work a public holiday — the rest have the day off and earn no premium. A 5-day rota in a 7-day operation already puts about 70% of a team on duty on any given day; departments that close on holidays are far lower, which is what the per-department overrides below are for."
@@ -1156,13 +1056,10 @@ export default function Home() {
                     size="small"
                     value={bankHolidayStaffPct}
                     onChange={(event) => handleBankHolidayStaffPct(Number(event.target.value))}
-                    slotProps={{
-                      htmlInput: { min: 0, max: 100, step: 5 },
-                      input: {
-                        endAdornment: <InputAdornment position="end">%</InputAdornment>,
-                      },
-                    }}
-                    sx={{ width: 128, "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT } }}
+                    inputProps={{ min: 0, max: 100, step: 5 }}
+                    endAdornment={<InputAdornment position="end">%</InputAdornment>}
+                    className="w-32"
+                    inputClassName={CONTROL_INPUT}
                   />
                 </Field>
 
@@ -1175,13 +1072,10 @@ export default function Home() {
                     size="small"
                     value={bankHolidayMultiplier}
                     onChange={(event) => handleBankHolidayMultiplier(Number(event.target.value))}
-                    slotProps={{
-                      htmlInput: { min: 0, step: 0.5 },
-                      input: {
-                        startAdornment: <InputAdornment position="start">×</InputAdornment>,
-                      },
-                    }}
-                    sx={{ width: 120, "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT } }}
+                    inputProps={{ min: 0, step: 0.5 }}
+                    startAdornment={<InputAdornment position="start">×</InputAdornment>}
+                    className="w-[120px]"
+                    inputClassName={CONTROL_INPUT}
                   />
                 </Field>
 
@@ -1196,7 +1090,8 @@ export default function Home() {
                     onChange={(event) =>
                       handleBankHolidayAppliesTo(event.target.value as BankHolidayAppliesTo)
                     }
-                    sx={{ width: 190, "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT } }}
+                    className="w-[190px]"
+                    inputClassName={CONTROL_INPUT}
                   >
                     <MenuItem value="HOURLY">Hourly-paid staff</MenuItem>
                     <MenuItem value="ALL">All staff</MenuItem>
@@ -1215,13 +1110,13 @@ export default function Home() {
                     placeholder="Search account…"
                     error={bankHolidayAccountMissing}
                     helperText={bankHolidayAccountMissing ? "Add an account to book the cost" : " "}
-                    sx={{ width: 220 }}
+                    className="w-[220px]"
                   />
                 </Field>
-              </Stack>
+              </div>
 
               <FormControlLabel
-                sx={{ mt: 1.5, alignItems: "flex-start" }}
+                className="mt-3 items-start"
                 control={
                   <Switch
                     size="small"
@@ -1229,36 +1124,33 @@ export default function Home() {
                     onChange={(event) =>
                       handleBankHolidayPaidWhenNotWorked(event.target.checked)
                     }
-                    sx={{ mt: 0.25, mr: 1 }}
+                    className="mr-2 mt-0.5"
                   />
                 }
                 label={
-                  <Box>
-                    <Typography variant="body2">
+                  <div>
+                    <p className="text-body2">
                       The holiday is paid even when it is not worked
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                    </p>
+                    <span className="text-caption text-muted">
                       Hourly pay is calculated on net productive days, so a public holiday
                       is not in base pay at all. Switch this on where the law or the
                       contract pays the day regardless — it adds a normal day&rsquo;s pay
                       for the staff who are off, which the budget would otherwise miss.
-                    </Typography>
-                  </Box>
+                    </span>
+                  </div>
                 }
               />
 
               {departments.length === 0 ? (
-                <Typography
-                  variant="caption"
-                  sx={{ color: "text.secondary", display: "block", mt: 1.5 }}
-                >
+                <span className="mt-3 block text-caption text-muted">
                   Coverage can be set per department once this hotel&rsquo;s budget file
                   has been pulled — the departments come from the file, not the
                   company-wide chart.
-                </Typography>
+                </span>
               ) : (
-                <Box sx={{ mt: 1.5 }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                <div className="mt-3">
+                  <div className="flex items-center gap-2">
                     <Button
                       size="small"
                       variant="text"
@@ -1277,47 +1169,31 @@ export default function Home() {
                         Clear overrides
                       </Button>
                     )}
-                  </Stack>
+                  </div>
 
                   <Collapse in={coverageOpen} unmountOnExit>
-                    <Typography
-                      variant="caption"
-                      sx={{ color: "text.secondary", display: "block", mt: 0.5, mb: 1 }}
-                    >
+                    <span className="mb-2 mt-1 block text-caption text-muted">
                       A hotel does not staff a holiday evenly: Rooms and F&amp;B run close
                       to normal while the back office closes. Leave a department blank to
                       follow the hotel-wide {bankHolidayStaffPct}%.
-                    </Typography>
-                    <Box
-                      sx={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-                        gap: 1,
-                      }}
-                    >
+                    </span>
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
                       {coverageRows.map((department) => {
                         const override = bankHolidayCoverage[department.code];
                         return (
-                          <Stack
+                          <div
                             key={department.code}
-                            direction="row"
-                            spacing={1}
-                            sx={{ alignItems: "center" }}
+                            className="flex items-center gap-2"
                           >
-                            <Typography
-                              variant="body2"
-                              sx={{
-                                flex: 1,
-                                minWidth: 0,
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                                color: override === undefined ? "text.secondary" : "text.primary",
-                              }}
+                            <p
+                              className={cn(
+                                "min-w-0 flex-1 truncate text-body2",
+                                override === undefined ? "text-muted" : "text-fg"
+                              )}
                               title={`${department.code} — ${department.name}`}
                             >
                               {department.name}
-                            </Typography>
+                            </p>
                             <TextField
                               type="number"
                               size="small"
@@ -1326,57 +1202,51 @@ export default function Home() {
                               onChange={(event) =>
                                 handleBankHolidayCoverage(department.code, event.target.value)
                               }
-                              slotProps={{
-                                htmlInput: {
-                                  min: 0,
-                                  max: 100,
-                                  step: 5,
-                                  "aria-label": `${department.name} coverage`,
-                                },
-                                input: {
-                                  endAdornment: (
-                                    <InputAdornment position="end">%</InputAdornment>
-                                  ),
-                                },
+                              inputProps={{
+                                min: 0,
+                                max: 100,
+                                step: 5,
+                                "aria-label": `${department.name} coverage`,
                               }}
-                              sx={{
-                                width: 96,
-                                "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT },
-                              }}
+                              endAdornment={
+                                <InputAdornment position="end">%</InputAdornment>
+                              }
+                              className="w-24"
+                              inputClassName={CONTROL_INPUT}
                             />
-                          </Stack>
+                          </div>
                         );
                       })}
-                    </Box>
+                    </div>
                   </Collapse>
-                </Box>
+                </div>
               )}
 
-              <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: "flex-start" }}>
-                <InfoOutlinedIcon sx={{ fontSize: 16, color: "primary.main", mt: "3px" }} />
-                <Typography variant="body2" sx={{ color: "text.secondary" }}>
+              <div className="mt-3 flex items-start gap-2">
+                <Info size={16} className="mt-[3px] shrink-0 text-primary" />
+                <p className="text-body2 text-muted">
                   {bankHolidayHourlyDays > 0 || bankHolidaySalariedDays > 0 ? (
                     <>
                       At {bankHolidayStaffPct}% coverage, each public holiday costs about{" "}
-                      <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>
+                      <span className="font-bold text-fg">
                         {formatDefault(bankHolidayHourlyDays)} days
-                      </Box>{" "}
+                      </span>{" "}
                       of pay per hourly employee
                       {bankHolidayAppliesTo === "ALL" && (
                         <>
                           {" "}and{" "}
-                          <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>
+                          <span className="font-bold text-fg">
                             {formatDefault(bankHolidaySalariedDays)} days
-                          </Box>{" "}
+                          </span>{" "}
                           per salaried employee
                         </>
                       )}
                       {totals && totals.publicHolidays > 0 ? (
                         <>
                           {" "}— roughly{" "}
-                          <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>
+                          <span className="font-bold text-fg">
                             {formatDefault(bankHolidayHourlyDays * totals.publicHolidays)} days
-                          </Box>{" "}
+                          </span>{" "}
                           each across the {totals.publicHolidays} bank holiday
                           {totals.publicHolidays === 1 ? "" : "s"} recorded this year.
                         </>
@@ -1395,31 +1265,27 @@ export default function Home() {
                   ) : (
                     "Set a staff share and pay rate above to price the premium."
                   )}
-                </Typography>
-              </Stack>
-            </Box>
+                </p>
+              </div>
+            </div>
           </Collapse>
 
           {/* ── Safe defaults for new positions ── */}
-          <Divider sx={{ my: 3 }} />
+          <Divider className="my-6" />
 
-          <Stack
-            direction={{ xs: "column", md: "row" }}
-            spacing={2}
-            sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", md: "flex-end" } }}
-          >
-            <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          <div className="flex flex-col items-stretch justify-between gap-4 min-[900px]:flex-row min-[900px]:items-end">
+            <div>
+              <h6 className="text-subtitle1 font-bold">
                 Safe defaults for new positions
-              </Typography>
-              <Typography variant="body2" sx={{ color: "text.secondary", maxWidth: 640 }}>
+              </h6>
+              <p className="max-w-[640px] text-body2 text-muted">
                 These seed each new position's Contract columns (Yearly Days, Days Off,
                 Public Holidays, Daily Hours) on the Positions tab. Linked values follow
                 the calendar above; unlink any to pin your own. Rows stay independent once
                 created.
-              </Typography>
-            </Box>
-            <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start" }}>
+              </p>
+            </div>
+            <div className="flex items-start gap-4">
               <Field
                 label="Contract week"
                 hint="What a full-time contract says, in hours. Sets the Daily Hours default for new positions (÷ 5) and is the yardstick every position's FTE is measured against. Not posted — the effective week beside it is."
@@ -1430,8 +1296,9 @@ export default function Home() {
                   value={defaults?.weeklyHours ?? ""}
                   disabled={!defaults}
                   onChange={(event) => handleWeeklyHoursChange(Number(event.target.value))}
-                  slotProps={{ htmlInput: { min: 0 } }}
-                  sx={{ width: 132, "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT } }}
+                  inputProps={{ min: 0 }}
+                  className="w-[132px]"
+                  inputClassName={CONTROL_INPUT}
                 />
               </Field>
               {/* Derived, never typed: the contract week over the days a
@@ -1446,34 +1313,33 @@ export default function Home() {
                 <TextField
                   size="small"
                   value={effectiveWeek ? effectiveWeek.effectiveWeek.toFixed(2) : "—"}
-                  slotProps={{ input: { readOnly: true } }}
-                  sx={{
-                    width: 132,
-                    "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT, fontWeight: 700 },
-                    "& .MuiOutlinedInput-input": { color: "text.secondary" },
-                  }}
+                  readOnly
+                  className="w-[132px]"
+                  inputClassName={cn(CONTROL_INPUT, "font-bold text-muted")}
                 />
               </Field>
-            </Stack>
-          </Stack>
-          <Typography
-            variant="caption"
-            sx={{
-              display: "block",
-              mt: 1,
-              color: effectiveWeekStatus.tone === "warning" ? "warning.main" : effectiveWeekStatus.tone === "success" ? "success.main" : "text.secondary",
-            }}
+            </div>
+          </div>
+          <span
+            className={cn(
+              "mt-2 block text-caption",
+              effectiveWeekStatus.tone === "warning"
+                ? "text-warning"
+                : effectiveWeekStatus.tone === "success"
+                  ? "text-success"
+                  : "text-muted"
+            )}
           >
             Effective week reports to {WEEKLY_HOURS_STAT_DEPARTMENT} / {WEEKLY_HOURS_STAT_ACCOUNT} in January.{" "}
             {effectiveWeekStatus.text}
-          </Typography>
+          </span>
           {effectiveWeek && (
-            <Typography variant="caption" sx={{ display: "block", color: "text.secondary" }}>
+            <span className="block text-caption text-muted">
               Working: {describeEffectiveWeek(effectiveWeek)}
-            </Typography>
+            </span>
           )}
 
-          <Stack direction="row" sx={{ mt: 2, flexWrap: "wrap", gap: 2 }}>
+          <div className="mt-4 flex flex-wrap gap-4">
             {resolvedDefaults &&
               DEFAULT_KEYS.map((key) => (
                 <DefaultCell
@@ -1486,20 +1352,12 @@ export default function Home() {
                   onValueChange={(value) => handleDefaultValueChange(key, value)}
                 />
               ))}
-          </Stack>
+          </div>
         </CardContent>
       </Card>
 
       {/* Below the inputs, not above them: the calendar is why the page exists. */}
       <BetaNotice />
-
-      <Snackbar
-        open={!!toast}
-        autoHideDuration={3000}
-        onClose={() => setToast(null)}
-        message={toast ?? ""}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-      />
-    </Box>
+    </div>
   );
 }

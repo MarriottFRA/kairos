@@ -1,8 +1,6 @@
 import React from "react";
-import IconButton from "@mui/material/IconButton";
-import Tooltip from "@mui/material/Tooltip";
-import LightModeIcon from "@mui/icons-material/LightMode";
-import DarkModeIcon from "@mui/icons-material/DarkMode";
+import { Moon, Sun } from "lucide-react";
+import { IconButton, Tooltip } from "@/components/ui";
 import { useSettingsStore } from "../../store/settings";
 
 const ThemeToggle: React.FC = () => {
@@ -16,8 +14,8 @@ const ThemeToggle: React.FC = () => {
 
   return (
     <Tooltip title={themeMode === "light" ? "Switch to dark mode" : "Switch to light mode"}>
-      <IconButton onClick={handleClick} size="small" sx={{ color: "text.secondary" }}>
-        {themeMode === "light" ? <DarkModeIcon /> : <LightModeIcon />}
+      <IconButton onClick={handleClick} size="small" className="text-muted dark:text-muted">
+        {themeMode === "light" ? <Moon size={24} /> : <Sun size={24} />}
       </IconButton>
     </Tooltip>
   );

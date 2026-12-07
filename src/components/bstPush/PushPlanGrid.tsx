@@ -13,14 +13,18 @@
  */
 
 import { useMemo } from "react";
-import { Box, Chip, Stack, Tooltip, Typography } from "@mui/material";
-import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
-import ErrorOutlinedIcon from "@mui/icons-material/ErrorOutlined";
-import HorizontalRuleIcon from "@mui/icons-material/HorizontalRule";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import type { SvgIconComponent } from "@mui/icons-material";
-import { DataGridPremium, GridColDef } from "@mui/x-data-grid-premium";
+import {
+  CircleAlert,
+  CircleCheck,
+  Lock,
+  Minus,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
+import { Chip, Tooltip } from "@/components/ui";
+import { GRID_GROUPING_FIELD, KGrid } from "@/components/kgrid";
+import type { GridColDef } from "@/components/kgrid";
+import "./pushPlanGrid.css";
 
 import {
   ComboStatus,
@@ -38,14 +42,14 @@ export const STATUS_META: Record<
     label: string;
     color: "success" | "warning" | "error" | "default";
     hint: string;
-    icon: SvgIconComponent;
+    icon: LucideIcon;
   }
 > = {
   write: {
     label: "Will write",
     color: "success",
     hint: "Matched a row on the department sheet.",
-    icon: CheckCircleOutlinedIcon,
+    icon: CircleCheck,
   },
   duplicate_row: {
     label: "Duplicate row",
@@ -53,7 +57,7 @@ export const STATUS_META: Record<
     hint:
       "This combo appears on more than one row of the sheet. The first row " +
       "gets the value, matching the old macro.",
-    icon: WarningAmberIcon,
+    icon: TriangleAlert,
   },
   no_row: {
     label: "No account row",
@@ -61,7 +65,7 @@ export const STATUS_META: Record<
     hint:
       "The department sheet exists but has no row for this account. Add the " +
       "account in the BST, then push again.",
-    icon: ErrorOutlinedIcon,
+    icon: CircleAlert,
   },
   no_sheet: {
     label: "No department sheet",
@@ -69,7 +73,7 @@ export const STATUS_META: Record<
     hint:
       "This BST has no sheet for the department. Enable it in the BST's " +
       '"Dept Settings", then push again.',
-    icon: ErrorOutlinedIcon,
+    icon: CircleAlert,
   },
   no_data: {
     label: "No data",
@@ -77,7 +81,7 @@ export const STATUS_META: Record<
     hint:
       "Not in this BST, but Kairos has nothing to push here either — " +
       "no need to add it.",
-    icon: HorizontalRuleIcon,
+    icon: Minus,
   },
   skipped: {
     label: "Not written",
@@ -86,7 +90,7 @@ export const STATUS_META: Record<
       "Kairos has no data for this combo and unused combos are being " +
       "skipped, so no values are written to the row. If a clear rule matches " +
       "its account, the clear pass still zeroes it.",
-    icon: HorizontalRuleIcon,
+    icon: Minus,
   },
   guarded: {
     label: "Left alone",
@@ -95,7 +99,7 @@ export const STATUS_META: Record<
       "Kairos computed values for this row, but it is an allocation row or " +
       "its cells are locked by sheet protection, and the push settings say " +
       "to leave those alone.",
-    icon: LockOutlinedIcon,
+    icon: Lock,
   },
   zeroed: {
     label: "Cleared only",
@@ -103,7 +107,7 @@ export const STATUS_META: Record<
     hint:
       "Cleared to 0 — by the clear rules or the push settings — with no " +
       "Kairos values written on top.",
-    icon: WarningAmberIcon,
+    icon: TriangleAlert,
   },
 };
 
@@ -123,9 +127,9 @@ function StatusCell({ status }: { status: ComboStatus | undefined }) {
         // stays an outline so the red ones carry the visual weight.
         variant={meta.color === "error" || meta.color === "warning" ? "filled" : "outlined"}
         color={meta.color}
-        icon={<Icon sx={{ fontSize: 15 }} />}
+        icon={<Icon size={15} />}
         label={meta.label}
-        sx={{ height: 22, fontSize: "0.6875rem", fontWeight: 600 }}
+        className="h-[22px] text-[0.6875rem] font-semibold"
       />
     </Tooltip>
   );
@@ -209,7 +213,7 @@ export default function PushPlanGrid({
         cellClassName: "bst-cell--num",
         renderCell: (params) =>
           params.row ? (
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+            <div className="flex items-center gap-1.5">
               <span>{params.row.combo}</span>
               {params.row.isStats && (
                 <Tooltip title="Statistical account — written in units, not thousands">
@@ -217,7 +221,7 @@ export default function PushPlanGrid({
                     label="units"
                     size="small"
                     variant="outlined"
-                    sx={{ height: 17, fontSize: "0.5625rem" }}
+                    className="h-[17px] text-[0.5625rem]"
                   />
                 </Tooltip>
               )}
@@ -234,7 +238,7 @@ export default function PushPlanGrid({
                     size="small"
                     variant="outlined"
                     color="info"
-                    sx={{ height: 17, fontSize: "0.5625rem" }}
+                    className="h-[17px] text-[0.5625rem]"
                   />
                 </Tooltip>
               )}
@@ -243,12 +247,10 @@ export default function PushPlanGrid({
                   <Tooltip
                     title={`${params.row.lockedMonths.filter(Boolean).length} of 12 month cells are locked by sheet protection`}
                   >
-                    <LockOutlinedIcon
-                      sx={{ fontSize: 13, color: "text.secondary" }}
-                    />
+                    <Lock size={13} className="shrink-0 text-muted" />
                   </Tooltip>
                 )}
-            </Stack>
+            </div>
           ) : null,
       },
       {
@@ -282,26 +284,17 @@ export default function PushPlanGrid({
 
   if (rows.length === 0) {
     return (
-      <Box
-        sx={{
-          height: "100%",
-          minHeight: 220,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          border: (theme) => `1px dashed ${theme.palette.divider}`,
-          borderRadius: 2,
-        }}
-      >
-        <Typography variant="body2" color="text.secondary">
+      <div className="flex h-full min-h-[220px] items-center justify-center rounded-lg border border-dashed border-line">
+        <p className="text-body2 text-muted">
           {emptyMessage ?? "Nothing to show."}
-        </Typography>
-      </Box>
+        </p>
+      </div>
     );
   }
 
   return (
-    <DataGridPremium
+    <KGrid
+      className="push-plan-grid"
       rows={rows}
       columns={columns}
       loading={loading}
@@ -314,7 +307,7 @@ export default function PushPlanGrid({
             ["total", "sum"],
           ]),
         },
-        pinnedColumns: { left: ["__row_group_by_columns_group__"], right: ["total"] },
+        pinnedColumns: { left: [GRID_GROUPING_FIELD], right: ["total"] },
       }}
       getRowClassName={(params) =>
         params.row?.status === "no_row" || params.row?.status === "no_sheet"
@@ -328,28 +321,6 @@ export default function PushPlanGrid({
       rowHeight={32}
       columnHeaderHeight={40}
       hideFooter
-      sx={{
-        borderRadius: 2,
-        "& .bst-cell--num": {
-          fontFamily: "'IBM Plex Mono', monospace",
-          fontSize: "0.8125rem",
-        },
-        "& .bst-cell--total": { fontWeight: 600 },
-        "& .bst-cell--inert": { color: "text.disabled" },
-        // A guard (allocation row / locked cell) kept the push away from this
-        // cell, or is clearing it — either way the Kairos value does not land.
-        "& .bst-cell--guarded": { color: "text.disabled", fontStyle: "italic" },
-        "& .bst-head--inert .MuiDataGrid-columnHeaderTitle": {
-          color: "text.disabled",
-          fontWeight: 400,
-        },
-        "& .bst-row--problem": {
-          backgroundColor: (theme) => theme.palette.error.main + "0f",
-        },
-        // A row that is not in the BST and has nothing to push should not
-        // call attention to itself — every cell fades, chip included.
-        "& .bst-row--muted": { color: "text.disabled", opacity: 0.75 },
-      }}
     />
   );
 }

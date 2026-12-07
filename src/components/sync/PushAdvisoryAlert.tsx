@@ -20,10 +20,7 @@
  * they have no workbook is simply wrong, so the local import decides that line.
  */
 
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
+import { Alert, AlertTitle } from "@/components/ui";
 import { BstPushEligibility } from "../../shared/kairosSync/protocol";
 
 const ADVISORIES: Record<string, string> = {
@@ -58,19 +55,19 @@ export default function PushAdvisoryAlert({
   if (hasLocalImport === null || reasons.length === 0) return null;
 
   return (
-    <Alert severity="info" sx={{ mb: 2 }} onClose={onDismiss}>
+    <Alert severity="info" className="mb-4" onClose={onDismiss}>
       <AlertTitle>You may want to sync before pushing</AlertTitle>
-      <Stack spacing={1}>
+      <div className="flex flex-col gap-2">
         {reasons.map((reason) => (
-          <Typography key={reason} variant="body2">
+          <p key={reason} className="text-body2">
             {ADVISORIES[reason] ?? reason}
-          </Typography>
+          </p>
         ))}
-        <Typography variant="body2" color="text.secondary">
+        <p className="text-body2 text-muted">
           None of this stops the push — carry on if your numbers are the ones you
           want in the workbook.
-        </Typography>
-      </Stack>
+        </p>
+      </div>
     </Alert>
   );
 }

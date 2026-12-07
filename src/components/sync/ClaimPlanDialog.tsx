@@ -36,19 +36,17 @@
  * wrong on a salary is worse than either honest answer.
  */
 
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import CloudDownloadOutlinedIcon from "@mui/icons-material/CloudDownloadOutlined";
-import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+} from "@/components/ui";
+import { CloudDownload, CloudUpload } from "lucide-react";
 
 export interface ClaimPlanDialogProps {
   open: boolean;
@@ -77,14 +75,14 @@ export default function ClaimPlanDialog({
     <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Two versions of this plan</DialogTitle>
       <DialogContent dividers>
-        <DialogContentText sx={{ mb: 2 }}>
+        <DialogContentText className="mb-4">
           <strong>{planLabel}</strong> has changed in both places since they were
           last the same. Choose which one to keep — the other is replaced.
         </DialogContentText>
 
-        <Stack spacing={2}>
+        <div className="flex flex-col gap-4">
           <Choice
-            icon={<CloudDownloadOutlinedIcon color="primary" />}
+            icon={<CloudDownload className="text-primary" />}
             title="Take the server's copy"
             cost={
               localChanges === 1
@@ -105,7 +103,7 @@ export default function ClaimPlanDialog({
           />
 
           <Choice
-            icon={<CloudUploadOutlinedIcon color="warning" />}
+            icon={<CloudUpload className="text-warning" />}
             title="Keep mine and publish over it"
             cost={
               serverChanges === 1
@@ -118,9 +116,9 @@ export default function ClaimPlanDialog({
             busy={busy}
             onClick={onKeepMine}
           />
-        </Stack>
+        </div>
 
-        <Alert severity="info" sx={{ mt: 2 }}>
+        <Alert severity="info" className="mt-4">
           <AlertTitle>Two things neither choice changes</AlertTitle>
           A position somebody has deleted stays deleted — publishing over will not
           bring a leaver back. And if departments are delegated to you, your
@@ -156,31 +154,31 @@ function Choice({
   onClick: () => void;
 }) {
   return (
-    <Box sx={{ p: 2, border: 1, borderColor: "divider", borderRadius: 2 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
-        <Box sx={{ pt: 0.25 }}>{icon}</Box>
-        <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+    <div className="p-4 border border-line rounded-lg">
+      <div className="flex gap-3 items-start">
+        <div className="pt-0.5">{icon}</div>
+        <div className="min-w-0 grow">
+          <h6 className="text-subtitle2 font-bold">
             {title}
-          </Typography>
-          <Typography variant="body2" sx={{ mt: 0.5 }}>
+          </h6>
+          <p className="text-body2 mt-1">
             {cost}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          </p>
+          <p className="text-body2 text-muted mt-1">
             {detail}
-          </Typography>
+          </p>
           <Button
             size="small"
             variant="outlined"
             color={colour ?? "primary"}
-            sx={{ mt: 1.5 }}
+            className="mt-3"
             disabled={busy}
             onClick={onClick}
           >
             {action}
           </Button>
-        </Box>
-      </Stack>
-    </Box>
+        </div>
+      </div>
+    </div>
   );
 }

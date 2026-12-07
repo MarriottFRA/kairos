@@ -1,24 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Link,
-  Stack,
-  Typography,
-} from "@mui/material";
-import { alpha, useTheme } from "@mui/material/styles";
-import LoginIcon from "@mui/icons-material/Login";
-import PersonAddAltRoundedIcon from "@mui/icons-material/PersonAddAltRounded";
-import LightModeIcon from "@mui/icons-material/LightMode";
-import DarkModeIcon from "@mui/icons-material/DarkMode";
+import { LogIn, Moon, Sun, UserPlus } from "lucide-react";
+import { Alert, CircularProgress, cn } from "@/components/ui";
 import KairosMark from "../components/KairosMark";
 import { brokerErrorCode, describeBrokerError } from "../services/auth";
 import { useSettingsStore } from "../store/settings";
 // [AUTH-DEBUG] temporary sign-in tracing — delete with main/auth/authDebug.ts
 import AuthDebugToggle from "../components/AuthDebugToggle";
+import "./landing.css";
 
 // ────────────────────────────────────────────────────────────
 // 0) ROUTING + CONSTANTS
@@ -771,17 +760,43 @@ function useIpcAuth() {
 }
 
 // ────────────────────────────────────────────────────────────
-// 6) MAIN COMPONENT
+// 6) SCENE CHROME — buttons drawn from the scene palette
+//    (--accent / --panel / --line), not from the app theme.
+// ────────────────────────────────────────────────────────────
+
+const SCENE_BUTTON_BASE =
+  "relative box-border inline-flex min-w-16 cursor-pointer select-none items-center justify-center align-middle font-sans font-semibold leading-[1.75] tracking-[0.02857em] outline-none transition-[background-color,box-shadow,border-color,color] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:pointer-events-none disabled:cursor-default";
+
+const SCENE_BUTTON_PRIMARY =
+  "rounded-[11px] bg-[var(--accent)] px-[46px] py-[14px] text-[15px] text-[color:var(--accentText)] hover:brightness-[1.06]";
+
+const SCENE_BUTTON_SECONDARY =
+  "rounded-[11px] border border-solid border-[color:var(--line)] bg-[var(--panel)] px-[28px] py-[11px] text-[13.5px] text-[color:var(--text)] hover:border-[color:var(--text)] disabled:text-black/26 dark:disabled:text-white/30";
+
+interface SceneButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  startIcon?: React.ReactNode;
+}
+
+function SceneButton({ startIcon, className, children, ...rest }: SceneButtonProps) {
+  return (
+    <button type="button" className={cn(SCENE_BUTTON_BASE, className)} {...rest}>
+      {startIcon ? <span className="-ml-1 mr-2 inline-flex shrink-0 items-center">{startIcon}</span> : null}
+      {children}
+    </button>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// 7) MAIN COMPONENT
 // ────────────────────────────────────────────────────────────
 
 export default function Landing() {
   const navigate = useNavigate();
-  const theme = useTheme();
-  const mode = theme.palette.mode as SceneMode;
-  const v = sceneVars(mode);
 
   const themeMode = useSettingsStore((s) => s.themeMode);
   const toggleTheme = useSettingsStore((s) => s.toggleTheme);
+  const mode: SceneMode = themeMode === "dark" ? "dark" : "light";
+  const v = sceneVars(mode);
 
   const { initialized, loading, isAuthenticated, user, error, clearError } = useIpcAuth();
 
@@ -837,144 +852,121 @@ export default function Landing() {
   } as React.CSSProperties;
 
   return (
-    <Box
-      sx={{
-        position: "fixed", inset: 0, overflow: "hidden", userSelect: "none",
-        fontFamily: "Inter, system-ui, sans-serif", color: "var(--text)", background: "var(--bg)",
-        "@keyframes kUp": { from: { opacity: 0, transform: "translateY(14px)" }, to: { opacity: 1, transform: "none" } },
-        "@keyframes kFade": { from: { opacity: 0 }, to: { opacity: 1 } },
-        "@keyframes kBlink": { "0%,100%": { opacity: 1 }, "50%": { opacity: 0.25 } },
-        "@keyframes kSpin": { to: { transform: "rotate(360deg)" } },
-        // "opening workspace" exit, as in the original design: the whole shell
-        // fades and eases up a touch while we hand over to the app
-        transition: "opacity .5s ease, transform .5s ease",
-        opacity: isAuthenticated ? 0 : 1,
-        transform: isAuthenticated ? "scale(1.015)" : "none",
-      }}
+    <div
+      // "opening workspace" exit, as in the original design: the whole shell
+      // fades and eases up a touch while we hand over to the app (landing.css)
+      className="landing-root fixed inset-0 select-none overflow-hidden font-inter"
+      data-leaving={isAuthenticated ? "" : undefined}
       style={rootVars}
     >
       {/* background animated scene */}
       <BudgetScene mode={mode} paused={authBusy} onPeriods={() => {}} />
       {/* center scrim (viewport-fixed) */}
-      <Box sx={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none", background: "radial-gradient(ellipse 34% 42% at 50% 50%, var(--scrim) 0%, var(--scrim) 46%, transparent 78%)" }} />
+      <div className="pointer-events-none absolute inset-0 z-[3] bg-[radial-gradient(ellipse_34%_42%_at_50%_50%,var(--scrim)_0%,var(--scrim)_46%,transparent_78%)]" />
       {/* top bar */}
-      <Box sx={{ position: "absolute", top: 26, left: 34, right: 34, display: "flex", alignItems: "center", justifyContent: "flex-end", zIndex: 6, animation: "kFade .7s ease both" }}>
-        <Button
+      <div className="landing-fade absolute left-[34px] right-[34px] top-[26px] z-[6] flex items-center justify-end">
+        <button
+          type="button"
           onClick={() => void toggleTheme()}
           aria-label="Toggle theme"
-          sx={{
-            minWidth: 0, width: 34, height: 34, p: 0, borderRadius: "9px",
-            border: "1px solid var(--line)", background: "var(--panel)", color: "var(--muted)",
-            "&:hover": { color: "var(--text)", borderColor: "var(--text)", background: "var(--panel)" },
-          }}
+          className="inline-flex size-[34px] cursor-pointer items-center justify-center rounded-[9px] border border-solid border-[color:var(--line)] bg-[var(--panel)] p-0 text-[color:var(--muted)] outline-none transition-[background-color,box-shadow,border-color,color] duration-[250ms] hover:border-[color:var(--text)] hover:text-[color:var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
-          {themeMode === "light" ? <DarkModeIcon sx={{ fontSize: 16 }} /> : <LightModeIcon sx={{ fontSize: 16 }} />}
-        </Button>
-      </Box>
+          {themeMode === "light" ? <Moon size={16} /> : <Sun size={16} />}
+        </button>
+      </div>
       {/* center brand + auth */}
-      <Box sx={{ position: "absolute", inset: 0, zIndex: 5, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", px: 3, pointerEvents: "none" }}>
+      <div className="pointer-events-none absolute inset-0 z-[5] flex flex-col items-center justify-center px-6 text-center">
         {/* ring logo */}
-        <KairosMark
-          size={60}
-          sx={{ mb: "22px", animation: "kUp .9s cubic-bezier(.2,.7,.2,1) both", animationDelay: ".05s" }}
-        />
+        <div className="landing-up mb-[22px]" style={{ animationDelay: ".05s" }}>
+          <KairosMark size={60} />
+        </div>
 
-        <Box sx={{ fontSize: 64, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1, animation: "kUp .9s cubic-bezier(.2,.7,.2,1) both", animationDelay: ".15s" }}>
+        <div className="landing-up text-[64px] font-extrabold leading-none tracking-[-.03em]" style={{ animationDelay: ".15s" }}>
           Kairos
-        </Box>
-        <Box sx={{ mt: "13px", fontSize: 12, fontWeight: 600, letterSpacing: ".32em", color: "var(--muted)", animation: "kUp .9s cubic-bezier(.2,.7,.2,1) both", animationDelay: ".28s" }}>
+        </div>
+        <div className="landing-up mt-[13px] text-[12px] font-semibold leading-normal tracking-[.32em] text-[color:var(--muted)]" style={{ animationDelay: ".28s" }}>
           PAYROLL&nbsp;&nbsp;SPREAD&nbsp;&nbsp;TOOL
-        </Box>
+        </div>
 
         {/* alerts */}
-        <Box sx={{ pointerEvents: "auto", width: "100%", maxWidth: 380, mt: 3 }}>
+        <div className="pointer-events-auto mt-6 w-full max-w-[380px]">
           {!!error && (
-            <Alert severity="error" onClose={clearError} sx={{ mb: 1.5, borderRadius: 3, textAlign: "left" }} aria-live="assertive">
+            <Alert severity="error" onClose={clearError} className="mb-3 rounded-xl text-left" aria-live="assertive">
               {error}
             </Alert>
           )}
           {!!msError && (
-            <Alert severity="error" onClose={() => setMsError(null)} sx={{ mb: 1.5, borderRadius: 3, textAlign: "left" }} aria-live="assertive">
+            <Alert severity="error" onClose={() => setMsError(null)} className="mb-3 rounded-xl text-left" aria-live="assertive">
               {msError}
             </Alert>
           )}
-        </Box>
+        </div>
 
         {/* auth actions */}
-        <Box sx={{ mt: "34px", display: "flex", flexDirection: "column", alignItems: "center", gap: "13px", pointerEvents: "auto", animation: "kUp 1s cubic-bezier(.2,.7,.2,1) both", animationDelay: ".5s" }}>
+        <div className="landing-up pointer-events-auto mt-[34px] flex flex-col items-center gap-[13px]" style={{ animationDelay: ".5s", animationDuration: "1s" }}>
           {!isAuthenticated ? (
             <>
-              <Button
+              <SceneButton
                 onClick={() => runMicrosoftEntrance("/login")}
                 disabled={busy}
-                startIcon={busy ? <CircularProgress size={14} sx={{ color: "var(--accentText)" }} /> : <LoginIcon sx={{ fontSize: 18 }} />}
-                sx={{
-                  textTransform: "none", px: "46px", py: "14px", borderRadius: "11px",
-                  background: "var(--accent)", color: "var(--accentText)", fontSize: 15, fontWeight: 600,
-                  boxShadow: "0 10px 34px -14px var(--accent)",
-                  "&:hover": { background: "var(--accent)", filter: "brightness(1.06)", transform: "translateY(-1px)" },
-                  "&.Mui-disabled": { background: "var(--accent)", color: "var(--accentText)", opacity: 0.7 },
-                }}
+                startIcon={busy ? <CircularProgress size={14} color="inherit" /> : <LogIn size={18} />}
+                className={cn(
+                  SCENE_BUTTON_PRIMARY,
+                  "shadow-[0_10px_34px_-14px_var(--accent)] hover:-translate-y-px disabled:opacity-70"
+                )}
               >
                 {busy ? "Verifying with Marriott SSO…" : "Sign in with Marriott SSO"}
-              </Button>
-              <Button
+              </SceneButton>
+              <SceneButton
                 onClick={() => runMicrosoftEntrance("/register")}
                 disabled={busy}
-                startIcon={<PersonAddAltRoundedIcon sx={{ fontSize: 18 }} />}
-                sx={{
-                  textTransform: "none", px: "28px", py: "11px", borderRadius: "11px", fontSize: 13.5, fontWeight: 600,
-                  color: "var(--text)", background: "var(--panel)", border: "1px solid var(--line)",
-                  "&:hover": { background: "var(--panel)", borderColor: "var(--text)" },
-                }}
+                startIcon={<UserPlus size={18} />}
+                className={SCENE_BUTTON_SECONDARY}
               >
                 Register with Marriott SSO
-              </Button>
+              </SceneButton>
             </>
           ) : (
-            <Button
+            <SceneButton
               onClick={() => navigate(REDIRECT_AFTER_LOGIN)}
-              sx={{
-                textTransform: "none", px: "46px", py: "14px", borderRadius: "11px",
-                background: "var(--accent)", color: "var(--accentText)", fontSize: 15, fontWeight: 600,
-                "&:hover": { background: "var(--accent)", filter: "brightness(1.06)" },
-              }}
+              className={SCENE_BUTTON_PRIMARY}
             >
               Enter Application
-            </Button>
+            </SceneButton>
           )}
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: "10px", fontSize: 12.5, color: "var(--muted)" }}>
-            <Link href={`mailto:${SUPPORT_EMAIL}`} sx={{ color: "var(--muted)", textDecoration: "none", "&:hover": { color: "var(--text)" } }}>
+          <div className="flex items-center gap-[10px] text-[12.5px] leading-normal text-[color:var(--muted)]">
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="text-[color:var(--muted)] no-underline hover:text-[color:var(--text)]"
+            >
               Contact support
-            </Link>
-            <Box component="span" sx={{ opacity: 0.35 }}>·</Box>
-            <Box component="span" sx={{ color: "var(--muted)" }}>Marriott SSO · Device-linked</Box>
-          </Box>
-        </Box>
-      </Box>
+            </a>
+            <span className="opacity-35">·</span>
+            <span className="text-[color:var(--muted)]">Marriott SSO · Device-linked</span>
+          </div>
+        </div>
+      </div>
       {/* footer */}
-      <Box sx={{ position: "absolute", bottom: 22, left: 34, right: 34, display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 10.5, color: "var(--muted)", fontFamily: "'IBM Plex Mono',monospace", zIndex: 5, animation: "kFade .9s ease both", animationDelay: ".6s" }}>
+      <div className="landing-fade absolute bottom-[22px] left-[34px] right-[34px] z-[5] flex items-center justify-between font-mono text-[10.5px] leading-normal text-[color:var(--muted)]" style={{ animationDelay: ".6s", animationDuration: ".9s" }}>
         <span>Kairos PBT · v{__APP_VERSION__}</span>
-        <Box component="span" sx={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <span className="flex items-center gap-3">
           <span>Made by EMEA FR&amp;A</span>
-          <Box component="span" sx={{ opacity: 0.4 }}>·</Box>
+          <span className="opacity-40">·</span>
           <span>Local-first · Secure by design</span>
-        </Box>
-      </Box>
+        </span>
+      </div>
       {/* initial connection overlay (kept minimal; scene is paused meanwhile) */}
       {!initialized && (
-        <Box role="status" aria-live="polite" sx={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: alpha(mode === "dark" ? "#000000" : "#ffffff", 0.4), backdropFilter: "blur(8px)", zIndex: 9999 }}>
-          <Stack spacing={2} sx={{
-            alignItems: "center"
-          }}>
-            <CircularProgress size={40} thickness={3} sx={{ color: "var(--accent)" }} />
-            <Typography variant="body2" sx={{ color: "var(--text)" }}>Initializing secure connection…</Typography>
-          </Stack>
-        </Box>
+        <div role="status" aria-live="polite" className="fixed inset-0 z-[9999] grid place-items-center bg-white/40 backdrop-blur-[8px] dark:bg-black/40">
+          <div className="flex flex-col items-center gap-4">
+            <CircularProgress size={40} thickness={3} color="inherit" style={{ color: "var(--accent)" }} />
+            <p className="text-body2 text-[color:var(--text)]">Initializing secure connection…</p>
+          </div>
+        </div>
       )}
       {/* [AUTH-DEBUG] temporary sign-in tracing toggle (discreet corner dot) */}
       <AuthDebugToggle />
-    </Box>
+    </div>
   );
 }

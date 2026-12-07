@@ -16,55 +16,57 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import ButtonBase from "@mui/material/ButtonBase";
-import Checkbox from "@mui/material/Checkbox";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import ListSubheader from "@mui/material/ListSubheader";
-import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import Switch from "@mui/material/Switch";
-import Tab from "@mui/material/Tab";
-import Tabs from "@mui/material/Tabs";
-import TextField from "@mui/material/TextField";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Typography from "@mui/material/Typography";
-import { alpha, Theme } from "@mui/material/styles";
-import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
-import Grid3x3OutlinedIcon from "@mui/icons-material/Grid3x3Outlined";
-import PercentOutlinedIcon from "@mui/icons-material/PercentOutlined";
-import PaidOutlinedIcon from "@mui/icons-material/PaidOutlined";
-import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
-import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
-import FunctionsOutlinedIcon from "@mui/icons-material/FunctionsOutlined";
-import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
-import SavingsOutlinedIcon from "@mui/icons-material/SavingsOutlined";
-import MoreTimeOutlinedIcon from "@mui/icons-material/MoreTimeOutlined";
-import RedeemOutlinedIcon from "@mui/icons-material/RedeemOutlined";
-import CardGiftcardOutlinedIcon from "@mui/icons-material/CardGiftcardOutlined";
-import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
-import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
-import DirectionsBusOutlinedIcon from "@mui/icons-material/DirectionsBusOutlined";
-import RestaurantOutlinedIcon from "@mui/icons-material/RestaurantOutlined";
-import CheckroomOutlinedIcon from "@mui/icons-material/CheckroomOutlined";
-import LocalHospitalOutlinedIcon from "@mui/icons-material/LocalHospitalOutlined";
-import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
-import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
-import Autocomplete from "@mui/material/Autocomplete";
-import Chip from "@mui/material/Chip";
-import IconButton from "@mui/material/IconButton";
-import Paper from "@mui/material/Paper";
-import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
-import ArrowDownwardOutlinedIcon from "@mui/icons-material/ArrowDownwardOutlined";
-import ArrowUpwardOutlinedIcon from "@mui/icons-material/ArrowUpwardOutlined";
-import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
+import {
+  ArrowDown,
+  ArrowUp,
+  Award,
+  Bus,
+  Calculator,
+  CalendarDays,
+  CircleDollarSign,
+  ClockPlus,
+  Gift,
+  GraduationCap,
+  Grid3x3,
+  Hospital,
+  House,
+  IdCard,
+  Landmark,
+  Percent,
+  PiggyBank,
+  Plus,
+  Shirt,
+  Sigma,
+  Trash2,
+  Users,
+  Utensils,
+  Wallet,
+} from "lucide-react";
+import {
+  Button,
+  ButtonBase,
+  Checkbox,
+  Chip,
+  Combobox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControlLabel,
+  IconButton,
+  ListSubheader,
+  MenuItem,
+  Paper,
+  Switch,
+  Tab,
+  Tabs,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  cn,
+  iconSize,
+} from "@/components/ui";
 import {
   BLOCK_COMBINE_OPS,
   BLOCK_COMBINE_OP_META,
@@ -209,37 +211,37 @@ const TYPE_TILES: Array<{
     type: "MULTIPLIER",
     title: "Multiplier of…",
     blurb: "Each row enters a multiplier against a base — salary, another block, hours, days or vacation cost. 0.1 = 10% of salary.",
-    icon: <PercentOutlinedIcon />,
+    icon: <Percent />,
   },
   {
     type: "FLAT_MONTHLY",
     title: "Fixed monthly amount",
     blurb: "Each row enters one amount booked every working month. Total = amount × working months.",
-    icon: <PaidOutlinedIcon />,
+    icon: <CircleDollarSign />,
   },
   {
     type: "COUNT_RATE",
     title: "Count × Rate",
     blurb: "Each row enters a count and a rate. Cost goes to one account, the count itself to a statistics account.",
-    icon: <Grid3x3OutlinedIcon />,
+    icon: <Grid3x3 />,
   },
   {
     type: "CUSTOM_MONTHLY",
     title: "Custom monthly amounts",
     blurb: "Each row types an amount for each of the twelve months — full manual control of the spread.",
-    icon: <CalendarMonthOutlinedIcon />,
+    icon: <CalendarDays />,
   },
   {
     type: "SOCIAL_SECURITY",
     title: "Social Security / NI",
     blurb: "An employer contribution (NI, pension, levy…) charged as progressive rate bands over a contributory base you choose. One column per scheme.",
-    icon: <AccountBalanceOutlinedIcon />,
+    icon: <Landmark />,
   },
   {
     type: "POOL_SPREAD",
     title: "Shared pool",
     blurb: "One pot — a KPI or a typed amount — divided among the positions that earn it. Gratuities, service charge, a bonus fund.",
-    icon: <GroupsOutlinedIcon />,
+    icon: <Users />,
   },
 ];
 
@@ -258,20 +260,20 @@ const TYPE_SHAPE: Record<BlockType, string> = {
  * set of recognizable things rather than four repeated glyphs.
  */
 const PRESET_ICONS: Record<string, React.ReactNode> = {
-  pension: <SavingsOutlinedIcon />,
-  overtime: <MoreTimeOutlinedIcon />,
-  bonus: <RedeemOutlinedIcon />,
-  thirteenthMonth: <CardGiftcardOutlinedIcon />,
-  servicePool: <GroupsOutlinedIcon />,
-  agencyLabour: <BadgeOutlinedIcon />,
-  housing: <HomeOutlinedIcon />,
-  transport: <DirectionsBusOutlinedIcon />,
-  dutyMeals: <RestaurantOutlinedIcon />,
-  uniform: <CheckroomOutlinedIcon />,
-  medical: <LocalHospitalOutlinedIcon />,
-  eosGratuity: <AccountBalanceWalletOutlinedIcon />,
-  trainingLevy: <SchoolOutlinedIcon />,
-  costPerHour: <CalculateOutlinedIcon />,
+  pension: <PiggyBank />,
+  overtime: <ClockPlus />,
+  bonus: <Award />,
+  thirteenthMonth: <Gift />,
+  servicePool: <Users />,
+  agencyLabour: <IdCard />,
+  housing: <House />,
+  transport: <Bus />,
+  dutyMeals: <Utensils />,
+  uniform: <Shirt />,
+  medical: <Hospital />,
+  eosGratuity: <Wallet />,
+  trainingLevy: <GraduationCap />,
+  costPerHour: <Calculator />,
 };
 
 /** The order the Ready-made tab's sections appear in. */
@@ -426,27 +428,11 @@ function describeBase(base: BlockBaseRef | undefined, names: BaseNames): string 
  * the shape of the formula they produce — so it reads as "build a base, or pick
  * a ready-made one" rather than as eleven equal-weight lines.
  */
-const builderItemSx = {
-  mx: 1,
-  my: 0.5,
-  px: 1.25,
-  py: 1,
-  borderRadius: 1.5,
-  alignItems: "flex-start",
-  whiteSpace: "normal",
-  border: (theme: Theme) => `1px solid ${alpha(theme.palette.primary.main, 0.35)}`,
-  bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.05),
-  "&:hover": {
-    bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.12),
-    borderColor: "primary.main",
-  },
-  "&.Mui-selected, &.Mui-selected:hover": {
-    bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.16),
-    borderColor: "primary.main",
-  },
-} as const;
+const BUILDER_ITEM_CLASS =
+  "mx-2 my-1 w-auto items-start whitespace-normal rounded-md border border-solid border-primary/35 bg-primary/5 px-2.5 py-2 hover:border-primary hover:bg-primary/12 data-[highlighted]:border-primary data-[highlighted]:bg-primary/12 data-[selected]:border-primary data-[selected]:bg-primary/16!";
 
-const FORMULA_FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+/** The 18px chips used as tags on the builder rows and the preset cards. */
+const TAG_CHIP_CLASS = "h-[18px] [&>span]:px-1.5 [&>span]:text-[10.5px]";
 
 function BuilderItemBody({
   icon,
@@ -460,72 +446,45 @@ function BuilderItemBody({
   blurb: string;
 }) {
   return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start" }}>
-      <Box sx={{ display: "flex", color: "primary.main", mt: 0.25 }}>{icon}</Box>
+    <div className="flex items-start gap-2.5">
+      <div className="mt-0.5 flex text-primary">{icon}</div>
       {/* A menu's paper is sized to its widest item's max-content, so an
           unbounded blurb would stretch the whole dropdown and leave every
           short option swimming in white space. Capping the text column wraps
           it to two or three lines and keeps the popup at the field's width. */}
-      <Box sx={{ minWidth: 0, maxWidth: { xs: 232, sm: 336 } }}>
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
-          <Typography variant="subtitle2">{title}</Typography>
+      <div className="min-w-0 max-w-[232px] min-[600px]:max-w-[336px]">
+        <div className="flex items-center gap-1.5">
+          <span className="text-subtitle2">{title}</span>
           <Chip
             label={shape}
             size="small"
             color="primary"
             variant="outlined"
-            sx={{
-              height: 18,
-              fontFamily: FORMULA_FONT,
-              "& .MuiChip-label": { px: 0.75, fontSize: 10.5 },
-            }}
+            className={cn(TAG_CHIP_CLASS, "font-mono")}
           />
-        </Stack>
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: "block", lineHeight: 1.4 }}
-        >
-          {blurb}
-        </Typography>
-      </Box>
-    </Stack>
+        </div>
+        <span className="block text-caption leading-[1.4] text-muted">{blurb}</span>
+      </div>
+    </div>
   );
 }
 
 /** The tinted, accented frame the two builders' editors sit in. */
-const builderPanelSx = {
-  p: 1.75,
-  borderRadius: 1.5,
-  border: (theme: Theme) => `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
-  borderLeft: (theme: Theme) => `3px solid ${theme.palette.primary.main}`,
-  bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.04),
-} as const;
+const BUILDER_PANEL_CLASS =
+  "rounded-md border border-solid border-primary/30 border-l-[3px] border-l-primary bg-primary/4 p-3.5";
 
 /** "= multiplier × (Basic salary ÷ Hours worked)" — what the builder built. */
 function FormulaLine({ text, error }: { text: string; error?: boolean }) {
   return (
-    <Box
-      sx={{
-        px: 1.25,
-        py: 0.75,
-        borderRadius: 1,
-        bgcolor: "background.paper",
-        border: (theme) =>
-          `1px solid ${error ? theme.palette.error.main : theme.palette.divider}`,
-        fontFamily: FORMULA_FONT,
-        fontSize: 12.5,
-        lineHeight: 1.5,
-        color: error ? "error.main" : "text.primary",
-        overflowX: "auto",
-        whiteSpace: "nowrap",
-      }}
+    <div
+      className={cn(
+        "overflow-x-auto whitespace-nowrap rounded border border-solid bg-paper px-2.5 py-1.5 font-mono text-[12.5px] leading-[1.5]",
+        error ? "border-error text-error" : "border-line text-fg"
+      )}
     >
-      <Box component="span" sx={{ color: "text.disabled", mr: 1 }}>
-        =
-      </Box>
+      <span className="mr-2 text-disabled">=</span>
       {text}
-    </Box>
+    </div>
   );
 }
 
@@ -557,36 +516,16 @@ function AccountTag({ code }: { code: string }) {
       label={code}
       size="small"
       variant="outlined"
-      sx={{
-        height: 18,
-        fontFamily: FORMULA_FONT,
-        "& .MuiChip-label": { px: 0.75, fontSize: 10.5 },
-      }}
+      className={cn(TAG_CHIP_CLASS, "font-mono")}
     />
   ) : (
-    <Typography variant="caption" color="text.disabled" sx={{ fontSize: 10.5 }}>
-      no account
-    </Typography>
+    <span className="text-[10.5px] leading-[1.66] tracking-[0.03333em] text-disabled">no account</span>
   );
 }
 
 /** The shared frame for every row in the Ready-made tab. */
-const presetCardSx = {
-  width: "100%",
-  p: 1.75,
-  borderRadius: 2,
-  border: (theme: Theme) => `1px solid ${theme.palette.divider}`,
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "stretch",
-  textAlign: "left",
-  gap: 0.75,
-  "&:hover": {
-    borderColor: "primary.main",
-    bgcolor: (theme: Theme) => theme.palette.action.hover,
-  },
-  "&.Mui-disabled": { opacity: 0.5 },
-} as const;
+const PRESET_CARD_CLASS =
+  "flex w-full flex-col items-stretch gap-1.5 rounded-lg border border-solid border-line p-3.5 text-left hover:border-primary hover:bg-hover disabled:opacity-50";
 
 /**
  * One ready-made block preset. Every block it will create is listed, with its
@@ -605,61 +544,41 @@ function BlockPresetCard({
   const names = presetBaseNames(preset);
   const multi = preset.steps.length > 1;
   return (
-    <ButtonBase disabled={disabled} onClick={onPick} sx={presetCardSx}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <Box sx={{ color: "primary.main", display: "flex" }}>
-          {PRESET_ICONS[preset.id] ?? <FunctionsOutlinedIcon />}
-        </Box>
-        <Typography variant="subtitle2">{preset.title}</Typography>
-        <Box sx={{ flex: 1 }} />
+    <ButtonBase disabled={disabled} onClick={onPick} className={PRESET_CARD_CLASS}>
+      <div className="flex items-center gap-2">
+        <div className="flex text-primary">
+          {PRESET_ICONS[preset.id] ?? <Sigma />}
+        </div>
+        <span className="text-subtitle2">{preset.title}</span>
+        <div className="flex-1" />
         {multi && (
           <Chip
             label={`${preset.steps.length} blocks`}
             size="small"
             color="primary"
             variant="outlined"
-            sx={{ height: 18, "& .MuiChip-label": { px: 0.75, fontSize: 10.5 } }}
+            className={TAG_CHIP_CLASS}
           />
         )}
-      </Stack>
-      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.4 }}>
-        {preset.blurb}
-      </Typography>
-      <Stack spacing={0.25} sx={{ mt: 0.25 }}>
+      </div>
+      <span className="text-caption leading-[1.4] text-muted">{preset.blurb}</span>
+      <div className="mt-0.5 flex flex-col gap-0.5">
         {preset.steps.map((step, index) => (
-          <Stack
-            key={step.key}
-            direction="row"
-            spacing={1}
-            sx={{ alignItems: "center", minWidth: 0 }}
-          >
+          <div key={step.key} className="flex min-w-0 items-center gap-2">
             {multi && (
-              <Typography
-                variant="caption"
-                color="text.disabled"
-                sx={{ fontFamily: FORMULA_FONT, fontSize: 10.5 }}
-              >
+              <span className="font-mono text-[10.5px] leading-[1.66] tracking-[0.03333em] text-disabled">
                 {index + 1}.
-              </Typography>
+              </span>
             )}
-            <Typography
-              variant="caption"
-              sx={{
-                fontFamily: FORMULA_FONT,
-                fontSize: 11,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
+            <span className="truncate font-mono text-[11px] leading-[1.66] tracking-[0.03333em]">
               {multi ? `${step.block.label} — ` : ""}
               {describeStep(step, names)}
-            </Typography>
-            <Box sx={{ flex: 1 }} />
+            </span>
+            <div className="flex-1" />
             <AccountTag code={step.block.accountCode} />
-          </Stack>
+          </div>
         ))}
-      </Stack>
+      </div>
     </ButtonBase>
   );
 }
@@ -680,38 +599,27 @@ function SsPresetCard({
 }) {
   const top = preset.scheme.brackets[preset.scheme.brackets.length - 1];
   return (
-    <ButtonBase disabled={disabled} onClick={onPick} sx={presetCardSx}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <Box sx={{ display: "flex", fontSize: 18, lineHeight: 1 }}>
-          {preset.flag}
-        </Box>
-        <Typography variant="subtitle2">{preset.title}</Typography>
-        <Box sx={{ flex: 1 }} />
+    <ButtonBase disabled={disabled} onClick={onPick} className={PRESET_CARD_CLASS}>
+      <div className="flex items-center gap-2">
+        <div className="flex text-[18px] leading-none">{preset.flag}</div>
+        <span className="text-subtitle2">{preset.title}</span>
+        <div className="flex-1" />
         <Chip
           label={`${(top.rate * 100).toFixed(2).replace(/\.?0+$/, "")}%`}
           size="small"
           color="primary"
           variant="outlined"
-          sx={{
-            height: 18,
-            fontFamily: FORMULA_FONT,
-            "& .MuiChip-label": { px: 0.75, fontSize: 10.5 },
-          }}
+          className={cn(TAG_CHIP_CLASS, "font-mono")}
         />
-      </Stack>
-      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.4 }}>
-        {preset.blurb}
-      </Typography>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <Typography
-          variant="caption"
-          sx={{ fontFamily: FORMULA_FONT, fontSize: 11, color: "text.disabled" }}
-        >
+      </div>
+      <span className="text-caption leading-[1.4] text-muted">{preset.blurb}</span>
+      <div className="flex items-center gap-2">
+        <span className="font-mono text-[11px] leading-[1.66] tracking-[0.03333em] text-disabled">
           Opens the scheme settings — check the rates, then save.
-        </Typography>
-        <Box sx={{ flex: 1 }} />
+        </span>
+        <div className="flex-1" />
         <AccountTag code={preset.defaultAccountCode} />
-      </Stack>
+      </div>
     </ButtonBase>
   );
 }
@@ -730,17 +638,11 @@ function TypePalette({
 }) {
   return (
     <>
-      <Typography variant="body2" color="text.secondary">
+      <p className="text-body2 text-muted">
         A block adds a set of columns to the positions grid and generates a cost
         or statistics line for every position.
-      </Typography>
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-          gap: 1.5,
-        }}
-      >
+      </p>
+      <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2">
         {TYPE_TILES.map((tile) => (
           <ButtonBase
             key={tile.type}
@@ -749,31 +651,16 @@ function TypePalette({
                 ? onPickSocialSecurity?.()
                 : onPickType(tile.type)
             }
-            sx={{
-              p: 1.75,
-              borderRadius: 2,
-              border: (theme) => `1px solid ${theme.palette.divider}`,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "flex-start",
-              textAlign: "left",
-              gap: 0.75,
-              "&:hover": {
-                borderColor: "primary.main",
-                bgcolor: (theme) => theme.palette.action.hover,
-              },
-            }}
+            className="flex flex-col items-start gap-1.5 rounded-lg border border-solid border-line p-3.5 text-left hover:border-primary hover:bg-hover"
           >
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <Box sx={{ color: "primary.main", display: "flex" }}>{tile.icon}</Box>
-              <Typography variant="subtitle2">{tile.title}</Typography>
-            </Stack>
-            <Typography variant="caption" color="text.secondary">
-              {tile.blurb}
-            </Typography>
+            <div className="flex items-center gap-2">
+              <div className="flex text-primary">{tile.icon}</div>
+              <span className="text-subtitle2">{tile.title}</span>
+            </div>
+            <span className="text-caption text-muted">{tile.blurb}</span>
           </ButtonBase>
         ))}
-      </Box>
+      </div>
     </>
   );
 }
@@ -781,13 +668,9 @@ function TypePalette({
 /** Section heading inside the Ready-made tab. */
 function PresetSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <Typography
-      variant="overline"
-      color="text.secondary"
-      sx={{ display: "block", lineHeight: 2, letterSpacing: 0.8 }}
-    >
+    <span className="block text-overline leading-[2] tracking-[0.8px] text-muted">
       {children}
-    </Typography>
+    </span>
   );
 }
 
@@ -806,19 +689,19 @@ function ReadyMadePane({
   onPickSocialSecurity?: (preset?: SsCountryPreset) => void;
 }) {
   return (
-    <Stack spacing={1.5}>
-      <Typography variant="body2" color="text.secondary">
+    <div className="flex flex-col gap-3">
+      <p className="text-body2 text-muted">
         These create ordinary blocks with the fiddly parts already chosen. Change
         the name, the account or anything else with the cog afterwards — and type
         each position&apos;s own figures into the columns they add.
-      </Typography>
+      </p>
 
       {PRESET_GROUP_ORDER.map((group) => {
         const presets = BLOCK_PRESETS.filter((preset) => preset.group === group);
         const statutory = group === "STATUTORY";
         if (presets.length === 0 && !statutory) return null;
         return (
-          <Stack key={group} spacing={0.75}>
+          <div key={group} className="flex flex-col gap-1.5">
             <PresetSectionTitle>
               {BLOCK_PRESET_GROUP_LABELS[group]}
             </PresetSectionTitle>
@@ -832,13 +715,9 @@ function ReadyMadePane({
             ))}
             {statutory && (
               <>
-                <Typography
-                  variant="caption"
-                  color="warning.main"
-                  sx={{ display: "block", lineHeight: 1.4, pt: 0.5 }}
-                >
+                <span className="block pt-1 text-caption leading-[1.4] text-warning">
                   {SS_PRESET_DISCLAIMER}
-                </Typography>
+                </span>
                 {SS_COUNTRY_PRESETS.map((preset) => (
                   <SsPresetCard
                     key={preset.id}
@@ -849,10 +728,10 @@ function ReadyMadePane({
                 ))}
               </>
             )}
-          </Stack>
+          </div>
         );
       })}
-    </Stack>
+    </div>
   );
 }
 
@@ -1260,14 +1139,14 @@ export default function BlockDialog({
       <DialogContent>
         {!type ? (
           // ── Step 1: the palette ──
-          <Stack spacing={1.5} sx={{ mt: 1 }}>
+          <div className="mt-2 flex flex-col gap-3">
             <Tabs
               value={paletteTab}
               onChange={(_event, next: number) => setPaletteTab(next)}
-              sx={{ mt: -1, borderBottom: 1, borderColor: "divider" }}
+              className="-mt-2 border-b border-line"
             >
-              <Tab label="Build your own" />
-              <Tab label="Ready-made" />
+              <Tab value={0} label="Build your own" />
+              <Tab value={1} label="Ready-made" />
             </Tabs>
             {paletteTab === 1 ? (
               <ReadyMadePane
@@ -1281,10 +1160,10 @@ export default function BlockDialog({
                 onPickSocialSecurity={onPickSocialSecurity}
               />
             )}
-          </Stack>
+          </div>
         ) : (
           // ── Step 2: the config form ──
-          <Stack spacing={2.5} sx={{ mt: 1 }}>
+          <div className="mt-2 flex flex-col gap-5">
             <TextField
               label="Name"
               value={label}
@@ -1331,69 +1210,52 @@ export default function BlockDialog({
                 size="small"
                 fullWidth
                 helperText="Each row's multiplier is applied to this value, month by month. Plain number: 0.1 = 10%, 2 = double."
-                slotProps={{
-                  select: {
-                    // Without this the closed field would show a builder card's
-                    // whole two-line body — and, worse, would say "Composite"
-                    // without saying composite of what. "" keeps the untouched
-                    // field empty so the label still sits inside it.
-                    renderValue: (value) => {
-                      const picked = value as string;
-                      if (!picked) return "";
-                      if (picked === COMPOSITE_OPTION || picked === COMBINE_OPTION) {
-                        return (
-                          <Stack
-                            direction="row"
-                            spacing={0.75}
-                            sx={{ alignItems: "center", minWidth: 0 }}
-                          >
-                            {picked === COMPOSITE_OPTION ? (
-                              <FunctionsOutlinedIcon
-                                fontSize="small"
-                                sx={{ color: "primary.main" }}
-                              />
-                            ) : (
-                              <CalculateOutlinedIcon
-                                fontSize="small"
-                                sx={{ color: "primary.main" }}
-                              />
-                            )}
-                            <Box
-                              component="span"
-                              sx={{
-                                fontFamily: FORMULA_FONT,
-                                fontSize: 13,
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                              }}
-                            >
-                              {describeBase(base, baseNames)}
-                            </Box>
-                          </Stack>
-                        );
-                      }
-                      // A plain base reads back in the menu's own words; only
-                      // blocks and KPIs need naming from the lookup.
+                SelectProps={{
+                  // Without this the closed field would show a builder card's
+                  // whole two-line body — and, worse, would say "Composite"
+                  // without saying composite of what. "" keeps the untouched
+                  // field empty so the label still sits inside it.
+                  renderValue: (value) => {
+                    const picked = value as string;
+                    if (!picked) return "";
+                    if (picked === COMPOSITE_OPTION || picked === COMBINE_OPTION) {
                       return (
-                        SIMPLE_BASE_LABELS.get(picked) ??
-                        describeBase(JSON.parse(picked) as BlockBaseRef, baseNames)
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          {picked === COMPOSITE_OPTION ? (
+                            <Sigma size={iconSize.small} className="shrink-0 text-primary" />
+                          ) : (
+                            <Calculator
+                              size={iconSize.small}
+                              className="shrink-0 text-primary"
+                            />
+                          )}
+                          <span className="overflow-hidden text-ellipsis font-mono text-[13px]">
+                            {describeBase(base, baseNames)}
+                          </span>
+                        </span>
                       );
-                    },
+                    }
+                    // A plain base reads back in the menu's own words; only
+                    // blocks and KPIs need naming from the lookup.
+                    return (
+                      SIMPLE_BASE_LABELS.get(picked) ??
+                      describeBase(JSON.parse(picked) as BlockBaseRef, baseNames)
+                    );
                   },
                 }}
               >
                 <ListSubheader>Build a base</ListSubheader>
-                <MenuItem value={COMPOSITE_OPTION} sx={builderItemSx}>
+                <MenuItem value={COMPOSITE_OPTION} className={BUILDER_ITEM_CLASS}>
                   <BuilderItemBody
-                    icon={<FunctionsOutlinedIcon fontSize="small" />}
+                    icon={<Sigma size={iconSize.small} />}
                     title="Composite"
                     shape="a + b + c"
                     blurb="Add any number of bases together, then multiply the total — “% of salary + allowances”."
                   />
                 </MenuItem>
-                <MenuItem value={COMBINE_OPTION} sx={builderItemSx}>
+                <MenuItem value={COMBINE_OPTION} className={BUILDER_ITEM_CLASS}>
                   <BuilderItemBody
-                    icon={<CalculateOutlinedIcon fontSize="small" />}
+                    icon={<Calculator size={iconSize.small} />}
                     title="Compound"
                     shape="a ÷ b"
                     blurb="Two bases either side of + − × ÷ — a difference, a product, or a rate like salary ÷ hours."
@@ -1435,21 +1297,13 @@ export default function BlockDialog({
             )}
 
             {type === "MULTIPLIER" && base?.kind === "COMPOSITE" && (
-              <Stack spacing={0.25} sx={builderPanelSx}>
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  sx={{ alignItems: "center", pb: 0.5 }}
-                >
-                  <FunctionsOutlinedIcon
-                    fontSize="small"
-                    sx={{ color: "primary.main" }}
-                  />
-                  <Typography variant="subtitle2">
-                    Composite base — add up
-                  </Typography>
-                </Stack>
+              <div className={cn("flex flex-col gap-0.5", BUILDER_PANEL_CLASS)}>
+                <div className="flex items-center gap-2 pb-1">
+                  <Sigma size={iconSize.small} className="shrink-0 text-primary" />
+                  <h6 className="text-subtitle2">Composite base — add up</h6>
+                </div>
                 <FormControlLabel
+                  className="mx-0"
                   control={
                     <Checkbox
                       size="small"
@@ -1463,6 +1317,7 @@ export default function BlockDialog({
                 />
                 {baseOptions.blockOptions.map((candidate) => (
                   <FormControlLabel
+                    className="mx-0"
                     key={candidate.id}
                     control={
                       <Checkbox
@@ -1481,32 +1336,27 @@ export default function BlockDialog({
                     label={candidate.label}
                   />
                 ))}
-                <Box sx={{ pt: 1 }}>
+                <div className="pt-2">
                   <FormulaLine
                     error={baseError}
                     text={formulaText(describeBase(base, baseNames))}
                   />
-                </Box>
-                <Typography variant="caption" color="text.secondary" sx={{ pt: 0.75 }}>
+                </div>
+                <span className="pt-1.5 text-caption text-muted">
                   {baseError
                     ? "Tick at least one thing to multiply against."
                     : "The multiplier applies to the sum of everything ticked, month by month."}
-                </Typography>
-              </Stack>
+                </span>
+              </div>
             )}
 
             {type === "MULTIPLIER" && base?.kind === "COMBINE" && (
-              <Stack spacing={1.5} sx={builderPanelSx}>
-                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                  <CalculateOutlinedIcon
-                    fontSize="small"
-                    sx={{ color: "primary.main" }}
-                  />
-                  <Typography variant="subtitle2">
-                    Compound base — combine two
-                  </Typography>
-                </Stack>
-                <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+              <div className={cn("flex flex-col gap-3", BUILDER_PANEL_CLASS)}>
+                <div className="flex items-center gap-2">
+                  <Calculator size={iconSize.small} className="shrink-0 text-primary" />
+                  <h6 className="text-subtitle2">Compound base — combine two</h6>
+                </div>
+                <div className="flex items-start gap-2">
                   <CombineSideSelect
                     label="First"
                     value={base.left}
@@ -1526,7 +1376,7 @@ export default function BlockDialog({
                       setRatioNoHeadcount(op === "DIV");
                     }}
                     size="small"
-                    sx={{ minWidth: 132 }}
+                    className="min-w-[132px] shrink-0"
                   >
                     {BLOCK_COMBINE_OPS.map((op) => (
                       <MenuItem key={op} value={op}>
@@ -1541,9 +1391,10 @@ export default function BlockDialog({
                     onChange={(right) => setBase({ ...base, right })}
                     blockOptions={baseOptions.blockOptions}
                   />
-                </Stack>
+                </div>
                 {rateMode !== "RULES" && (
                   <FormControlLabel
+                    className="mx-0"
                     control={
                       <Checkbox
                         size="small"
@@ -1555,6 +1406,7 @@ export default function BlockDialog({
                   />
                 )}
                 <FormControlLabel
+                  className="mx-0"
                   control={
                     <Checkbox
                       size="small"
@@ -1568,7 +1420,7 @@ export default function BlockDialog({
                   error={isIncompleteCombine(base)}
                   text={formulaText(describeBase(base, baseNames))}
                 />
-                <Typography variant="caption" color="text.secondary">
+                <span className="text-caption text-muted">
                   {base.op === "DIV"
                     ? "Dividing by zero in any month books nothing for that month rather than an error."
                     : "The two are combined month by month."}
@@ -1578,13 +1430,13 @@ export default function BlockDialog({
                   {ratioNoHeadcount
                     ? " A row standing for several people shows the per-person figure, not a multiple of it."
                     : ""}
-                </Typography>
-              </Stack>
+                </span>
+              </div>
             )}
 
             {type === "MULTIPLIER" && (
-              <Stack spacing={1}>
-                <Typography variant="subtitle2">Each row's multiplier</Typography>
+              <div className="flex flex-col gap-2">
+                <h6 className="text-subtitle2">Each row's multiplier</h6>
                 <ToggleButtonGroup
                   exclusive
                   size="small"
@@ -1596,26 +1448,22 @@ export default function BlockDialog({
                   <ToggleButton value="ROW">Typed per row</ToggleButton>
                   <ToggleButton value="RULES">By rules</ToggleButton>
                 </ToggleButtonGroup>
-                <Typography variant="caption" color="text.secondary">
+                <span className="text-caption text-muted">
                   {rateMode === "RULES"
                     ? "The rules below set each row's multiplier from its own fields — the grid shows the result read-only. Rules are checked top to bottom; the first match wins."
                     : useRowRate
                       ? "A multiplier column is typed on each row in the grid."
                       : "No multiplier column: the block is its base as it is."}
-                </Typography>
+                </span>
 
                 {rateMode === "RULES" && (
-                  <Stack spacing={1.25}>
+                  <div className="flex flex-col gap-2.5">
                     {ruleDrafts.map((rule, index) => (
-                      <Paper key={index} variant="outlined" sx={{ p: 1.5 }}>
-                        <Stack spacing={1}>
-                          <Stack
-                            direction="row"
-                            spacing={0.5}
-                            sx={{ alignItems: "center" }}
-                          >
+                      <Paper key={index} variant="outlined" className="p-3">
+                        <div className="flex flex-col gap-2">
+                          <div className="flex items-center gap-1">
                             <Chip size="small" label={`Rule ${index + 1}`} />
-                            <Box sx={{ flex: 1 }} />
+                            <div className="flex-1" />
                             <IconButton
                               size="small"
                               aria-label="Move rule up"
@@ -1628,7 +1476,7 @@ export default function BlockDialog({
                                 })
                               }
                             >
-                              <ArrowUpwardOutlinedIcon fontSize="small" />
+                              <ArrowUp size={iconSize.small} />
                             </IconButton>
                             <IconButton
                               size="small"
@@ -1642,7 +1490,7 @@ export default function BlockDialog({
                                 })
                               }
                             >
-                              <ArrowDownwardOutlinedIcon fontSize="small" />
+                              <ArrowDown size={iconSize.small} />
                             </IconButton>
                             <IconButton
                               size="small"
@@ -1654,23 +1502,15 @@ export default function BlockDialog({
                                 )
                               }
                             >
-                              <DeleteOutlineOutlinedIcon fontSize="small" />
+                              <Trash2 size={iconSize.small} />
                             </IconButton>
-                          </Stack>
+                          </div>
                           {rule.when.map((term, termIndex) => (
-                            <Stack
-                              key={termIndex}
-                              direction="row"
-                              spacing={1}
-                              sx={{ alignItems: "flex-start" }}
-                            >
-                              <Typography
-                                variant="caption"
-                                sx={{ width: 28, pt: 1.25, color: "text.secondary" }}
-                              >
+                            <div key={termIndex} className="flex items-start gap-2">
+                              <span className="w-7 shrink-0 pt-2.5 text-caption text-muted">
                                 {termIndex === 0 ? "If" : "and"}
-                              </Typography>
-                              <Box sx={{ flex: 1, minWidth: 0 }}>
+                              </span>
+                              <div className="min-w-0 flex-1">
                                 <FieldConditionPicker
                                   catalog={catalog}
                                   kpiDrivers={kpiDrivers}
@@ -1692,13 +1532,12 @@ export default function BlockDialog({
                                     )
                                   }
                                 />
-                              </Box>
+                              </div>
                               {rule.when.length > 1 && (
                                 <IconButton
                                   size="small"
                                   aria-label="Remove condition"
                                   disabled={saving}
-                                  sx={{ mt: 0.5 }}
                                   onClick={() =>
                                     setRuleDrafts((current) =>
                                       current.map((entry, i) =>
@@ -1714,15 +1553,15 @@ export default function BlockDialog({
                                     )
                                   }
                                 >
-                                  <DeleteOutlineOutlinedIcon fontSize="small" />
+                                  <Trash2 size={iconSize.small} />
                                 </IconButton>
                               )}
-                            </Stack>
+                            </div>
                           ))}
-                          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                          <div className="flex items-center gap-2">
                             <Button
                               size="small"
-                              startIcon={<AddOutlinedIcon />}
+                              startIcon={<Plus />}
                               disabled={saving}
                               onClick={() =>
                                 setRuleDrafts((current) =>
@@ -1736,7 +1575,7 @@ export default function BlockDialog({
                             >
                               And condition
                             </Button>
-                            <Box sx={{ flex: 1 }} />
+                            <div className="flex-1" />
                             <TextField
                               select
                               label="then multiplier is"
@@ -1758,7 +1597,7 @@ export default function BlockDialog({
                                   )
                                 )
                               }
-                              sx={{ width: 176 }}
+                              className="w-[176px]"
                             >
                               <MenuItem value={NUMBER_OUTCOME}>A number…</MenuItem>
                               {baseOptions.blockOptions.length > 0 && (
@@ -1786,17 +1625,17 @@ export default function BlockDialog({
                                     )
                                   )
                                 }
-                                sx={{ width: 110 }}
+                                className="w-[110px]"
                               />
                             )}
-                          </Stack>
-                        </Stack>
+                          </div>
+                        </div>
                       </Paper>
                     ))}
-                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                    <div className="flex items-center gap-2">
                       <Button
                         size="small"
-                        startIcon={<AddOutlinedIcon />}
+                        startIcon={<Plus />}
                         disabled={saving}
                         onClick={() =>
                           setRuleDrafts((current) => [
@@ -1807,7 +1646,7 @@ export default function BlockDialog({
                       >
                         Add rule
                       </Button>
-                      <Box sx={{ flex: 1 }} />
+                      <div className="flex-1" />
                       <TextField
                         select
                         label="Otherwise, multiplier is"
@@ -1821,7 +1660,7 @@ export default function BlockDialog({
                               : event.target.value
                           )
                         }
-                        sx={{ width: 196 }}
+                        className="w-[196px]"
                       >
                         <MenuItem value={NUMBER_OUTCOME}>A number…</MenuItem>
                         {baseOptions.blockOptions.length > 0 && (
@@ -1841,25 +1680,25 @@ export default function BlockDialog({
                           error={!Number.isFinite(Number(otherwiseRate.trim() || "x"))}
                           disabled={saving}
                           onChange={(event) => setOtherwiseRate(event.target.value)}
-                          sx={{ width: 110 }}
+                          className="w-[110px]"
                         />
                       )}
-                    </Stack>
-                    <Typography variant="caption" color="text.secondary">
+                    </div>
+                    <span className="text-caption text-muted">
                       Plain number, like the rate column: 0.1 = 10% of the base, 2 =
                       double — or pick a block to multiply the base by that block's
                       monthly value. "Days in position" counts calendar days since the
                       hiring date, and KPI conditions follow the KPI's own months, so
                       both can change a row's multiplier part-way through the year.
-                    </Typography>
-                  </Stack>
+                    </span>
+                  </div>
                 )}
-              </Stack>
+              </div>
             )}
 
             {type === "MULTIPLIER" && (
-              <Stack spacing={1}>
-                <Typography variant="subtitle2">How it books</Typography>
+              <div className="flex flex-col gap-2">
+                <h6 className="text-subtitle2">How it books</h6>
                 <ToggleButtonGroup
                   exclusive
                   size="small"
@@ -1883,7 +1722,7 @@ export default function BlockDialog({
                     if (next !== "MOVEMENT") setAutoOpening(true);
                     setCollapseMode(next);
                   }}
-                  sx={{ flexWrap: "wrap" }}
+                  className="flex-wrap"
                 >
                   <ToggleButton value="SPREAD">Spreads with the base</ToggleButton>
                   <ToggleButton value="MONTHS">Lands in chosen months</ToggleButton>
@@ -1893,6 +1732,7 @@ export default function BlockDialog({
                   rateMode !== "RULES" &&
                   base?.kind !== "COMBINE" && (
                     <FormControlLabel
+                      className="mx-0"
                       control={
                         <Checkbox
                           size="small"
@@ -1905,6 +1745,7 @@ export default function BlockDialog({
                   )}
                 {collapseMode === "MOVEMENT" && (
                   <FormControlLabel
+                    className="mx-0"
                     control={
                       <Checkbox
                         size="small"
@@ -1913,17 +1754,12 @@ export default function BlockDialog({
                       />
                     }
                     label={
-                      <Typography variant="body2">
+                      <span className="text-body2">
                         Work out each row's opening balance from last year
-                        <Typography
-                          component="span"
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{ ml: 1 }}
-                        >
+                        <span className="ml-2 text-caption text-muted">
                           {autoOpening ? "" : "— typed on each row instead"}
-                        </Typography>
-                      </Typography>
+                        </span>
+                      </span>
                     }
                   />
                 )}
@@ -1933,18 +1769,17 @@ export default function BlockDialog({
                     value={collapseMonths}
                     onChange={(_event, next: number[]) => setCollapseMonths(next)}
                     disabled={saving}
-                    sx={{ flexWrap: "wrap" }}
+                    className="flex-wrap"
                   >
                     {MONTH_LABELS.map((monthLabel, m) => (
-                      <ToggleButton key={monthLabel} value={m + 1} sx={{ px: 1.25 }}>
+                      <ToggleButton key={monthLabel} value={m + 1} className="px-2.5">
                         {monthLabel}
                       </ToggleButton>
                     ))}
                   </ToggleButtonGroup>
                 )}
-                <Typography
-                  variant="caption"
-                  color={collapseError ? "error" : "text.secondary"}
+                <span
+                  className={cn("text-caption", collapseError ? "text-error" : "text-muted")}
                 >
                   {collapseMode === "SPREAD"
                     ? "The result follows the base's own months — a bigger base month means a bigger figure."
@@ -1961,12 +1796,12 @@ export default function BlockDialog({
                         : `The year's whole figure is booked in ${formatMonthRanges(
                             collapseMonths.map((month) => month - 1)
                           )}${collapseMonths.length > 1 ? ", split evenly" : ""}.`}
-                </Typography>
-              </Stack>
+                </span>
+              </div>
             )}
 
             {spreadActive && (
-              <Stack spacing={1}>
+              <div className="flex flex-col gap-2">
                 <TextField
                   select
                   label={
@@ -2008,7 +1843,7 @@ export default function BlockDialog({
                     <ToggleButtonGroup
                       size="small"
                       disabled={saving}
-                      sx={{ flexWrap: "wrap" }}
+                      className="flex-wrap"
                     >
                       {WEEKDAY_ORDER.map((day) => {
                         const dayLabel = WEEKDAY_LABELS[day];
@@ -2021,16 +1856,15 @@ export default function BlockDialog({
                             onClick={() =>
                               setWeekdayMask((mask) => toggleWeekendDay(mask, day))
                             }
-                            sx={{ px: 1.25 }}
+                            className="px-2.5"
                           >
                             {dayLabel}
                           </ToggleButton>
                         );
                       })}
                     </ToggleButtonGroup>
-                    <Typography
-                      variant="caption"
-                      color={weekdayError ? "error" : "text.secondary"}
+                    <span
+                      className={cn("text-caption", weekdayError ? "text-error" : "text-muted")}
                     >
                       {weekdayError
                         ? "Choose at least one weekday."
@@ -2039,16 +1873,16 @@ export default function BlockDialog({
                               ? "The amount is the cost of one occurrence."
                               : "Count × rate is the cost of one occurrence."
                           }`}
-                    </Typography>
+                    </span>
                   </>
                 )}
-              </Stack>
+              </div>
             )}
 
             {isPool && (
               <>
-                <Stack spacing={1}>
-                  <Typography variant="subtitle2">The pot</Typography>
+                <div className="flex flex-col gap-2">
+                  <h6 className="text-subtitle2">The pot</h6>
                   <ToggleButtonGroup
                     exclusive
                     size="small"
@@ -2080,22 +1914,16 @@ export default function BlockDialog({
                           </MenuItem>
                         ))}
                       </TextField>
-                      <Typography variant="caption" color="text.secondary">
+                      <span className="text-caption text-muted">
                         The KPI's monthly value is the pot for that month. Give
                         the KPI its own multiplier to turn a revenue figure into
                         a fund — 0.12 over the F&amp;B revenue accounts is a
                         gratuity pot.
-                      </Typography>
+                      </span>
                     </>
                   ) : (
                     <>
-                      <Box
-                        sx={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(4, 1fr)",
-                          gap: 1,
-                        }}
-                      >
+                      <div className="grid grid-cols-4 gap-2">
                         {poolAmounts.map((amount, index) => (
                           <TextField
                             key={MONTH_LABELS[index]}
@@ -2111,7 +1939,7 @@ export default function BlockDialog({
                             size="small"
                           />
                         ))}
-                      </Box>
+                      </div>
                       <Button
                         size="small"
                         onClick={() =>
@@ -2119,21 +1947,21 @@ export default function BlockDialog({
                             Array(POOL_MONTHS).fill(current[0] ?? "")
                           )
                         }
-                        sx={{ alignSelf: "flex-start" }}
+                        className="self-start"
                       >
                         Copy January to every month
                       </Button>
                       {poolAmountError && (
-                        <Typography variant="caption" color="error">
+                        <span className="text-caption text-error">
                           Every month must be a number (or blank for nothing).
-                        </Typography>
+                        </span>
                       )}
                     </>
                   )}
-                </Stack>
+                </div>
 
-                <Stack spacing={1}>
-                  <Typography variant="subtitle2">Divide it by</Typography>
+                <div className="flex flex-col gap-2">
+                  <h6 className="text-subtitle2">Divide it by</h6>
                   <TextField
                     select
                     value={poolSpreadBase}
@@ -2150,16 +1978,16 @@ export default function BlockDialog({
                       </MenuItem>
                     ))}
                   </TextField>
-                  <Typography variant="caption" color="text.secondary">
+                  <span className="text-caption text-muted">
                     Each position's share also follows its share weight, working
                     months and hotel-cluster share, and the whole pot is always
                     spread — if someone drops out of a month, the others take
                     more.
-                  </Typography>
-                </Stack>
+                  </span>
+                </div>
 
-                <Stack spacing={1}>
-                  <Typography variant="subtitle2">Who shares it</Typography>
+                <div className="flex flex-col gap-2">
+                  <h6 className="text-subtitle2">Who shares it</h6>
                   <ToggleButtonGroup
                     exclusive
                     size="small"
@@ -2173,82 +2001,57 @@ export default function BlockDialog({
                   </ToggleButtonGroup>
 
                   {poolEligibilityMode === "MANUAL" ? (
-                    <Typography variant="caption" color="text.secondary">
+                    <span className="text-caption text-muted">
                       The grid gets a "Share weight" column. Type 1 for a normal
                       share, 1.5 for one-and-a-half, 2 for a double share; blank
                       leaves the position out of the pot.
-                    </Typography>
+                    </span>
                   ) : (
                     <>
-                      <Autocomplete
+                      <Combobox
                         multiple
                         size="small"
                         options={departmentCodes}
                         value={poolDepartments}
-                        onChange={(_event, next) => setPoolDepartments(next)}
+                        onChange={(next) => setPoolDepartments(next)}
                         getOptionLabel={(code) =>
                           departmentNameByCode.get(code)
                             ? `${code} — ${departmentNameByCode.get(code)}`
                             : code
                         }
-                        renderValue={(value, getItemProps) =>
-                          value.map((code, index) => (
-                            <Chip
-                              size="small"
-                              label={code}
-                              {...getItemProps({ index })}
-                              key={code}
-                            />
-                          ))
-                        }
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            label="Departments"
-                            placeholder="Any department"
-                          />
-                        )}
+                        // The chips carry the bare code; the list spells it out.
+                        getTagLabel={(code) => code}
+                        label="Departments"
+                        placeholder="Any department"
                       />
-                      <Autocomplete
+                      <Combobox
                         multiple
                         size="small"
                         options={jobTypeCodes}
                         value={poolJobTypes}
-                        onChange={(_event, next) => setPoolJobTypes(next)}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            label="Classifications"
-                            placeholder="Any classification"
-                          />
-                        )}
+                        onChange={(next) => setPoolJobTypes(next)}
+                        label="Classifications"
+                        placeholder="Any classification"
                       />
-                      <Typography variant="caption" color="text.secondary">
+                      <span className="text-caption text-muted">
                         Leave a list empty to mean "any". In the grid, everyone
                         this rule selects shares the pot; the others' Share
                         weight cells are locked.
-                      </Typography>
+                      </span>
 
-                      <Divider flexItem sx={{ my: 0.5 }} />
+                      <Divider flexItem />
 
-                      <Typography variant="subtitle2">
+                      <h6 className="text-subtitle2">
                         Share weight by classification
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      </h6>
+                      <span className="text-caption text-muted">
                         How many shares each classification takes. Leave blank
                         for one whole share — set 1.5 for managers, 2 for
                         directors, and they draw that much more of the pot than
                         everyone else. A weight typed on a position's own row
                         beats these, so one person can still be an exception.
-                      </Typography>
-                      <Box
-                        sx={{
-                          display: "grid",
-                          gridTemplateColumns:
-                            "repeat(auto-fill, minmax(168px, 1fr))",
-                          gap: 1,
-                        }}
-                      >
+                      </span>
+                      <div className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-2">
                         {weightedJobTypes.map((code) => (
                           <TextField
                             key={code}
@@ -2262,25 +2065,23 @@ export default function BlockDialog({
                                 [code]: event.target.value,
                               }))
                             }
-                            slotProps={{
-                              htmlInput: {
-                                inputMode: "decimal",
-                                "aria-label": `Share weight for ${code}`,
-                              },
+                            inputProps={{
+                              inputMode: "decimal",
+                              "aria-label": `Share weight for ${code}`,
                             }}
                           />
                         ))}
-                      </Box>
+                      </div>
                       {poolWeightError && (
-                        <Typography variant="caption" color="error">
+                        <span className="text-caption text-error">
                           A share weight must be a positive number (up to{" "}
                           {POOL_WEIGHT_MAX}). To leave a classification out
                           entirely, remove it from the rule above.
-                        </Typography>
+                        </span>
                       )}
                     </>
                   )}
-                </Stack>
+                </div>
               </>
             )}
 
@@ -2305,8 +2106,8 @@ export default function BlockDialog({
                 this sits directly under the account section. Multiplier only —
                 the rare "this cost belongs elsewhere" case. */}
             {type === "MULTIPLIER" && (
-              <Stack spacing={1}>
-                <Typography variant="subtitle2">Where it books</Typography>
+              <div className="flex flex-col gap-2">
+                <h6 className="text-subtitle2">Where it books</h6>
                 <ToggleButtonGroup
                   exclusive
                   size="small"
@@ -2321,10 +2122,10 @@ export default function BlockDialog({
                 </ToggleButtonGroup>
 
                 {departmentMode === "POSITION" && (
-                  <Typography variant="caption" color="text.secondary">
+                  <span className="text-caption text-muted">
                     Each row's cost books to that row's own department. The
                     normal choice.
-                  </Typography>
+                  </span>
                 )}
                 {departmentMode === "FIXED" && (
                   <>
@@ -2335,39 +2136,40 @@ export default function BlockDialog({
                       size="small"
                       error={departmentError}
                     />
-                    <Typography variant="caption" color="text.secondary">
+                    <span className="text-caption text-muted">
                       Every row using this block books here, whatever department
                       the row itself is in.
-                    </Typography>
+                    </span>
                   </>
                 )}
                 {departmentMode === "PER_ROW" && (
-                  <Typography variant="caption" color="text.secondary">
+                  <span className="text-caption text-muted">
                     The grid gets a "Department" column for this block. Leave a
                     row blank and it books to that row's own department.
-                  </Typography>
+                  </span>
                 )}
-              </Stack>
+              </div>
             )}
 
             {type === "COUNT_RATE" && (
-              <Stack spacing={1}>
-                <Typography variant="subtitle2">Statistics account (for the count)</Typography>
+              <div className="flex flex-col gap-2">
+                <h6 className="text-subtitle2">Statistics account (for the count)</h6>
                 <AccountAutocomplete
                   options={accounts}
                   value={statsAccountCode}
                   onChange={setStatsAccountCode}
                   size="small"
                 />
-                <Typography variant="caption" color="text.secondary">
+                <span className="text-caption text-muted">
                   The count itself (not the cost) posts here — statistics accounts
                   usually start with 9.
-                </Typography>
-              </Stack>
+                </span>
+              </div>
             )}
 
             {type !== "MULTIPLIER" && !isPool && (
               <FormControlLabel
+                className="mx-0"
                 control={
                   <Switch
                     size="small"
@@ -2376,19 +2178,19 @@ export default function BlockDialog({
                   />
                 }
                 label={
-                  <Typography variant="body2">
+                  <span className="text-body2">
                     Apply merit increase
-                    <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                    <span className="ml-2 text-caption text-muted">
                       — amounts grow with each position's increase from its increase month
-                    </Typography>
-                  </Typography>
+                    </span>
+                  </span>
                 }
               />
             )}
-          </Stack>
+          </div>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions className="px-6 pb-4">
         {isEdit && onDelete && (
           <Button
             color="error"
@@ -2400,13 +2202,13 @@ export default function BlockDialog({
               onDelete(block!);
             }}
             disabled={saving}
-            sx={{ mr: "auto" }}
+            className="mr-auto"
           >
             {confirmingDelete ? "Really delete?" : "Delete block"}
           </Button>
         )}
         {!isEdit && type && (
-          <Button onClick={() => setType(null)} disabled={saving} sx={{ mr: "auto" }}>
+          <Button onClick={() => setType(null)} disabled={saving} className="mr-auto">
             Back
           </Button>
         )}

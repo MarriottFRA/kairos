@@ -73,8 +73,9 @@ const config: ForgeConfig = {
         // together with every transitive dep, so main.js require()s them at
         // runtime and each one must be copied here or the packaged app dies on
         // launch with "Cannot find module 'exceljs'". Mirrors PSLoader's list.
-        'exceljs', 'jszip', 'archiver', 'dayjs', 'fast-csv', 'readable-stream', 'saxes', 'tmp', 'unzipper',
-        '@fast-csv/format', '@fast-csv/parse', 'archiver-utils', 'async', 'balanced-match', 'base64-js',
+        // (fast-csv and @fast-csv/* are nested under exceljs/node_modules and travel with it.)
+        'exceljs', 'jszip', 'archiver', 'dayjs', 'readable-stream', 'saxes', 'tmp', 'unzipper',
+        'archiver-utils', 'async', 'balanced-match', 'base64-js',
         'big-integer', 'binary', 'bl', 'bluebird', 'brace-expansion', 'buffer', 'buffer-crc32',
         'buffer-indexof-polyfill', 'buffers', 'chainsaw', 'compress-commons', 'concat-map', 'crc-32',
         'crc32-stream', 'duplexer2', 'end-of-stream', 'fs-constants', 'fs.realpath', 'fstream', 'glob',

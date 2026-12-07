@@ -79,25 +79,23 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Autocomplete from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import ListItemText from "@mui/material/ListItemText";
-import Radio from "@mui/material/Radio";
-import RadioGroup from "@mui/material/RadioGroup";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Checkbox,
+  Chip,
+  CircularProgress,
+  Combobox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  ListItemText,
+  Radio,
+  RadioGroup,
+} from "@/components/ui";
 import {
   DelegatableDepartment,
   DelegationCandidate,
@@ -297,13 +295,10 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
     <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Delegate departments</DialogTitle>
       <DialogContent dividers>
-        <Stack spacing={3}>
-          <Box>
-            <Stack
-              direction="row"
-              sx={{ alignItems: "center", justifyContent: "space-between", mb: 1 }}
-            >
-              <Typography variant="subtitle2">Departments</Typography>
+        <div className="flex flex-col gap-6">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h6 className="text-subtitle2">Departments</h6>
               {/* Most grants are one or two departments, but "hand over the
                   whole hotel" is common enough that ticking twenty boxes one by
                   one is a chore. Only grantable departments are included —
@@ -323,17 +318,25 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
                   ? "Unselect all"
                   : `Select all (${grantable.length})`}
               </Button>
-            </Stack>
-            <Autocomplete
+            </div>
+            <Combobox
               multiple
               disableCloseOnSelect
               options={grantable}
               value={grantable.filter((d) => selected.includes(d.code))}
               getOptionLabel={(option) => option.code}
-              onChange={(_event, value) => setSelected(value.map((d) => d.code))}
-              renderOption={(optionProps, option, { selected: isSelected }) => (
-                <li {...optionProps} key={option.code}>
-                  <Checkbox checked={isSelected} sx={{ mr: 1 }} />
+              getOptionKey={(option) => option.code}
+              onChange={(value) => setSelected(value.map((d) => d.code))}
+              placeholder="Choose one or more"
+              renderOption={(option, { selected: isSelected }) => (
+                <>
+                  {/* Display only: the row itself is what gets clicked. */}
+                  <Checkbox
+                    checked={isSelected}
+                    readOnly
+                    tabIndex={-1}
+                    className="pointer-events-none mr-2"
+                  />
                   <ListItemText
                     primary={option.code}
                     secondary={`${option.activeCount} rows${
@@ -344,48 +347,49 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
                         : ""
                     }`}
                   />
-                </li>
-              )}
-              renderInput={(params) => (
-                <TextField {...params} placeholder="Choose one or more" />
+                </>
               )}
             />
 
             {blocked.length > 0 && (
-              <Alert severity="info" sx={{ mt: 2 }}>
+              <Alert severity="info" className="mt-4">
                 <AlertTitle>
                   {blocked.length} {blocked.length === 1 ? "department" : "departments"}{" "}
                   cannot be delegated yet
                 </AlertTitle>
-                <Stack spacing={0.5} sx={{ mt: 1 }}>
+                <div className="flex flex-col gap-1 mt-2">
                   {blocked.map((department) => (
-                    <Typography key={department.code} variant="body2">
+                    <p key={department.code} className="text-body2">
                       <strong>{department.code}</strong> —{" "}
                       {UNGRANTABLE_REASON[department.reason ?? ""] ?? department.reason}
-                    </Typography>
+                    </p>
                   ))}
-                </Stack>
+                </div>
               </Alert>
             )}
-          </Box>
+          </div>
 
-          <Box>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+          <div>
+            <h6 className="text-subtitle2 mb-2">
               Delegate to
-            </Typography>
-            <Autocomplete
+            </h6>
+            <Combobox
               options={people}
               value={person}
+              // The Combobox's own `loading` prop renders the progress state, so
+              // there is no spinner to add to the input.
               loading={candidatesLoading}
               getOptionLabel={(option) => option.email}
+              getOptionKey={(option) => option.userId}
               getOptionDisabled={(option) => !option.eligible}
-              onChange={(_event, value) => setPerson(value)}
-              onInputChange={(_event, value) => {
+              onChange={(value) => setPerson(value)}
+              onInputChange={(value) => {
                 setQuery(value);
                 onSearch(value);
               }}
-              renderOption={(optionProps, option) => (
-                <li {...optionProps} key={option.userId}>
+              placeholder="Search colleagues at this hotel"
+              renderOption={(option) => (
+                <>
                   <ListItemText
                     primary={option.email}
                     secondary={
@@ -403,37 +407,30 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
                   {option.existingDelegationId && (
                     <Chip size="small" label="Already delegated" />
                   )}
-                </li>
-              )}
-              renderInput={(params) => (
-                // The Autocomplete's own `loading` prop renders the progress
-                // state; overriding the input's adornments to add a spinner
-                // would mean reaching into slot internals for something already
-                // handled.
-                <TextField {...params} placeholder="Search colleagues at this hotel" />
+                </>
               )}
             />
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+            <span className="text-caption text-muted block">
               People based at this hotel are listed. Delegating gives them
               nothing outside this plan.
-            </Typography>
+            </span>
             {/* The one question this list must always be able to answer is "why
                 isn't X in it?" — the same reason ineligible people are greyed
                 rather than removed. */}
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+            <span className="text-caption text-muted block">
               {revealedBySearch
                 ? "Above-property colleagues are shown because you searched for them."
                 : "Above-property colleagues are not listed by default — type their name or email to find one."}
-            </Typography>
-          </Box>
+            </span>
+          </div>
 
           {selected.length > 0 && (
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            <div>
+              <h6 className="text-subtitle2 mb-2">
                 What they will get
-              </Typography>
+              </h6>
               <Alert severity={effective.ineffective.length > 0 ? "warning" : "info"}>
-                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mb: 1 }}>
+                <div className="flex gap-2 flex-wrap mb-2">
                   {effective.effective.map((code) => (
                     <Chip key={code} size="small" color="success" label={code} />
                   ))}
@@ -443,18 +440,18 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
                       size="small"
                       variant="outlined"
                       label={code}
-                      sx={{ textDecoration: "line-through", opacity: 0.7 }}
+                      className="line-through opacity-70"
                     />
                   ))}
-                </Stack>
+                </div>
 
                 {!person ? (
-                  <Typography variant="body2">
+                  <p className="text-body2">
                     Choose a colleague below to see which of these will take
                     effect for them.
-                  </Typography>
+                  </p>
                 ) : effective.ineffective.length > 0 ? (
-                  <Typography variant="body2">
+                  <p className="text-body2">
                     <strong>
                       {effective.ineffective.length} of these will do nothing:
                     </strong>{" "}
@@ -462,14 +459,14 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
                     {effective.ineffective.join(", ")}. The grant is still
                     recorded, so if their access is widened later it starts
                     working with no second action.
-                  </Typography>
+                  </p>
                 ) : (
-                  <Typography variant="body2">
+                  <p className="text-body2">
                     All {effective.effective.length} will take effect.
-                  </Typography>
+                  </p>
                 )}
 
-                <Typography variant="body2" sx={{ mt: 1 }}>
+                <p className="text-body2 mt-2">
                   {effective.rows} {effective.rows === 1 ? "position" : "positions"} in
                   total.{" "}
                   {canEdit
@@ -478,15 +475,15 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
                       // used. An owner who thinks sharing costs them the pen
                       // will not share.
                       "You keep full control of them — a read-only share takes nothing away from you."}
-                </Typography>
+                </p>
               </Alert>
-            </Box>
+            </div>
           )}
 
-          <Box>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+          <div>
+            <h6 className="text-subtitle2 mb-2">
               They may
-            </Typography>
+            </h6>
 
             {/* The one decision on this screen that changes what happens to the
                 OWNER, so it goes first and it is a choice rather than a box to
@@ -498,36 +495,36 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
             >
               <FormControlLabel
                 value="edit"
-                control={<Radio />}
+                control={<Radio className="pt-1" />}
                 label={
-                  <Box>
-                    <Typography variant="body2">Edit these departments</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                  <div>
+                    <p className="text-body2">Edit these departments</p>
+                    <span className="text-caption text-muted">
                       They publish changes back to you, and you cannot edit these
                       departments until you withdraw.
-                    </Typography>
-                  </Box>
+                    </span>
+                  </div>
                 }
-                sx={{ alignItems: "flex-start", mb: 1, "& .MuiRadio-root": { pt: 0.25 } }}
+                className="mb-2 items-start"
               />
               <FormControlLabel
                 value="view"
-                control={<Radio />}
+                control={<Radio className="pt-1" />}
                 label={
-                  <Box>
-                    <Typography variant="body2">View only</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                  <div>
+                    <p className="text-body2">View only</p>
+                    <span className="text-caption text-muted">
                       They can read the plan; you keep the pen and carry on
                       working. The only way to let a colleague see it without
                       handing anything over.
-                    </Typography>
-                  </Box>
+                    </span>
+                  </div>
                 }
-                sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 0.25 } }}
+                className="items-start"
               />
             </RadioGroup>
 
-            <Stack sx={{ mt: 1 }}>
+            <div className="flex flex-col mt-2">
               {/* Both of these are write capabilities the server strips outright
                   when `canEdit` is false, so leaving them live would offer
                   settings that provably do nothing. `canReadPii` stays: seeing
@@ -562,8 +559,8 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
                 }
                 label="See employee names and personal details"
               />
-            </Stack>
-          </Box>
+            </div>
+          </div>
 
           {overlap && (
             // The server's own version of the warning above. It still runs: the
@@ -573,23 +570,23 @@ export default function GrantDelegationDialog(props: GrantDelegationDialogProps)
             // server is right.
             <Alert severity="warning">
               <AlertTitle>Some departments will not take effect</AlertTitle>
-              <Typography variant="body2" sx={{ mb: 1 }}>
+              <p className="text-body2 mb-2">
                 This person does not have access to{" "}
                 <strong>{overlap.nonOverlapping.join(", ")}</strong>, so those will
                 be recorded but will do nothing until their access is widened.
-              </Typography>
-              <Typography variant="body2">
+              </p>
+              <p className="text-body2">
                 They will be able to {canEdit ? "edit" : "see"}:{" "}
                 <strong>{overlap.effective.join(", ") || "nothing"}</strong>.
-              </Typography>
+              </p>
               {overlap.remedy && (
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+                <span className="text-caption text-muted block mt-2">
                   {overlap.remedy}
-                </Typography>
+                </span>
               )}
             </Alert>
           )}
-        </Stack>
+        </div>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>

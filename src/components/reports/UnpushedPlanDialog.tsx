@@ -8,15 +8,8 @@
  * made every time, said out loud, and stamped on anything exported.
  */
 
-import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import { TriangleAlert } from "lucide-react";
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, iconSize } from "@/components/ui";
 
 export interface UnpushedPlanDialogProps {
   open: boolean;
@@ -28,26 +21,26 @@ export default function UnpushedPlanDialog({ open, onCancel, onConfirm }: Unpush
   return (
     <Dialog open={open} onClose={onCancel} maxWidth="sm" fullWidth>
       <DialogTitle>
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <WarningAmberIcon color="warning" />
+        <div className="flex items-center gap-2">
+          <TriangleAlert size={iconSize.medium} className="shrink-0 text-warning" />
           <span>Report on unpushed plan data?</span>
-        </Stack>
+        </div>
       </DialogTitle>
       <DialogContent>
-        <DialogContentText component="div">
-          <Typography variant="body2" sx={{ mb: 1.5 }}>
+        <div className="text-body1 text-muted">
+          <p className="mb-3 text-body2">
             The BST is the budget of record. Reports read it by default so that every number you share is
             one the BST already holds.
-          </Typography>
-          <Typography variant="body2" sx={{ mb: 1.5 }}>
+          </p>
+          <p className="mb-3 text-body2">
             This mode lays your Kairos results over the BST figures instead — replacing the payroll,
             hours and headcount lines with what the plan would push. It never adds the two together.
-          </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          </p>
+          <p className="text-body2 font-semibold">
             Every screen and export in this mode is marked UNPUSHED PLAN DATA. Push to the BST and pull
             it back to report on the record.
-          </Typography>
-        </DialogContentText>
+          </p>
+        </div>
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel}>Keep reading the BST</Button>

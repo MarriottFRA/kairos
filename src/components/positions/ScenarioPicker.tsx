@@ -21,12 +21,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import AddIcon from "@mui/icons-material/Add";
-import CheckIcon from "@mui/icons-material/Check";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
-import EditIcon from "@mui/icons-material/Edit";
-import LayersIcon from "@mui/icons-material/Layers";
-import SettingsIcon from "@mui/icons-material/Settings";
+import { Check, Layers, Pencil, Plus, Settings, Trash2 } from "lucide-react";
 import {
   Alert,
   Button,
@@ -41,11 +36,11 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
+  MenuDivider,
   MenuItem,
-  Stack,
   TextField,
-  Typography,
-} from "@mui/material";
+  iconSize,
+} from "@/components/ui";
 import { ScenarioDto } from "../../shared/positions/ipc";
 import {
   cloneScenario,
@@ -197,7 +192,7 @@ export default function ScenarioPicker({
   return (
     <>
       <ContextChip
-        icon={<LayersIcon />}
+        icon={<Layers size={19} />}
         label={selectedLabel}
         tooltip="Planning scenario — the what-if version positions are entered against"
         disabled={!ou}
@@ -212,13 +207,13 @@ export default function ScenarioPicker({
                 close();
               }}
             >
-              <ListItemIcon sx={{ minWidth: 32 }}>
-                {scenario.id === selectedId && <CheckIcon fontSize="small" />}
+              <ListItemIcon className="min-w-8">
+                {scenario.id === selectedId && <Check size={iconSize.small} />}
               </ListItemIcon>
               <ListItemText primary={scenario.label} />
             </MenuItem>
           )),
-          <Divider key="divider" />,
+          <MenuDivider key="divider" />,
           <MenuItem
             key="manage"
             onClick={() => {
@@ -227,8 +222,8 @@ export default function ScenarioPicker({
               close();
             }}
           >
-            <ListItemIcon sx={{ minWidth: 32 }}>
-              <SettingsIcon fontSize="small" />
+            <ListItemIcon className="min-w-8">
+              <Settings size={iconSize.small} />
             </ListItemIcon>
             <ListItemText primary="Manage scenarios…" />
           </MenuItem>,
@@ -248,7 +243,7 @@ export default function ScenarioPicker({
               <ListItem
                 key={scenario.id}
                 secondaryAction={
-                  <Stack direction="row" spacing={0.5}>
+                  <div className="flex gap-1">
                     <IconButton
                       size="small"
                       onClick={() => {
@@ -257,16 +252,16 @@ export default function ScenarioPicker({
                       }}
                       disabled={busy}
                     >
-                      <EditIcon fontSize="small" />
+                      <Pencil size={iconSize.small} />
                     </IconButton>
                     <IconButton
                       size="small"
                       onClick={() => void handleDelete(scenario)}
                       disabled={busy || scenariosForYear.length === 1}
                     >
-                      <DeleteOutlineIcon fontSize="small" />
+                      <Trash2 size={iconSize.small} />
                     </IconButton>
-                  </Stack>
+                  </div>
                 }
               >
                 {renamingId === scenario.id ? (
@@ -280,7 +275,7 @@ export default function ScenarioPicker({
                     }}
                     onBlur={() => void handleRename(scenario)}
                     autoFocus
-                    sx={{ mr: 6 }}
+                    className="mr-12"
                   />
                 ) : (
                   <ListItemText
@@ -291,19 +286,19 @@ export default function ScenarioPicker({
               </ListItem>
             ))}
             {scenariosForYear.length === 0 && (
-              <Typography variant="body2" sx={{ color: "text.secondary", py: 1 }}>
+              <p className="py-2 text-body2 text-muted">
                 No scenarios for {year} yet — create one below.
-              </Typography>
+              </p>
             )}
           </List>
 
-          <Divider sx={{ mt: 1, mb: 2 }} />
+          <Divider className="mb-4 mt-2" />
 
-          <Typography variant="overline" sx={{ color: "text.secondary" }}>
+          <span className="block text-overline text-muted">
             New scenario
-          </Typography>
+          </span>
 
-          <Stack spacing={2} sx={{ mt: 1 }}>
+          <div className="mt-2 flex flex-col gap-4">
             <TextField
               size="small"
               label="Name"
@@ -329,13 +324,11 @@ export default function ScenarioPicker({
               onChange={(event) => setNewSource(event.target.value)}
               disabled={busy}
               fullWidth
-              slotProps={{
-                // Shrunk because displayEmpty means the field always shows text.
-                inputLabel: { shrink: true },
-                select: {
-                  displayEmpty: true,
-                  renderValue: renderScenarioSourceValue(scenarios, "Empty"),
-                },
+              // displayEmpty means the field always shows text (and so the
+              // label stays shrunk).
+              SelectProps={{
+                displayEmpty: true,
+                renderValue: renderScenarioSourceValue(scenarios, "Empty"),
               }}
               helperText={
                 newSource
@@ -354,7 +347,7 @@ export default function ScenarioPicker({
               ]}
             </TextField>
 
-            <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
+            <div className="flex justify-end">
               <Button
                 variant="contained"
                 disableElevation
@@ -362,7 +355,7 @@ export default function ScenarioPicker({
                   busy ? (
                     <CircularProgress size={16} color="inherit" />
                   ) : (
-                    <AddIcon />
+                    <Plus />
                   )
                 }
                 onClick={() => void handleCreate()}
@@ -370,14 +363,14 @@ export default function ScenarioPicker({
               >
                 {newSource ? "Create & copy" : "Add"}
               </Button>
-            </Stack>
-          </Stack>
+            </div>
+          </div>
 
           {notice && (
             <Alert
               severity="success"
               onClose={() => setNotice(null)}
-              sx={{ mt: 2 }}
+              className="mt-4"
             >
               {notice}
             </Alert>

@@ -27,29 +27,28 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Checkbox from "@mui/material/Checkbox";
-import Chip from "@mui/material/Chip";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import LinearProgress from "@mui/material/LinearProgress";
-import Stack from "@mui/material/Stack";
-import Tab from "@mui/material/Tab";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Tabs from "@mui/material/Tabs";
-import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
-import RefreshIcon from "@mui/icons-material/Refresh";
+import { RefreshCw, ShieldUser } from "lucide-react";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Chip,
+  FormControlLabel,
+  LinearProgress,
+  Tab,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Tabs,
+  TextField,
+  Tooltip,
+  iconSize,
+} from "@/components/ui";
 import {
   adminAudit,
   adminDownloads,
@@ -178,64 +177,64 @@ export default function AdminPage() {
 
   if (!admin.visible) {
     return (
-      <Box sx={{ p: 3 }}>
+      <div className="p-6">
         <Alert severity="info">
           <AlertTitle>Support tools are off</AlertTitle>
           Turn them on under Settings → Support tools. They are only available to
           accounts with administrator access across the estate.
         </Alert>
-      </Box>
+      </div>
     );
   }
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1 }}>
-        <AdminPanelSettingsOutlinedIcon color="warning" />
-        <Typography variant="h4" sx={{ fontWeight: 600, flexGrow: 1 }}>
+    <div className="p-6">
+      <div className="mb-2 flex items-center gap-2">
+        <ShieldUser size={iconSize.medium} className="shrink-0 text-warning" />
+        <h4 className="grow text-h4 font-semibold">
           Estate administration
-        </Typography>
-        <Button startIcon={<RefreshIcon />} onClick={() => void refresh()} disabled={loading}>
+        </h4>
+        <Button startIcon={<RefreshCw />} onClick={() => void refresh()} disabled={loading}>
           Refresh
         </Button>
-      </Stack>
+      </div>
 
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <p className="mb-4 text-body2 text-muted">
         Read-only, with one exception: a support lease can be released from the
         Plans tab, whichever hotel it is at. Taking a lease, ownership transfer,
         archiving and deletion live on the Sync page beside the plan they act on.
-      </Typography>
+      </p>
 
-      <Tabs value={tab} onChange={(_event, next) => setTab(next as TabKey)} sx={{ mb: 2 }}>
+      <Tabs value={tab} onChange={(_event, next) => setTab(next as TabKey)} className="mb-4">
         <Tab value="plans" label="Plans" />
         <Tab value="hotels" label="Hotels" />
         <Tab value="downloads" label="Exports" />
         <Tab value="audit" label="Audit" />
       </Tabs>
 
-      {loading && <LinearProgress sx={{ mb: 2 }} />}
+      {loading && <LinearProgress className="mb-4" />}
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert severity="error" className="mb-4">
           {error}
         </Alert>
       )}
       {notice && (
-        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice(null)}>
+        <Alert severity="success" className="mb-4" onClose={() => setNotice(null)}>
           {notice}
         </Alert>
       )}
 
-      <Card variant="outlined" sx={{ borderRadius: 2, borderStyle: "dashed" }}>
+      <Card variant="outlined" className="rounded-lg border-dashed">
         <CardContent>
           {tab === "plans" && (
             <>
-              <Stack direction="row" spacing={2} sx={{ alignItems: "center", mb: 2 }}>
+              <div className="mb-4 flex items-center gap-4">
                 <TextField
                   size="small"
                   label="Hotel (OU)"
                   value={ouFilter}
                   onChange={(event) => setOuFilter(event.target.value)}
-                  sx={{ maxWidth: 200 }}
+                  className="max-w-[200px]"
                 />
                 <Tooltip title="Plans whose owner no longer meets the bar to own one. They keep their departments but lose the columns-and-blocks editor, which looks like a bug from their side.">
                   <FormControlLabel
@@ -248,7 +247,7 @@ export default function AdminPage() {
                     label="Owner no longer eligible"
                   />
                 </Tooltip>
-              </Stack>
+              </div>
 
               <Table size="small">
                 <TableHead>
@@ -268,13 +267,9 @@ export default function AdminPage() {
                       <TableCell>{plan.ou}</TableCell>
                       <TableCell>
                         {plan.label}
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{ display: "block" }}
-                        >
+                        <span className="block text-caption text-muted">
                           {plan.year}
-                        </Typography>
+                        </span>
                       </TableCell>
                       <TableCell>
                         {plan.ownerEmail ?? `user ${plan.ownerUserId}`}
@@ -282,7 +277,7 @@ export default function AdminPage() {
                           <Chip
                             size="small"
                             color="warning"
-                            sx={{ ml: 1 }}
+                            className="ml-2"
                             label="not eligible"
                           />
                         )}
@@ -294,7 +289,7 @@ export default function AdminPage() {
                         {plan.leaseHeldBy && (
                           <Chip
                             size="small"
-                            sx={{ ml: 1 }}
+                            className="ml-2"
                             label={`lease · ${plan.leaseHeldBy}`}
                           />
                         )}
@@ -359,10 +354,10 @@ export default function AdminPage() {
 
           {tab === "downloads" && (
             <>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              <p className="mb-4 text-body2 text-muted">
                 Every plan export any administrator has taken, with the reason
                 they gave. Twenty per day, per administrator, across the estate.
-              </Typography>
+              </p>
               <Table size="small">
                 <TableHead>
                   <TableRow>
@@ -446,7 +441,7 @@ export default function AdminPage() {
         onSubmit={(summary) => void handleReleaseLease(summary)}
         onClose={() => setReleaseFor(null)}
       />
-    </Box>
+    </div>
   );
 }
 
@@ -461,9 +456,9 @@ function Empty({
 }) {
   if (rows > 0 || loading) return null;
   return (
-    <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+    <p className="mt-4 text-body2 text-muted">
       No {what} to show.
-    </Typography>
+    </p>
   );
 }
 

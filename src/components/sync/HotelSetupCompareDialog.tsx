@@ -23,24 +23,22 @@
  * columns change places halfway down the list is worse than no diff.
  */
 
-import { useMemo, useState } from "react";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Divider from "@mui/material/Divider";
-import Stack from "@mui/material/Stack";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Typography from "@mui/material/Typography";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import { Fragment, useMemo, useState } from "react";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@/components/ui";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { StructureChange } from "../../shared/kairosSync/structureDoc";
 import { STRUCTURE_LABELS, fieldLabel } from "./HotelSetupCard";
 
@@ -161,12 +159,7 @@ export default function HotelSetupCompareDialog({
     <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="md" fullWidth>
       <DialogTitle>What&apos;s different</DialogTitle>
       <DialogContent dividers>
-        <Stack
-          direction="row"
-          spacing={2}
-          useFlexGap
-          sx={{ alignItems: "center", flexWrap: "wrap", mb: 2 }}
-        >
+        <div className="flex gap-4 items-center flex-wrap mb-4">
           <ToggleButtonGroup
             size="small"
             exclusive
@@ -177,13 +170,13 @@ export default function HotelSetupCompareDialog({
             <ToggleButton value="download">To download ({incoming.length})</ToggleButton>
             <ToggleButton value="local">Only here ({outgoing.length})</ToggleButton>
           </ToggleButtonGroup>
-        </Stack>
+        </div>
 
         {bothWays && filter === "both" && (
           // The state the card could describe but never resolve: a colleague
           // changed the hotel's copy while this machine changed its own, and
           // neither button on its own gets to a setup that has both.
-          <Alert severity="info" sx={{ mb: 2 }}>
+          <Alert severity="info" className="mb-4">
             <AlertTitle>Both copies have changed</AlertTitle>
             This hotel&apos;s setup and this computer&apos;s have each moved on
             since they last agreed.{" "}
@@ -194,12 +187,12 @@ export default function HotelSetupCompareDialog({
         )}
 
         {visible.length === 0 ? (
-          <Typography color="text.secondary">
+          <p className="text-body1 text-muted">
             Your setup matches the hotel&apos;s copy.
-          </Typography>
+          </p>
         ) : (
-          <Stack spacing={2} divider={<Divider flexItem />}>
-            {sections.map(([section, sectionRows]) => {
+          <div className="flex flex-col gap-4">
+            {sections.map(([section, sectionRows], index) => {
               const showAll = expanded.has(section);
               const shown = showAll
                 ? sectionRows
@@ -207,48 +200,47 @@ export default function HotelSetupCompareDialog({
               const hidden = sectionRows.length - shown.length;
 
               return (
-                <Box key={section}>
-                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                    {STRUCTURE_LABELS[section] ?? section}{" "}
-                    <Typography component="span" variant="caption" color="text.secondary">
-                      ({sectionRows.length})
-                    </Typography>
-                  </Typography>
+                <Fragment key={section}>
+                  {index > 0 && <Divider flexItem />}
+                  <div>
+                    <h6 className="text-subtitle2 mb-2">
+                      {STRUCTURE_LABELS[section] ?? section}{" "}
+                      <span className="text-caption text-muted">
+                        ({sectionRows.length})
+                      </span>
+                    </h6>
 
-                  <Stack spacing={1.5}>
-                    {shown.map((row) => (
-                      <ChangeRow
-                        key={`${row.side}:${row.change.section}:${row.change.key}`}
-                        row={row}
-                      />
-                    ))}
-                  </Stack>
+                    <div className="flex flex-col gap-3">
+                      {shown.map((row) => (
+                        <ChangeRow
+                          key={`${row.side}:${row.change.section}:${row.change.key}`}
+                          row={row}
+                        />
+                      ))}
+                    </div>
 
-                  {hidden > 0 && (
-                    <Button
-                      size="small"
-                      sx={{ mt: 1 }}
-                      onClick={() =>
-                        setExpanded((current) => new Set(current).add(section))
-                      }
-                    >
-                      Show {hidden} more
-                    </Button>
-                  )}
-                </Box>
+                    {hidden > 0 && (
+                      <Button
+                        size="small"
+                        className="mt-2"
+                        onClick={() =>
+                          setExpanded((current) => new Set(current).add(section))
+                        }
+                      >
+                        Show {hidden} more
+                      </Button>
+                    )}
+                  </div>
+                </Fragment>
               );
             })}
-          </Stack>
+          </div>
         )}
 
         {visible.length > 0 && (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ display: "block", mt: 2 }}
-          >
+          <span className="text-caption text-muted block mt-4">
             Everything not listed here is the same on both.
-          </Typography>
+          </span>
         )}
       </DialogContent>
       <DialogActions>
@@ -294,49 +286,37 @@ function ChangeRow({ row }: { row: CompareRow }) {
   const note = wholeRowNote(change, side);
 
   return (
-    <Box>
-      <Stack
-        direction="row"
-        spacing={1}
-        useFlexGap
-        sx={{ alignItems: "center", flexWrap: "wrap" }}
-      >
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+    <div>
+      <div className="flex gap-2 items-center flex-wrap">
+        <p className="text-body2 font-semibold">
           {change.label}
-        </Typography>
+        </p>
         <Chip
           size="small"
           variant="outlined"
           color={side === "download" ? "info" : "warning"}
-          icon={side === "download" ? <ArrowBackIcon /> : <ArrowForwardIcon />}
+          icon={side === "download" ? <ArrowLeft /> : <ArrowRight />}
           label={kindLabel(change, side)}
         />
-      </Stack>
+      </div>
 
       {note ? (
-        <Typography variant="caption" color="text.secondary">
+        <span className="text-caption text-muted">
           {note}
-        </Typography>
+        </span>
       ) : (
-        <Box
-          sx={{
-            mt: 0.5,
-            display: "grid",
-            // The label column is fixed so the two value columns line up down
-            // the whole list, which is what makes it scannable.
-            gridTemplateColumns: "minmax(120px, 0.8fr) 1fr 1fr",
-            columnGap: 1.5,
-            rowGap: 0.25,
-            alignItems: "baseline",
-          }}
+        <div
+          // The label column is fixed so the two value columns line up down
+          // the whole list, which is what makes it scannable.
+          className="mt-1 grid grid-cols-[minmax(120px,0.8fr)_1fr_1fr] items-baseline gap-x-3 gap-y-0.5"
         >
-          <Typography variant="caption" color="text.secondary" />
-          <Typography variant="caption" color="text.secondary">
+          <span className="text-caption text-muted" />
+          <span className="text-caption text-muted">
             This computer
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
+          </span>
+          <span className="text-caption text-muted">
             The hotel
-          </Typography>
+          </span>
 
           {(change.fields ?? []).map((diff) => {
             // `base` is whichever document the merge started from, so it is the
@@ -345,31 +325,28 @@ function ChangeRow({ row }: { row: CompareRow }) {
             const mine = side === "download" ? diff.base : diff.incoming;
             const theirs = side === "download" ? diff.incoming : diff.base;
             return (
-              <Box key={diff.field} sx={{ display: "contents" }}>
-                <Typography variant="caption" color="text.secondary">
+              <div key={diff.field} className="contents">
+                <span className="text-caption text-muted">
                   {fieldLabel(diff.field)}
-                </Typography>
-                <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
+                </span>
+                <p className="text-body2 break-words">
                   {mine}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ wordBreak: "break-word", fontWeight: 500 }}
-                >
+                </p>
+                <p className="text-body2 break-words font-medium">
                   {theirs}
-                </Typography>
-              </Box>
+                </p>
+              </div>
             );
           })}
 
           {change.moreFields ? (
-            <Typography variant="caption" color="text.secondary" sx={{ gridColumn: "1 / -1" }}>
+            <span className="col-span-full text-caption text-muted">
               …and {change.moreFields} more{" "}
               {change.moreFields === 1 ? "field" : "fields"}.
-            </Typography>
+            </span>
           ) : null}
-        </Box>
+        </div>
       )}
-    </Box>
+    </div>
   );
 }

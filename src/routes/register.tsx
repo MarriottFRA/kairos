@@ -6,146 +6,90 @@
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { brokerErrorCode, describeBrokerError } from "../services/auth";
+import { ArrowLeft, CircleCheck, Mail, UserPlus } from "lucide-react";
 import {
   Alert,
-  Box,
-  Button,
-  Card,
   CardContent,
   CircularProgress,
   IconButton,
   InputAdornment,
-  Stack,
   TextField,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
-import { alpha, styled, useTheme, keyframes } from "@mui/material/styles";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import EmailIcon from "@mui/icons-material/Email";
-import PersonAddAltRoundedIcon from "@mui/icons-material/PersonAddAltRounded";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+  cn,
+  iconSize,
+  type IconButtonProps,
+  type TextFieldProps,
+} from "@/components/ui";
 import AccountPortalActions from "../components/account/AccountPortalActions";
-
-// ────────────────────────────────────────────────────────────
-// ANIMATIONS
-// ────────────────────────────────────────────────────────────
-
-const successPulse = keyframes`
-  0% { transform: scale(0.8); opacity: 0; }
-  50% { transform: scale(1.1); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
-`;
+// ANIMATIONS — the success pulse keyframes live in the stylesheet.
+import "./authScene.css";
 
 // ────────────────────────────────────────────────────────────
 // STYLED COMPONENTS
 // ────────────────────────────────────────────────────────────
 
-const PageRoot = styled("div")(({ theme }) => ({
-  minHeight: "100vh",
-  position: "relative",
-  overflow: "hidden",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
+function PageRoot({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_top_left,#eef4f3_0%,#f4f6f8_45%,#f4f6f8_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,#10202a_0%,#0a0d13_45%,#0a0d13_100%)]">
+      {children}
+    </div>
+  );
+}
 
-  background: theme.palette.mode === "dark"
-    ? `radial-gradient(ellipse at top left, #10202a 0%, #0a0d13 45%, #0a0d13 100%)`
-    : `radial-gradient(ellipse at top left, #eef4f3 0%, #f4f6f8 45%, #f4f6f8 100%)`,
-}));
+function StyledCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="auth-card relative box-border w-full max-w-[480px] overflow-visible rounded-[24px] border border-solid border-primary/14 bg-white/90 text-fg backdrop-blur-[20px] backdrop-saturate-[140%] dark:border-primary/18 dark:bg-[#0f141d]/82">
+      {children}
+    </div>
+  );
+}
 
-const StyledCard = styled(Card)(({ theme }) => ({
-  width: "100%",
-  maxWidth: 480,
-  borderRadius: 24,
-  position: "relative",
-  overflow: "visible",
-  backdropFilter: "blur(20px) saturate(140%)",
-  background: theme.palette.mode === "dark"
-    ? alpha("#0f141d", 0.82)
-    : alpha("#ffffff", 0.9),
-  border: `1px solid ${alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.18 : 0.14)}`,
-  boxShadow: theme.palette.mode === "dark"
-    ? `0 40px 90px -30px rgba(0,0,0,0.6), inset 0 1px 0 ${alpha("#ffffff", 0.06)}`
-    : `0 40px 90px -30px ${alpha(theme.palette.primary.main, 0.18)}, inset 0 1px 0 ${alpha("#ffffff", 0.9)}`,
-}));
+// The field's box is the element marked [data-field-box]; its outline is the
+// <fieldset> inside it. The focused outline (2px primary) is the field's own.
+function StyledTextField({ className, ...props }: TextFieldProps) {
+  return (
+    <TextField
+      className={cn(
+        "[&_[data-field-box]]:rounded-2xl [&_[data-field-box]]:bg-paper/50 [&_[data-field-box]]:backdrop-blur-[10px] [&_[data-field-box]]:transition-all [&_[data-field-box]]:duration-300 [&_[data-field-box]]:ease-[cubic-bezier(0.23,1,0.32,1)] dark:[&_[data-field-box]]:bg-paper/10",
+        "[&_[data-field-box]:hover]:bg-paper/60 dark:[&_[data-field-box]:hover]:bg-paper/15",
+        "[&_[data-field-box]:focus-within]:bg-paper/70 [&_[data-field-box]:focus-within]:ring-3 [&_[data-field-box]:focus-within]:ring-primary/10 dark:[&_[data-field-box]:focus-within]:bg-paper/20",
+        "[&_fieldset]:border-fg-alpha-30 [&_fieldset]:transition-[border-color] [&_fieldset]:duration-300 [&:hover:not(:focus-within)_fieldset]:border-primary/40",
+        className
+      )}
+      {...props}
+    />
+  );
+}
 
-const StyledTextField = styled(TextField)(({ theme }) => ({
-  "& .MuiOutlinedInput-root": {
-    borderRadius: 16,
-    backgroundColor: alpha(theme.palette.background.paper, theme.palette.mode === "dark" ? 0.1 : 0.5),
-    backdropFilter: "blur(10px)",
-    transition: "all 0.3s cubic-bezier(0.23, 1, 0.32, 1)",
+function PremiumButton({
+  className,
+  children,
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "auth-premium-button relative box-border inline-flex w-full min-w-16 cursor-pointer select-none items-center justify-center overflow-hidden rounded-xl bg-primary px-8 py-[14px] font-sans text-[1rem] font-semibold leading-[1.75] tracking-[0.2px] text-primary-fg outline-none transition-all duration-200 ease-[ease] hover:-translate-y-px hover:brightness-[1.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 disabled:pointer-events-none disabled:cursor-default disabled:bg-disabled-bg disabled:fg-alpha-26",
+        className
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
 
-    "&:hover": {
-      backgroundColor: alpha(theme.palette.background.paper, theme.palette.mode === "dark" ? 0.15 : 0.6),
-    },
-
-    "&.Mui-focused": {
-      backgroundColor: alpha(theme.palette.background.paper, theme.palette.mode === "dark" ? 0.2 : 0.7),
-      boxShadow: `0 0 0 3px ${alpha(theme.palette.primary.main, 0.1)}`,
-    },
-  },
-
-  "& .MuiOutlinedInput-notchedOutline": {
-    borderColor: alpha(theme.palette.divider, 0.3),
-    transition: "border-color 0.3s",
-  },
-
-  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": {
-    borderColor: alpha(theme.palette.primary.main, 0.4),
-  },
-
-  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": {
-    borderColor: theme.palette.primary.main,
-    borderWidth: 2,
-  },
-}));
-
-const PremiumButton = styled(Button)(({ theme }) => ({
-  borderRadius: 12,
-  textTransform: "none",
-  fontWeight: 600,
-  fontSize: "1rem",
-  letterSpacing: 0.2,
-  padding: "14px 32px",
-  position: "relative",
-  overflow: "hidden",
-  background: theme.palette.primary.main,
-  color: theme.palette.primary.contrastText,
-  boxShadow: `0 10px 34px -14px ${alpha(theme.palette.primary.main, 0.9)}`,
-  transition: "all 0.2s ease",
-
-  "&:hover": {
-    background: theme.palette.primary.main,
-    filter: "brightness(1.06)",
-    transform: "translateY(-1px)",
-  },
-
-  "&:active": {
-    transform: "translateY(0)",
-  },
-
-  "&:disabled": {
-    background: alpha(theme.palette.action.disabled, 0.12),
-    color: alpha(theme.palette.text.primary, 0.26),
-  },
-}));
-
-const BackButton = styled(IconButton)(({ theme }) => ({
-  position: "absolute",
-  top: 20,
-  left: 20,
-  backgroundColor: alpha(theme.palette.background.paper, 0.1),
-  backdropFilter: "blur(10px)",
-  border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-  transition: "all 0.3s",
-
-  "&:hover": {
-    backgroundColor: alpha(theme.palette.background.paper, 0.2),
-    transform: "translateX(-4px)",
-  },
-}));
+function BackButton({ className, ...props }: IconButtonProps) {
+  return (
+    <IconButton
+      className={cn(
+        "absolute left-5 top-5 border border-solid border-fg-alpha-20 bg-paper/10 backdrop-blur-[10px] transition-all duration-300 hover:-translate-x-1 hover:bg-paper/20",
+        className
+      )}
+      {...props}
+    />
+  );
+}
 
 // ────────────────────────────────────────────────────────────
 // MAIN COMPONENT
@@ -158,7 +102,6 @@ interface RegisterFormData {
 export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
-  const theme = useTheme();
 
   // Verified company email from the Microsoft entrance (router state); if absent
   // (deep link / back), we verify in place before requesting the account.
@@ -253,134 +196,58 @@ export default function Register() {
     <PageRoot>
       {/* Back button */}
       <BackButton onClick={() => navigate("/")} aria-label="Go back">
-        <ArrowBackIcon />
+        <ArrowLeft size={iconSize.medium} />
       </BackButton>
       {/* Main content */}
-      <Box sx={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 480, px: 2 }}>
-        <StyledCard elevation={0}>
-          <CardContent sx={{ p: 5 }}>
+      <div className="relative z-[1] w-full max-w-[480px] px-4">
+        <StyledCard>
+          <CardContent className="p-10">
             {success ? (
               // Success state
-              (<Stack
-                spacing={3}
-                sx={{
-                  alignItems: "center",
-                  py: 4
-                }}>
-                <Box
-                  sx={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: "50%",
-                    background: `linear-gradient(135deg, #10b981, #059669)`,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    animation: `${successPulse} 0.6s ease-out`,
-                    boxShadow: `0 20px 40px rgba(16, 185, 129, 0.3)`,
-                  }}
-                >
-                  <CheckCircleIcon sx={{ fontSize: 48, color: "#ffffff" }} />
-                </Box>
-                <Typography
-                  variant="h5"
-                  sx={{
-                    fontWeight: 700,
-                    background: `linear-gradient(135deg, #10b981, #059669)`,
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                  }}
-                >
+              (<div className="flex flex-col items-center gap-6 py-8">
+                <div className="auth-success-pulse flex size-20 items-center justify-center rounded-full bg-[linear-gradient(135deg,#10b981,#059669)] shadow-[0_20px_40px_rgba(16,185,129,0.3)]">
+                  <CircleCheck size={48} color="#ffffff" />
+                </div>
+                <h5 className="bg-[linear-gradient(135deg,#10b981,#059669)] bg-clip-text text-h5 font-bold [-webkit-text-fill-color:transparent]">
                   Account requested
-                </Typography>
-                <Typography
-                  variant="body1"
-                  align="center"
-                  sx={{
-                    color: "text.secondary"
-                  }}
-                >
+                </h5>
+                <p className="text-center text-body1 text-muted">
                   Your account still needs to be approved before you can sign in.
                   Track it — and request the hotels and departments you need — on
                   the Atlas portal.
-                </Typography>
+                </p>
                 <AccountPortalActions label="Open Atlas portal" fullWidth />
-                <Typography
-                  variant="caption"
-                  align="center"
-                  sx={{ color: "text.secondary", opacity: 0.8 }}
-                >
+                <span className="text-center text-caption text-muted opacity-80">
                   This opens in your default web browser. You'll also approve this
                   device on your first sign-in here.
-                </Typography>
+                </span>
                 <PremiumButton
-                  fullWidth
-                  size="large"
                   onClick={() => navigate("/login")}
-                  sx={{ mt: 1, color: "white" }}
+                  className="text-white"
                 >
                   Back to sign in
                 </PremiumButton>
-              </Stack>)
+              </div>)
             ) : (
               // Registration form
               (<>
                 {/* Header */}
-                <Box sx={{ textAlign: "center", mb: 4 }}>
-                  <Box
-                    sx={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: "20%",
-                      background: theme.palette.primary.main,
-                      boxShadow: `0 20px 40px ${alpha(theme.palette.primary.main, 0.4)}`,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      margin: "0 auto 16px",
-                    }}
-                  >
-                    <PersonAddAltRoundedIcon sx={{ color: theme.palette.primary.contrastText, fontSize: 28 }} />
-                  </Box>
-                  <Typography
-                    variant="h4"
-                    sx={{
-                      fontWeight: 800,
-                      fontSize: "2rem",
-                      lineHeight: 1.1,
-                      mb: 1,
-                      background:
-                        theme.palette.mode === "dark"
-                          ? `linear-gradient(135deg, #ffffff, ${theme.palette.primary.main})`
-                          : `linear-gradient(135deg, #0f1620, ${theme.palette.primary.main})`,
-                      WebkitBackgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                    }}
-                  >
+                <div className="mb-8 text-center">
+                  <div className="auth-icon-tile mx-auto mb-4 flex size-14 items-center justify-center rounded-[20%] bg-primary">
+                    <UserPlus size={28} className="text-primary-fg" />
+                  </div>
+                  <h4 className="mb-2 bg-[linear-gradient(135deg,#0f1620,var(--primary))] bg-clip-text text-[2rem] font-extrabold leading-[1.1] tracking-[0.00735em] [-webkit-text-fill-color:transparent] dark:bg-[linear-gradient(135deg,#ffffff,var(--primary))]">
                     Create Account
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: theme.palette.text.secondary,
-                      opacity: 0.8,
-                      fontSize: "0.875rem",
-                    }}
-                  >
+                  </h4>
+                  <p className="text-body2 text-muted opacity-80">
                     Create your account to get started
-                  </Typography>
-                </Box>
+                  </p>
+                </div>
                 {/* Error alert */}
                 {error && (
                   <Alert
                     severity="error"
-                    sx={{
-                      mb: 3,
-                      borderRadius: 4,
-                      background: alpha("#ef4444", 0.08),
-                      border: `1px solid ${alpha("#ef4444", 0.2)}`,
-                      backdropFilter: "blur(10px)",
-                    }}
+                    className="mb-6 rounded-2xl border border-solid border-[#ef4444]/20 bg-[#ef4444]/8 backdrop-blur-[10px]"
                     onClose={() => {
                       setError(null);
                       setErrorIsAccountRelated(false);
@@ -388,38 +255,33 @@ export default function Register() {
                   >
                     {error}
                     {errorIsAccountRelated && (
-                      <Box sx={{ mt: 1.5 }}>
+                      <div className="mt-3">
                         <AccountPortalActions label="Sort this out on Atlas" dense />
-                      </Box>
+                      </div>
                     )}
                   </Alert>
                 )}
                 {/* Microsoft-gated: verify company identity to request an account */}
                 {!msVerified ? (
-                  <Stack spacing={3}>
-                    <Typography
-                      variant="body2"
-                      sx={{ textAlign: "center", color: theme.palette.text.secondary }}
-                    >
+                  <div className="flex flex-col gap-6">
+                    <p className="text-center text-body2 text-muted">
                       Verify your company Marriott SSO account to request an account.
-                    </Typography>
+                    </p>
                     <PremiumButton
-                      fullWidth
-                      size="large"
                       onClick={handleMicrosoftVerify}
                       disabled={msVerifying}
-                      sx={{ color: "white" }}
+                      className="text-white"
                     >
                       {msVerifying ? (
-                        <CircularProgress size={24} sx={{ color: "white" }} />
+                        <CircularProgress size={24} color="inherit" className="text-white" />
                       ) : (
                         "Register with Marriott SSO"
                       )}
                     </PremiumButton>
-                  </Stack>
+                  </div>
                 ) : (
                 <form onSubmit={handleSubmit}>
-                  <Stack spacing={3}>
+                  <div className="flex flex-col gap-6">
                     {/* Email field (verified via Microsoft — read-only) */}
                     <StyledTextField
                       fullWidth
@@ -427,77 +289,57 @@ export default function Register() {
                       type="email"
                       value={formData.email}
                       helperText="Verified via Marriott SSO"
-                      slotProps={{
-                        input: {
-                          readOnly: true,
-                          startAdornment: (
-                            <InputAdornment position="start">
-                              <EmailIcon sx={{ color: "text.secondary" }} />
-                            </InputAdornment>
-                          ),
-                          endAdornment: (
-                            <InputAdornment position="end">
-                              <CheckCircleIcon fontSize="small" sx={{ color: "#10b981" }} />
-                            </InputAdornment>
-                          ),
-                        },
-                      }}
+                      readOnly
+                      startAdornment={
+                        <InputAdornment position="start">
+                          <Mail size={iconSize.medium} className="text-muted" />
+                        </InputAdornment>
+                      }
+                      endAdornment={
+                        <InputAdornment position="end">
+                          <CircleCheck size={iconSize.small} color="#10b981" />
+                        </InputAdornment>
+                      }
                     />
 
-                    <Typography
-                      variant="body2"
-                      sx={{ textAlign: "center", color: theme.palette.text.secondary }}
-                    >
+                    <p className="text-center text-body2 text-muted">
                       No password needed — your Marriott SSO identity is your
                       credential. An administrator will approve your account.
-                    </Typography>
+                    </p>
 
                     {/* Submit button */}
                     <PremiumButton
-                      fullWidth
                       type="submit"
-                      size="large"
                       disabled={loading}
-                      sx={{ mt: 1, color: "white" }}
+                      className="text-white"
                     >
                       {loading ? (
-                        <CircularProgress size={24} sx={{ color: "white" }} />
+                        <CircularProgress size={24} color="inherit" className="text-white" />
                       ) : (
                         "Request Account"
                       )}
                     </PremiumButton>
-                  </Stack>
+                  </div>
                 </form>
                 )}
                 {/* Sign in link */}
-                <Box sx={{ textAlign: "center", mt: 3 }}>
-                  <Typography variant="body2" sx={{
-                    color: "text.secondary"
-                  }}>
+                <div className="mt-6 text-center">
+                  <p className="text-body2 text-muted">
                     Already have an account?{" "}
-                    <Button
+                    <button
+                      type="button"
                       onClick={() => navigate("/login")}
-                      sx={{
-                        textTransform: "none",
-                        fontWeight: 600,
-                        color: theme.palette.primary.main,
-                        p: 0,
-                        minWidth: "auto",
-                        "&:hover": {
-                          background: "transparent",
-                          textDecoration: "underline",
-                        },
-                      }}
+                      className="inline-flex cursor-pointer items-center justify-center p-0 align-middle font-sans text-[0.875rem] font-semibold leading-[1.75] tracking-[0.02857em] text-primary outline-none hover:underline focus-visible:underline"
                     >
                       Sign in
-                    </Button>
-                  </Typography>
-                </Box>
+                    </button>
+                  </p>
+                </div>
               </>)
             )}
           </CardContent>
         </StyledCard>
-      </Box>
+      </div>
     </PageRoot>
   );
 }

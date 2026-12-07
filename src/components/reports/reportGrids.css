@@ -1,0 +1,165 @@
+/*
+ * The report grids: ReportGrid, FteReconciliation, StaffingOverview,
+ * PositionBridge and StaffingStatistics. Each gives its KGrid one class and
+ * styles its own cell / row classes under it.
+ *
+ * Row tints are background-image gradients, not background-color, so they
+ * composite over the grid's own opaque pinned-cell backgrounds.
+ */
+
+.rep-grid,
+.fte-grid,
+.staff-grid,
+.bridge-grid,
+.ss-grid {
+  border-radius: 8px;
+}
+
+/* A column group's band reads as the heading of the columns under it. */
+.rep-grid .kgrid-group-header-cell,
+.rep-grid .kgrid-group-header-cell .kgrid-header-title,
+.fte-grid .kgrid-group-header-cell,
+.fte-grid .kgrid-group-header-cell .kgrid-header-title,
+.staff-grid .kgrid-group-header-cell,
+.staff-grid .kgrid-group-header-cell .kgrid-header-title,
+.ss-grid .kgrid-group-header-cell,
+.ss-grid .kgrid-group-header-cell .kgrid-header-title {
+  font-weight: 700;
+}
+
+/* Figures, and the totals the grid prints on group rows and in the footer. */
+.rep-grid .rep-cell--num,
+.fte-grid .fte-cell--num,
+.fte-grid .kgrid-cell--agg,
+.staff-grid .staff-cell--num,
+.staff-grid .kgrid-cell--agg,
+.bridge-grid .bridge-cell--num,
+.bridge-grid .kgrid-cell--agg,
+.ss-grid .ss-num {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+/* ── ReportGrid ── */
+.rep-grid .rep-cell--total {
+  font-weight: 700;
+}
+.rep-grid .rep-cell--good {
+  color: var(--success);
+}
+.rep-grid .rep-cell--bad {
+  color: var(--error);
+}
+/*
+ * The stacked cell: the figure on top, the difference as a quieter
+ * second line, both right-aligned so each reads as its own column.
+ */
+.rep-grid .rep-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  line-height: 1.2;
+}
+.rep-grid .rep-stack__delta {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  min-height: 0.9rem;
+  color: var(--disabled);
+}
+.rep-grid .rep-delta--good {
+  color: var(--success);
+  opacity: 0.9;
+}
+.rep-grid .rep-delta--bad {
+  color: var(--error);
+  opacity: 0.9;
+}
+.rep-grid .rep-row--header,
+.rep-grid .rep-row--header .kgrid-pin {
+  background-image: linear-gradient(var(--hover), var(--hover));
+}
+.rep-grid .rep-row--header,
+.rep-grid .rep-row--spacer {
+  border-bottom-color: transparent;
+}
+.rep-grid .rep-row--measure .kgrid-cell {
+  cursor: pointer;
+}
+.rep-grid .rep-row--selected,
+.rep-grid .rep-row--selected .kgrid-pin {
+  background-image: linear-gradient(var(--selected), var(--selected));
+}
+
+/* ── FteReconciliation ── */
+.fte-grid .fte-cell--diff {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+/* ── StaffingOverview ── */
+.staff-grid .staff-cell--good {
+  color: var(--success);
+}
+.staff-grid .staff-cell--bad {
+  color: var(--error);
+}
+
+/* ── PositionBridge ── */
+.bridge-grid .bridge-cell--subtotal {
+  font-weight: 700;
+  background-color: var(--hover);
+}
+.bridge-grid .bridge-cell--good {
+  color: var(--success);
+}
+.bridge-grid .bridge-cell--bad {
+  color: var(--error);
+}
+.bridge-grid .bridge-row--selected,
+.bridge-grid .bridge-row--selected .kgrid-pin {
+  background-image: linear-gradient(var(--selected), var(--selected));
+}
+.bridge-grid .kgrid-cell {
+  cursor: pointer;
+}
+
+/* ── StaffingStatistics ── */
+.ss-grid .ss-row--hotel {
+  font-weight: 700;
+}
+.ss-grid .ss-row--hotel,
+.ss-grid .ss-row--hotel .kgrid-pin {
+  background-image: linear-gradient(var(--selected), var(--selected));
+}
+.ss-grid .ss-row--group {
+  font-weight: 600;
+}
+.ss-grid .ss-row--group,
+.ss-grid .ss-row--group .kgrid-pin {
+  background-image: linear-gradient(var(--hover), var(--hover));
+}
+.ss-grid .ss-row--position .ss-num,
+.ss-grid .ss-row--other .ss-num {
+  color: var(--muted);
+}
+/* The hotel total is a pinned row: it sits in the flow of its sticky band. */
+.ss-grid .kgrid-pinned-rows .kgrid-row {
+  position: relative;
+}
+/* The grade-mixing mark: a corner triangle (cells are positioned already). */
+.ss-grid .ss-mix::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-top: 8px solid var(--warning);
+}
+.ss-grid .ss-mix--error::after {
+  border-top-color: var(--error);
+}

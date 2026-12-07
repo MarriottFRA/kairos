@@ -17,11 +17,13 @@ const bundledModules = [
   '@react-three/fiber',
   '@react-three/drei',
   // UI libraries (renderer only)
-  '@mui/x-data-grid-premium',
-  '@mui/material',
-  '@mui/icons-material',
-  '@emotion/react',
-  '@emotion/styled',
+  '@base-ui/react',
+  'lucide-react',
+  '@tanstack/react-table',
+  '@tanstack/react-virtual',
+  'clsx',
+  'tailwind-merge',
+  'class-variance-authority',
   // React and related (renderer only)
   'react',
   'react-dom',
@@ -35,8 +37,7 @@ const bundledModules = [
   // "Cannot find module 'fflate'".
   'fflate',
   'uuid',
-  '@faker-js/faker',
-  '@fontsource/roboto'
+  '@faker-js/faker'
 ];
 
 // Native modules that MUST be externalized (cannot be bundled)

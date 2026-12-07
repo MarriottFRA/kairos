@@ -1,12 +1,13 @@
 /**
- * KpiSeriesGrid — the DataGridPremium that shows a KPI driver's resolved
+ * KpiSeriesGrid — the KGrid that shows a KPI driver's resolved
  * series: one row per dept_key (a single "All" row for EXPLICIT, one row per
  * department for POSITION), with the 12 monthly values and an annual total.
  */
 
 import { useMemo } from "react";
-import Box from "@mui/material/Box";
-import { DataGridPremium, GridColDef } from "@mui/x-data-grid-premium";
+import { KGrid } from "@/components/kgrid";
+import type { GridColDef } from "@/components/kgrid";
+import "./kpiDrivers.css";
 import {
   KPI_EXPLICIT_DEPT_KEY,
   KpiDriverSeries,
@@ -75,8 +76,9 @@ export default function KpiSeriesGrid({
   }, []);
 
   return (
-    <Box sx={{ height, width: "100%" }}>
-      <DataGridPremium
+    <div className="w-full" style={{ height }}>
+      <KGrid
+        className="kpi-series-grid"
         rows={rows}
         columns={columns}
         density="compact"
@@ -84,8 +86,7 @@ export default function KpiSeriesGrid({
         hideFooter
         rowBufferPx={200}
         initialState={{ pinnedColumns: { left: ["dept"], right: ["total"] } }}
-        sx={{ "& .MuiDataGrid-columnHeaderTitle": { fontWeight: 600 } }}
       />
-    </Box>
+    </div>
   );
 }

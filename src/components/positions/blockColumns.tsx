@@ -9,16 +9,14 @@
  */
 
 import { useEffect, useRef } from "react";
-import Box from "@mui/material/Box";
-import IconButton from "@mui/material/IconButton";
-import Tooltip from "@mui/material/Tooltip";
-import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
-import {
+import { Settings } from "lucide-react";
+import { IconButton, Tooltip } from "@/components/ui";
+import { useGridApiContext } from "@/components/kgrid";
+import type {
   GridColDef,
   GridColumnGroupingModel,
   GridRenderEditCellParams,
-  useGridApiContext,
-} from "@mui/x-data-grid-premium";
+} from "@/components/kgrid";
 import { BlockDto } from "../../shared/blocks/ipc";
 import { AccountOption, DepartmentOption } from "../../shared/mappingTables/types";
 import {
@@ -88,11 +86,11 @@ function BlockAccountEditCell(
       autoFocus
       openOnFocus
       variant="standard"
-      sx={{ px: 1 }}
+      className="px-2"
       onChange={(code) => {
         void Promise.resolve(
-          apiRef.current.setEditCellValue({ id, field, value: code })
-        ).then(() => apiRef.current.stopCellEditMode({ id, field }));
+          apiRef.current?.setEditCellValue({ id, field, value: code })
+        ).then(() => apiRef.current?.stopCellEditMode({ id, field }));
       }}
     />
   );
@@ -121,11 +119,11 @@ function BlockDepartmentEditCell(
       autoFocus
       openOnFocus
       variant="standard"
-      sx={{ px: 1 }}
+      className="px-2"
       onChange={(code) => {
         void Promise.resolve(
-          apiRef.current.setEditCellValue({ id, field, value: code })
-        ).then(() => apiRef.current.stopCellEditMode({ id, field }));
+          apiRef.current?.setEditCellValue({ id, field, value: code })
+        ).then(() => apiRef.current?.stopCellEditMode({ id, field }));
       }}
     />
   );
@@ -279,48 +277,14 @@ const RULE_RATE_MONTHS = [
 /** Same two-line header treatment as the catalog columns (columnFactory). */
 function renderBlockHeader(short: string, unit: string) {
   return () => (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "flex-end",
-        lineHeight: 1.15,
-        overflow: "hidden",
-        width: "100%",
-      }}
-    >
-      <Box
-        component="span"
-        sx={{
-          fontWeight: 600,
-          fontSize: "0.8125rem",
-          whiteSpace: "normal",
-          textAlign: "right",
-          display: "-webkit-box",
-          WebkitBoxOrient: "vertical",
-          WebkitLineClamp: 2,
-          overflow: "hidden",
-        }}
-      >
+    <div className="flex w-full flex-col items-end justify-center overflow-hidden leading-[1.15]">
+      <span className="line-clamp-2 whitespace-normal text-right text-[0.8125rem] font-semibold">
         {short}
-      </Box>
-      <Box
-        component="span"
-        sx={{
-          fontSize: "0.625rem",
-          fontWeight: 500,
-          letterSpacing: "0.04em",
-          color: "text.disabled",
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          maxWidth: "100%",
-        }}
-      >
+      </span>
+      <span className="max-w-full truncate text-[0.625rem] font-medium tracking-[0.04em] text-disabled">
         {unit}
-      </Box>
-    </Box>
+      </span>
+    </div>
   );
 }
 
@@ -366,7 +330,7 @@ export function buildBlockColumns(
         // Everything below is loop-invariant — it depends on the block and the
         // slot index, never on the row — so it is built once per column instead
         // of per cell per render. `cellClassName` and `renderCell` are two of
-        // the hottest callbacks MUI has.
+        // the hottest callbacks the grid has.
         const numClass = index === 0 ? "pos-cell--num pos-cell--sectionStart" : "pos-cell--num";
         const mutedClass = `${numClass} pos-cell--derived`;
         const notInPoolTitle = ruled
@@ -409,9 +373,9 @@ export function buildBlockColumns(
                 : notInPoolTitle;
             return (
               <Tooltip title={title}>
-                <Box component="span" sx={{ color: "text.disabled" }}>
+                <span className="text-disabled">
                   {effective > 0 ? WEIGHT_FORMAT.format(effective) : "—"}
-                </Box>
+                </span>
               </Tooltip>
             );
           },
@@ -464,9 +428,9 @@ export function buildBlockColumns(
                     : "Worked out from last year's closing, per person. Type a figure here to use it instead — 0 means nothing brought forward."
                 }
               >
-                <Box component="span" sx={{ color: "text.disabled" }}>
+                <span className="text-disabled">
                   {ctx.numberFormat.format(workedOut)}
-                </Box>
+                </span>
               </Tooltip>
             );
           },
@@ -591,9 +555,9 @@ export function buildBlockColumns(
         const override = typeof params.value === "string" ? params.value : "";
         if (override) return <span>{override}</span>;
         return (
-          <Box component="span" sx={{ color: "text.disabled" }}>
+          <span className="text-disabled">
             {defaultAccount || "—"}
-          </Box>
+          </span>
         );
       },
     });
@@ -629,9 +593,9 @@ export function buildBlockColumns(
           const override = typeof params.value === "string" ? params.value : "";
           if (!override) {
             return (
-              <Box component="span" sx={{ color: "text.disabled" }}>
+              <span className="text-disabled">
                 —
-              </Box>
+              </span>
             );
           }
           // Show the name so the cell reads like the grid's own Department
@@ -711,30 +675,10 @@ export function buildBlockGroupingEntries(
     headerName: block.label,
     headerClassName: "pos-band--blocks pos-band",
     renderHeaderGroup: () => (
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 0.75,
-          width: "100%",
-        }}
-      >
-        <Box
-          component="span"
-          sx={{
-            minWidth: 0,
-            fontWeight: 700,
-            fontSize: "0.6875rem",
-            letterSpacing: "0.09em",
-            textTransform: "uppercase",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
+      <div className="flex w-full items-center justify-center gap-1.5">
+        <span className="min-w-0 truncate text-[0.6875rem] font-bold uppercase tracking-[0.09em]">
           {block.label}
-        </Box>
+        </span>
         <Tooltip title={`Edit "${block.label}"`}>
           <IconButton
             size="small"
@@ -744,20 +688,12 @@ export function buildBlockGroupingEntries(
               event.stopPropagation();
               onEditBlock(block);
             }}
-            sx={{
-              flexShrink: 0,
-              width: 22,
-              height: 22,
-              color: "text.secondary",
-              border: (theme) => `1px solid ${theme.palette.divider}`,
-              borderRadius: 1,
-              bgcolor: "background.paper",
-            }}
+            className="size-[22px] shrink-0 rounded border border-solid border-line bg-paper p-0 text-muted dark:text-muted"
           >
-            <SettingsOutlinedIcon sx={{ fontSize: 14 }} />
+            <Settings size={14} />
           </IconButton>
         </Tooltip>
-      </Box>
+      </div>
     ),
     children: [
       ...blockInputSlots(block).map((slot) => ({

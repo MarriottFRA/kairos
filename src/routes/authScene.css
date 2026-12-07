@@ -1,0 +1,52 @@
+/*
+ * Sign-in / register scenes (login.tsx, register.tsx).
+ * Only what Tailwind classes cannot say cleanly lives here: the layered
+ * shadows tinted with the theme's primary colour, and the success animation.
+ */
+
+@keyframes auth-success-pulse {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.auth-success-pulse {
+  animation: auth-success-pulse 0.6s ease-out;
+}
+
+/* The glass card. */
+.auth-card {
+  box-shadow:
+    0 40px 90px -30px color-mix(in srgb, var(--primary) 18%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+
+.dark .auth-card {
+  box-shadow:
+    0 40px 90px -30px rgb(0 0 0 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* Login only: the card lifts a little under the pointer. */
+.auth-card--lift {
+  transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.auth-card--lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 50px 110px -30px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.dark .auth-card--lift:hover {
+  box-shadow: 0 50px 110px -30px rgb(0 0 0 / 0.7);
+}
+
+/* The primary action's coloured glow. */
+.auth-premium-button {
+  box-shadow: 0 10px 34px -14px color-mix(in srgb, var(--primary) 90%, transparent);
+}
+
+/* Register: the icon tile above the heading. */
+.auth-icon-tile {
+  box-shadow: 0 20px 40px color-mix(in srgb, var(--primary) 40%, transparent);
+}

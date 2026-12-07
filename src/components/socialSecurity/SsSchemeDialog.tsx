@@ -15,26 +15,25 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import IconButton from "@mui/material/IconButton";
-import InputAdornment from "@mui/material/InputAdornment";
-import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import Checkbox from "@mui/material/Checkbox";
-import TextField from "@mui/material/TextField";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Typography from "@mui/material/Typography";
-import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import { Plus, Trash2 } from "lucide-react";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControlLabel,
+  IconButton,
+  InputAdornment,
+  MenuItem,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  iconSize,
+} from "@/components/ui";
 import { BlockAccountSource, BlockDto } from "../../shared/blocks/ipc";
 import BlockAccountSection from "../blocks/BlockAccountSection";
 import { AccountOption } from "../../shared/mappingTables/types";
@@ -257,7 +256,7 @@ export default function SsSchemeDialog({
         {niBlock ? "Social Security / National Insurance" : "Add Social Security / NI scheme"}
       </DialogTitle>
       <DialogContent>
-        <Stack spacing={2.5} sx={{ mt: 1 }}>
+        <div className="mt-2 flex flex-col gap-5">
           {seed && (
             <Alert severity="warning">
               <strong>{seed.flag} {seed.country}</strong> — {SS_PRESET_DISCLAIMER}
@@ -265,11 +264,11 @@ export default function SsSchemeDialog({
               {seed.blurb}
             </Alert>
           )}
-          <Typography variant="body2" color="text.secondary">
+          <p className="text-body2 text-muted">
             Contributions are worked out as progressive rate bands over the
             contributory base. A 0% first band is a tax-free allowance; leave the
             top band&apos;s “Up to” blank for “and above”.
-          </Typography>
+          </p>
 
           <TextField
             label="Scheme name"
@@ -280,12 +279,12 @@ export default function SsSchemeDialog({
             fullWidth
           />
 
-          <Stack spacing={1}>
-            <Typography variant="subtitle2">Rate bands</Typography>
+          <div className="flex flex-col gap-2">
+            <h6 className="text-subtitle2">Rate bands</h6>
             {bands.map((band, index) => {
               const isLast = index === bands.length - 1;
               return (
-                <Stack key={index} direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                <div key={index} className="flex items-center gap-2">
                   <TextField
                     label="Up to"
                     value={band.upTo}
@@ -293,7 +292,7 @@ export default function SsSchemeDialog({
                     placeholder={isLast ? "no limit" : ""}
                     size="small"
                     type="number"
-                    sx={{ flex: 1 }}
+                    className="flex-1"
                   />
                   <TextField
                     label="Rate"
@@ -301,14 +300,8 @@ export default function SsSchemeDialog({
                     onChange={(event) => setBand(index, { rate: event.target.value })}
                     size="small"
                     type="number"
-                    sx={{ width: 120 }}
-                    slotProps={{
-                      input: {
-                        endAdornment: (
-                          <InputAdornment position="end">%</InputAdornment>
-                        ),
-                      },
-                    }}
+                    className="w-[120px]"
+                    endAdornment={<InputAdornment position="end">%</InputAdornment>}
                   />
                   <IconButton
                     aria-label="Remove band"
@@ -316,26 +309,26 @@ export default function SsSchemeDialog({
                     onClick={() => removeBand(index)}
                     disabled={bands.length <= 1}
                   >
-                    <DeleteOutlineIcon fontSize="small" />
+                    <Trash2 size={iconSize.small} />
                   </IconButton>
-                </Stack>
+                </div>
               );
             })}
-            <Box>
+            <div>
               <Button
                 size="small"
-                startIcon={<AddOutlinedIcon />}
+                startIcon={<Plus />}
                 onClick={addBand}
                 disabled={bands.length >= SS_MAX_BRACKETS}
               >
                 Add band
               </Button>
-            </Box>
-          </Stack>
+            </div>
+          </div>
 
           <Divider />
 
-          <Stack direction="row" spacing={1}>
+          <div className="flex gap-2">
             <TextField
               label="Monthly cap"
               value={monthlyCap}
@@ -354,12 +347,12 @@ export default function SsSchemeDialog({
               fullWidth
               helperText="Blank = no cap"
             />
-          </Stack>
+          </div>
 
           <Divider />
 
-          <Stack spacing={1}>
-            <Typography variant="subtitle2">Accumulation</Typography>
+          <div className="flex flex-col gap-2">
+            <h6 className="text-subtitle2">Accumulation</h6>
             <ToggleButtonGroup
               exclusive
               size="small"
@@ -371,11 +364,11 @@ export default function SsSchemeDialog({
               <ToggleButton value="CUMULATIVE">Cumulative (annual)</ToggleButton>
               <ToggleButton value="PER_PERIOD">Per period (monthly)</ToggleButton>
             </ToggleButtonGroup>
-            <Typography variant="caption" color="text.secondary">
+            <span className="text-caption text-muted">
               {accumulationMode === "PER_PERIOD"
                 ? "Each month is charged on its own (UK National Insurance). The yearly cap and opening balances do not apply."
                 : "The base runs up across the tax year against the yearly cap (UK PAYE / annual schemes)."}
-            </Typography>
+            </span>
             {accumulationMode === "CUMULATIVE" && (
               <TextField
                 select
@@ -383,7 +376,7 @@ export default function SsSchemeDialog({
                 value={taxYearStartMonth}
                 onChange={(event) => setTaxYearStartMonth(Number(event.target.value))}
                 size="small"
-                sx={{ maxWidth: 220 }}
+                className="max-w-[220px]"
               >
                 {MONTH_NAMES.map((name, index) => (
                   <MenuItem key={name} value={index + 1}>
@@ -393,7 +386,7 @@ export default function SsSchemeDialog({
               </TextField>
             )}
             {cumulativeNonJan && (
-              <Box>
+              <div>
                 <Button
                   size="small"
                   variant="outlined"
@@ -402,18 +395,14 @@ export default function SsSchemeDialog({
                 >
                   Recompute opening balances
                 </Button>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ display: "block", mt: 0.5 }}
-                >
+                <span className="mt-1 block text-caption text-muted">
                   Saves, then estimates each position&apos;s prior-year contributions
                   carried into this tax year (this year&apos;s pay, no rise). Fills this
                   scheme&apos;s Opening base column — overridable per row.
-                </Typography>
-              </Box>
+                </span>
+              </div>
             )}
-          </Stack>
+          </div>
 
           <Divider />
 
@@ -438,13 +427,14 @@ export default function SsSchemeDialog({
 
           <Divider />
 
-          <Stack spacing={0.5}>
-            <Typography variant="subtitle2">Contributory base</Typography>
-            <Typography variant="caption" color="text.secondary">
+          <div className="flex flex-col gap-1">
+            <h6 className="text-subtitle2">Contributory base</h6>
+            <span className="text-caption text-muted">
               Which pay elements this scheme is charged on. Base Salary and Vacation
               are separate — contribute on either, both, or neither.
-            </Typography>
+            </span>
             <FormControlLabel
+              className="mx-0"
               control={
                 <Checkbox
                   size="small"
@@ -452,9 +442,10 @@ export default function SsSchemeDialog({
                   onChange={(event) => setIncludeBaseSalary(event.target.checked)}
                 />
               }
-              label={<Typography variant="body2">Base Salary (excl. vacation)</Typography>}
+              label={<span className="text-body2">Base Salary (excl. vacation)</span>}
             />
             <FormControlLabel
+              className="mx-0"
               control={
                 <Checkbox
                   size="small"
@@ -462,10 +453,11 @@ export default function SsSchemeDialog({
                   onChange={(event) => setIncludeVacation(event.target.checked)}
                 />
               }
-              label={<Typography variant="body2">Vacation</Typography>}
+              label={<span className="text-body2">Vacation</span>}
             />
             {baseCandidates.map((block) => (
               <FormControlLabel
+                className="mx-0"
                 key={block.costDefId}
                 control={
                   <Checkbox
@@ -476,21 +468,21 @@ export default function SsSchemeDialog({
                     }
                   />
                 }
-                label={<Typography variant="body2">{block.label}</Typography>}
+                label={<span className="text-body2">{block.label}</span>}
               />
             ))}
-          </Stack>
+          </div>
 
           {error && <Alert severity="error">{error}</Alert>}
-        </Stack>
+        </div>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions className="px-6 pb-4">
         {niBlock && onDelete && (
           <Button color="error" onClick={() => onDelete(niBlock)} disabled={saving}>
             Delete
           </Button>
         )}
-        <Box sx={{ flex: 1 }} />
+        <div className="flex-1" />
         <Button onClick={onClose} disabled={saving}>
           Cancel
         </Button>

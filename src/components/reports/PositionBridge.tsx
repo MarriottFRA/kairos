@@ -17,37 +17,32 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ChevronDown, ChevronRight, Download, X } from "lucide-react";
 import {
   Alert,
-  Box,
   Button,
   Chip,
   CircularProgress,
   Divider,
-  FormControl,
   FormControlLabel,
   IconButton,
-  InputLabel,
   MenuItem,
   Paper,
   Select,
-  Stack,
   Switch,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
-import {
-  DataGridPremium,
+  cn,
+  iconSize,
+} from "@/components/ui";
+import { KGrid } from "@/components/kgrid";
+import type {
   GridColDef,
   GridColumnGroupingModel,
   GridRowClassNameParams,
-} from "@mui/x-data-grid-premium";
+} from "@/components/kgrid";
+import "./reportGrids.css";
 import type { ScenarioDto } from "../../shared/positions/ipc";
 import {
   BRIDGE_BUCKET_LABELS,
@@ -114,18 +109,10 @@ const statField = (bucket: BridgeBucket) => `s_${bucket}`;
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <Paper variant="outlined" sx={{ px: 2, py: 1.25, minWidth: 150 }}>
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="h6" sx={{ fontFamily: "'IBM Plex Mono', monospace", lineHeight: 1.2 }}>
-        {value}
-      </Typography>
-      {hint && (
-        <Typography variant="caption" color="text.secondary">
-          {hint}
-        </Typography>
-      )}
+    <Paper variant="outlined" className="min-w-[150px] px-4 py-2.5">
+      <span className="text-caption text-muted">{label}</span>
+      <h6 className="font-mono text-h6 leading-[1.2]">{value}</h6>
+      {hint && <span className="text-caption text-muted">{hint}</span>}
     </Paper>
   );
 }
@@ -133,7 +120,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 /** A header's open/fold chevron — stops the click before it sorts the column. */
 function HeaderToggle({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
   return (
-    <Stack direction="row" spacing={0.25} sx={{ alignItems: "center", minWidth: 0 }}>
+    <div className="flex min-w-0 items-center gap-0.5">
       <IconButton
         size="small"
         aria-label={open ? `Fold ${label}` : `Open ${label}`}
@@ -142,14 +129,12 @@ function HeaderToggle({ label, open, onToggle }: { label: string; open: boolean;
           e.stopPropagation();
           onToggle();
         }}
-        sx={{ p: 0.25 }}
+        className="p-0.5"
       >
-        {open ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
+        {open ? <ChevronDown size={iconSize.small} /> : <ChevronRight size={iconSize.small} />}
       </IconButton>
-      <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 600 }}>
-        {label}
-      </Box>
-    </Stack>
+      <span className="truncate font-semibold">{label}</span>
+    </div>
   );
 }
 
@@ -352,19 +337,19 @@ export default function PositionBridge({ ou, scenario, scenarios, hotelName, onE
         width: 240,
         renderCell: (params) =>
           params.row?.row ? (
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
+            <div className="flex min-w-0 items-center gap-1.5">
               {params.row.source !== "ENGINE" && <SourceChip source={params.row.source} dense />}
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{params.value as string}</span>
+              <span className="overflow-hidden text-ellipsis">{params.value as string}</span>
               {params.row.status && (
                 <Chip
                   size="small"
                   variant="outlined"
                   color={params.row.status === "new" ? "success" : params.row.status === "removed" ? "error" : "default"}
                   label={params.row.status}
-                  sx={{ height: 18, fontSize: "0.625rem" }}
+                  className="h-[18px] text-[0.625rem]"
                 />
               )}
-            </Stack>
+            </div>
           ) : null,
       },
       { field: "grade", headerName: "Grade", width: 130 },
@@ -424,32 +409,26 @@ export default function PositionBridge({ ou, scenario, scenarios, hotelName, onE
   const difference = bstPayroll === null ? null : summary.payroll - bstPayroll;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1.5, flexWrap: "wrap", rowGap: 1 }}>
-        <FormControl size="small" sx={{ minWidth: 220 }}>
-          <InputLabel id="bridge-dept">Department</InputLabel>
-          <Select labelId="bridge-dept" label="Department" value={dept} onChange={(e) => setDept(String(e.target.value))}>
-            <MenuItem value="">All departments</MenuItem>
-            {(data?.departments ?? []).map((d) => (
-              <MenuItem key={d.code} value={d.code}>
-                {d.code} · {d.name}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Select size="small" className="min-w-[220px]" label="Department" value={dept} onChange={(e) => setDept(String(e.target.value))}>
+          <MenuItem value="">All departments</MenuItem>
+          {(data?.departments ?? []).map((d) => (
+            <MenuItem key={d.code} value={d.code}>
+              {d.code} · {d.name}
+            </MenuItem>
+          ))}
+        </Select>
+        <Select size="small" className="min-w-[220px]" label="Compare with" value={compareId} onChange={(e) => setCompareId(String(e.target.value))}>
+          <MenuItem value="">No comparison</MenuItem>
+          {scenarios
+            .filter((s) => s.id !== scenario.id)
+            .map((s) => (
+              <MenuItem key={s.id} value={s.id}>
+                {s.label} {s.year}
               </MenuItem>
             ))}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 220 }}>
-          <InputLabel id="bridge-compare">Compare with</InputLabel>
-          <Select labelId="bridge-compare" label="Compare with" value={compareId} onChange={(e) => setCompareId(String(e.target.value))}>
-            <MenuItem value="">No comparison</MenuItem>
-            {scenarios
-              .filter((s) => s.id !== scenario.id)
-              .map((s) => (
-                <MenuItem key={s.id} value={s.id}>
-                  {s.label} {s.year}
-                </MenuItem>
-              ))}
-          </Select>
-        </FormControl>
+        </Select>
         <Tooltip title="How far to open the account tree. The chevrons on the headers open or fold one group.">
           <ToggleButtonGroup
             size="small"
@@ -461,10 +440,10 @@ export default function PositionBridge({ ou, scenario, scenarios, hotelName, onE
               setOpened(null);
             }}
             aria-label="Account detail"
-            sx={{ height: 36 }}
+            className="h-9"
           >
             {BRIDGE_DEPTHS.map((d) => (
-              <ToggleButton key={d} value={d} sx={{ px: 1.25, textTransform: "none" }}>
+              <ToggleButton key={d} value={d} className="px-2.5 normal-case">
                 {depthLabel(d)}
               </ToggleButton>
             ))}
@@ -474,39 +453,39 @@ export default function PositionBridge({ ou, scenario, scenarios, hotelName, onE
           <FormControlLabel
             control={<Switch size="small" checked={showChange} disabled={!compareId} onChange={(e) => setShowChange(e.target.checked)} />}
             label="Show change"
-            sx={{ mr: 0 }}
+            className="mr-0"
           />
         </Tooltip>
         <Button
           variant="outlined"
           size="small"
-          startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <FileDownloadOutlinedIcon />}
+          startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <Download />}
           onClick={handleExport}
           disabled={!data || exporting}
-          sx={{ height: 36 }}
+          className="h-9"
         >
           Export bridge
         </Button>
-        <Stack direction="row" spacing={1} sx={{ ml: "auto", alignItems: "center" }}>
+        <div className="ml-auto flex items-center gap-2">
           {data?.run && (
             <Chip
               size="small"
               variant="outlined"
               color={data.run.stale ? "warning" : "success"}
               label={data.run.stale ? "Results out of date — recalculate" : `Calculated ${new Date(data.run.computedAt).toLocaleString()}`}
-              sx={{ height: 28, fontWeight: 600 }}
+              className="h-7 font-semibold"
             />
           )}
-        </Stack>
-      </Stack>
+        </div>
+      </div>
 
       {data && !data.run && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" className="mb-4">
           This scenario has not been calculated yet — open Results and Recalculate.
         </Alert>
       )}
 
-      <Stack direction="row" spacing={1.5} sx={{ mb: 1.5, flexWrap: "wrap", rowGap: 1 }}>
+      <div className="mb-3 flex flex-wrap gap-x-3 gap-y-2">
         <Stat label="Total payroll" value={money(summary.payroll)} hint={`${departments.length} department${departments.length === 1 ? "" : "s"}`} />
         <Stat label="Heads" value={formatReportValue(summary.heads, "number")} />
         <Stat label="FTE" value={formatReportValue(summary.fte, "ratio")} />
@@ -514,40 +493,41 @@ export default function PositionBridge({ ou, scenario, scenarios, hotelName, onE
         <Stat label="Hours" value={formatReportValue(summary.hours, "number")} />
         <Paper
           variant="outlined"
-          sx={{ px: 2, py: 1.25, minWidth: 320, borderColor: difference ? "warning.main" : undefined }}
+          className={cn("min-w-[320px] px-4 py-2.5", difference ? "border-warning" : null)}
         >
-          <Typography variant="caption" color="text.secondary">
+          <span className="text-caption text-muted">
             Plan vs BST {data?.bst.bucket ? `(${data.bst.bucket})` : ""}
-          </Typography>
+          </span>
           {bstPayroll === null ? (
-            <Typography variant="body2">No BST pull for this hotel — nothing to reconcile against.</Typography>
+            <p className="text-body2">No BST pull for this hotel — nothing to reconcile against.</p>
           ) : (
-            <Stack direction="row" spacing={2} sx={{ alignItems: "baseline" }}>
-              <Typography variant="body2">
-                BST <b style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{money(bstPayroll)}</b>
-              </Typography>
-              <Typography variant="body2" color={difference ? "warning.main" : "success.main"}>
+            <div className="flex items-baseline gap-4">
+              <p className="text-body2">
+                BST <b className="font-mono">{money(bstPayroll)}</b>
+              </p>
+              <p className={cn("text-body2", difference ? "text-warning" : "text-success")}>
                 {difference ? `Plan is ${money(Math.abs(difference))} ${difference > 0 ? "above" : "below"} the BST — push before reviewing` : "In step with the BST"}
-              </Typography>
+              </p>
               {!!difference && (
                 <Button size="small" onClick={() => navigate("/signed-in-landing/bst-push")}>
                   Go to BST Push
                 </Button>
               )}
-            </Stack>
+            </div>
           )}
         </Paper>
-      </Stack>
+      </div>
 
       {change && (
-        <Alert severity="info" sx={{ mb: 1.5, py: 0 }}>
+        <Alert severity="info" className="mb-3 py-0">
           Every figure is this scenario minus {compareLabel ? `${compareLabel.label} ${compareLabel.year}` : "the compared scenario"}.
         </Alert>
       )}
 
-      <Box sx={{ flex: 1, minHeight: 0, display: "flex" }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <DataGridPremium
+      <div className="flex min-h-0 flex-1">
+        <div className="min-w-0 flex-1">
+          <KGrid
+            className="bridge-grid"
             rows={rows}
             columns={columns}
             columnGroupingModel={columnGroupingModel}
@@ -575,68 +555,53 @@ export default function PositionBridge({ ou, scenario, scenarios, hotelName, onE
             }
             rowHeight={32}
             columnHeaderHeight={40}
-            sx={{
-              borderRadius: 2,
-              "& .bridge-cell--num": { fontFamily: "'IBM Plex Mono', monospace", fontSize: "0.8125rem" },
-              "& .bridge-cell--subtotal": { fontWeight: 700, bgcolor: "action.hover" },
-              "& .bridge-cell--good": { color: "success.main" },
-              "& .bridge-cell--bad": { color: "error.main" },
-              "& .bridge-row--selected": { bgcolor: "action.selected" },
-              "& .MuiDataGrid-cell": { cursor: "pointer" },
-            }}
           />
-        </Box>
+        </div>
         {selectedRow && (
-          <Box sx={{ width: 360, flexShrink: 0, borderLeft: 1, borderColor: "divider", pl: 2, ml: 2, display: "flex", flexDirection: "column", minHeight: 0 }}>
-            <Stack direction="row" sx={{ alignItems: "flex-start", mb: 1 }}>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="overline" color="text.secondary">
-                  Lines behind this row
-                </Typography>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
-                  {selectedRow.label}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
+          <div className="ml-4 flex min-h-0 w-[360px] shrink-0 flex-col border-l border-line pl-4">
+            <div className="mb-2 flex items-start">
+              <div className="min-w-0 flex-1">
+                <span className="text-overline uppercase text-muted">Lines behind this row</span>
+                <h6 className="truncate text-subtitle2 font-bold">{selectedRow.label}</h6>
+                <span className="text-caption text-muted">
                   {selectedRow.dept} · {selectedRow.grade}
                   {selectedRow.row.headcount !== null && selectedRow.row.headcount !== 1 ? ` · ×${selectedRow.row.headcount}` : ""}
-                </Typography>
-              </Box>
+                </span>
+              </div>
               <IconButton size="small" onClick={() => setSelected(null)} aria-label="Close">
-                <CloseIcon fontSize="small" />
+                <X size={iconSize.small} />
               </IconButton>
-            </Stack>
+            </div>
             <Divider />
-            <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", py: 1 }}>
-              <Stack spacing={1}>
+            <div className="min-h-0 flex-1 overflow-y-auto py-2">
+              <div className="flex flex-col gap-2">
                 {selectedRow.row.lines.map((line, index) => {
                   const account = data?.accounts.find((a) => a.code === line.account);
                   return (
-                    <Stack key={`${line.account}:${line.label}:${index}`} direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "baseline" }}>
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" noWrap>
-                          {line.label || line.account}
-                        </Typography>
+                    <div key={`${line.account}:${line.label}:${index}`} className="flex items-baseline justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-body2">{line.label || line.account}</p>
                         <Tooltip title={account?.path.map((step) => step.label).join(" › ") ?? ""}>
-                          <Typography variant="caption" color="text.secondary" noWrap component="div">
+                          <div className="truncate text-caption text-muted">
                             {line.account}
                             {account?.name ? ` · ${account.name}` : ""}
                             {line.encoding === "LEVEL" ? " · level" : ""}
-                          </Typography>
+                          </div>
                         </Tooltip>
-                      </Box>
+                      </div>
                       <Tooltip title={line.months.map((m) => formatReportValue(m, "number")).join(" · ")}>
-                        <Typography variant="body2" sx={{ fontFamily: "'IBM Plex Mono', monospace", whiteSpace: "nowrap" }}>
+                        <p className="whitespace-nowrap font-mono text-body2">
                           {formatReportValue(line.total, line.encoding === "LEVEL" || line.account.startsWith("9") ? "number" : "currency")}
-                        </Typography>
+                        </p>
                       </Tooltip>
-                    </Stack>
+                    </div>
                   );
                 })}
-              </Stack>
-            </Box>
-          </Box>
+              </div>
+            </div>
+          </div>
         )}
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }

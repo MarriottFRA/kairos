@@ -11,7 +11,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  Box,
   Button,
   Chip,
   CircularProgress,
@@ -25,10 +24,9 @@ import {
   ListItem,
   ListItemText,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
-import RestoreIcon from "@mui/icons-material/Restore";
+  iconSize,
+} from "@/components/ui";
+import { History, Trash2 } from "lucide-react";
 import { RemovedFieldDto } from "../../shared/positions/ipc";
 
 export interface ManageColumnsDialogProps {
@@ -90,20 +88,20 @@ export default function ManageColumnsDialog({
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Removed columns</DialogTitle>
       <DialogContent dividers>
-        <DialogContentText sx={{ mb: 1.5, fontSize: "0.8125rem" }}>
+        <DialogContentText className="mb-3 text-[0.8125rem]">
           Restore a column to bring it back with its data. Empty columns are
           cleaned up automatically; columns that still hold data are kept for 30
           days, then purged.
         </DialogContentText>
 
         {loading ? (
-          <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
+          <div className="flex justify-center py-8">
             <CircularProgress size={24} />
-          </Box>
+          </div>
         ) : removed.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
+          <p className="py-6 text-center text-body2 text-muted">
             No removed columns.
-          </Typography>
+          </p>
         ) : (
           <List dense disablePadding>
             {removed.map((field) => {
@@ -115,10 +113,10 @@ export default function ManageColumnsDialog({
                   divider
                   secondaryAction={
                     confirming ? (
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <Typography variant="caption" color="error">
+                      <div className="flex items-center gap-2">
+                        <span className="text-caption text-error">
                           Delete forever?
-                        </Typography>
+                        </span>
                         <Button
                           size="small"
                           color="error"
@@ -136,13 +134,13 @@ export default function ManageColumnsDialog({
                         >
                           No
                         </Button>
-                      </Box>
+                      </div>
                     ) : (
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                      <div className="flex items-center gap-1">
                         <Button
                           size="small"
                           startIcon={
-                            rowBusy ? <CircularProgress size={14} /> : <RestoreIcon fontSize="small" />
+                            rowBusy ? <CircularProgress size={14} /> : <History size={iconSize.small} />
                           }
                           disabled={rowBusy}
                           onClick={() => onRestore(field.key)}
@@ -150,27 +148,25 @@ export default function ManageColumnsDialog({
                           Restore
                         </Button>
                         <Tooltip title="Delete permanently">
-                          <span>
-                            <IconButton
-                              size="small"
-                              edge="end"
-                              disabled={rowBusy}
-                              onClick={() => setConfirmingKey(field.key)}
-                            >
-                              <DeleteForeverIcon fontSize="small" />
-                            </IconButton>
-                          </span>
+                          <IconButton
+                            size="small"
+                            edge="end"
+                            disabled={rowBusy}
+                            onClick={() => setConfirmingKey(field.key)}
+                          >
+                            <Trash2 size={iconSize.small} />
+                          </IconButton>
                         </Tooltip>
-                      </Box>
+                      </div>
                     )
                   }
                 >
                   <ListItemText
                     primary={
-                      <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <span className="flex items-center gap-2">
                         <span>{field.label}</span>
                         {usageChip(field.valueCount)}
-                      </Box>
+                      </span>
                     }
                     secondary={removedAgo(field.deletedAt)}
                   />

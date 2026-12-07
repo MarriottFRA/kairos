@@ -1,0 +1,194 @@
+/*
+ * The Positions grid's look. KGrid draws cells as bare <div>s with class names,
+ * so everything here is a selector on a class the grid, columnFactory or
+ * PositionsGrid put there — nothing is computed per cell at render time.
+ *
+ * Translucent tints are painted as background-image gradients rather than
+ * background-color so they composite over whatever sits beneath: a tinted
+ * header keeps the header's opaque base, and a tinted cell in a pinned column
+ * keeps the pin's opaque background, so content scrolling beneath never ghosts
+ * through the frozen block.
+ */
+
+.pos-grid {
+  border-radius: 8px;
+}
+
+/* renderHeader owns the column title's typography (see columnFactory); this
+   only styles the titles the grid draws itself — the group bands. */
+.pos-grid .kgrid-header-cell {
+  padding: 0 8px;
+}
+.pos-grid .pos-band .kgrid-header-title {
+  font-weight: 700;
+  font-size: 0.6875rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+/* Section banners: the group row is centered over its columns and tinted ~3x
+   the columns below it, so the hierarchy reads at a glance. */
+.pos-grid .pos-band {
+  justify-content: center;
+}
+
+/* Section boundaries run the full height of the grid, so you always know which
+   block the cell you are editing belongs to. */
+.pos-grid .pos-col--sectionStart,
+.pos-grid .pos-cell--sectionStart {
+  border-left: 2px solid var(--line);
+}
+
+.pos-grid .pos-cell--num {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.8125rem;
+}
+.pos-grid .pos-cell--derived {
+  color: var(--muted);
+}
+
+/* Retained but not budgeted — visibly out of the plan without being
+   unreadable, since you still edit these rows before switching them on. */
+.pos-grid .pos-row--inactive {
+  opacity: 0.55;
+  font-style: italic;
+}
+
+/* Delegated to somebody else, or otherwise not this user's to write. Tinted
+   rather than faded: these rows are current and correct, they are simply being
+   maintained by another person, and dimming them would say the opposite. */
+.pos-grid .pos-row--locked {
+  background-color: rgb(var(--fg-rgb) / 0.06);
+}
+.pos-grid .pos-row--locked:hover {
+  background-color: rgb(var(--fg-rgb) / 0.09);
+}
+
+/* Added but not finished: no department, and this user cannot publish a row
+   without one. Deliberately a warning tint rather than the disabled one — the
+   row IS editable, it just will not go anywhere until it is classified. */
+.pos-grid .pos-row--needsDepartment {
+  background-color: color-mix(in srgb, var(--warning) 10%, transparent);
+}
+.pos-grid .pos-row--needsDepartment:hover {
+  background-color: color-mix(in srgb, var(--warning) 16%, transparent);
+}
+
+/* Pinned sections are opaque (they must hide what scrolls beneath), which also
+   hides the row-status tints painted on the row element behind them — so those
+   two tints are re-applied to the pinned sections directly. */
+.pos-grid .pos-row--locked .kgrid-pin {
+  background-image: linear-gradient(rgb(var(--fg-rgb) / 0.06), rgb(var(--fg-rgb) / 0.06));
+}
+.pos-grid .pos-row--needsDepartment .kgrid-pin {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--warning) 10%, transparent),
+    color-mix(in srgb, var(--warning) 10%, transparent)
+  );
+}
+
+.pos-grid .pos-cell--masked {
+  font-family: "IBM Plex Mono", monospace;
+  color: var(--disabled);
+  letter-spacing: 2px;
+}
+
+/* Section tints — one hue per section, strong on the banner and faint on the
+   columns it spans, which is what ties the two rows together. */
+.pos-grid .pos-band--pii {
+  --pos-tint: color-mix(in srgb, var(--warning) 22%, transparent);
+}
+.pos-grid .pos-col--pii {
+  --pos-tint: color-mix(in srgb, var(--warning) 7%, transparent);
+}
+/* Employee is PII's sibling band — same hue, half the strength, so the two
+   read as related without the identity block losing its emphasis. */
+.pos-grid .pos-band--employee {
+  --pos-tint: color-mix(in srgb, var(--warning) 11%, transparent);
+}
+.pos-grid .pos-col--employee {
+  --pos-tint: color-mix(in srgb, var(--warning) 3.5%, transparent);
+}
+.pos-grid .pos-band--contract {
+  --pos-tint: color-mix(in srgb, var(--secondary) 22%, transparent);
+}
+.pos-grid .pos-col--contract {
+  --pos-tint: color-mix(in srgb, var(--secondary) 6%, transparent);
+}
+.pos-grid .pos-band--seasonality {
+  --pos-tint: color-mix(in srgb, var(--info) 22%, transparent);
+}
+.pos-grid .pos-col--seasonality {
+  --pos-tint: color-mix(in srgb, var(--info) 6%, transparent);
+}
+.pos-grid .pos-band--basicSalary {
+  --pos-tint: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.pos-grid .pos-col--basicSalary {
+  --pos-tint: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+.pos-grid .pos-band--vacation {
+  --pos-tint: color-mix(in srgb, var(--success) 22%, transparent);
+}
+.pos-grid .pos-col--vacation {
+  --pos-tint: color-mix(in srgb, var(--success) 6%, transparent);
+}
+/* Blocks get their own hue outside the section palette (violet), so
+   user-defined calculation bands read as such at a glance. */
+.pos-grid .pos-band--blocks {
+  --pos-tint: rgb(126 87 194 / 0.24);
+}
+.pos-grid .pos-col--blocks {
+  --pos-tint: rgb(126 87 194 / 0.07);
+}
+.pos-grid [class*="pos-band--"],
+.pos-grid [class*="pos-col--"] {
+  background-image: linear-gradient(var(--pos-tint, transparent), var(--pos-tint, transparent));
+}
+
+/* Editable cells read as inputs (same affordance as the calendar grid). */
+.pos-grid .kgrid-cell--editable {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--primary) 4%, transparent),
+    color-mix(in srgb, var(--primary) 4%, transparent)
+  );
+  cursor: text;
+}
+.pos-grid .kgrid-cell--editable:hover {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--primary) 10%, transparent),
+    color-mix(in srgb, var(--primary) 10%, transparent)
+  );
+}
+/* After the editable rule on purpose: a warning must not be painted over by
+   the input affordance of the very cell it is warning about. */
+.pos-grid .pos-cell--warn,
+.pos-grid .pos-cell--warn:hover {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--warning) 25%, transparent),
+    color-mix(in srgb, var(--warning) 25%, transparent)
+  );
+  font-weight: 700;
+}
+/* An open editor is an opaque surface, not a tinted cell. */
+.pos-grid .kgrid-cell--editing {
+  background-image: none;
+}
+
+/* The gutter's row-menu button: one bare element per visible row. */
+.pos-row-menu {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pos-row-menu:hover {
+  background-color: var(--hover);
+}

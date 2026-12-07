@@ -30,15 +30,15 @@
  */
 
 import { useMemo, useState } from "react";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Chip from "@mui/material/Chip";
-import Divider from "@mui/material/Divider";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  Divider,
+} from "@/components/ui";
 import { StructureChange } from "../../shared/kairosSync/structureDoc";
 
 /** Plain-English names for the hotel-setup document's sections. */
@@ -222,16 +222,12 @@ export default function HotelSetupCard({
   };
 
   return (
-    <Card variant="outlined" sx={{ borderRadius: 2, mt: 3 }}>
+    <Card variant="outlined" className="rounded-lg mt-6">
       <CardContent>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: "center", flexWrap: "wrap", mb: 1 }}
-        >
-          <Typography variant="h6" sx={{ fontWeight: 600, flexGrow: 1 }}>
+        <div className="flex gap-2 items-center flex-wrap mb-2">
+          <h6 className="text-h6 font-semibold grow">
             Hotel setup
-          </Typography>
+          </h6>
           {checked && !published && (
             <Chip size="small" color="default" variant="outlined" label="Not published yet" />
           )}
@@ -248,20 +244,20 @@ export default function HotelSetupCard({
           {hasIncoming && (
             <Chip size="small" color="info" label={`${incoming?.length} to download`} />
           )}
-        </Stack>
+        </div>
 
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <p className="text-body2 text-muted mb-4">
           Columns, blocks, social security schemes, allocations, KPI drivers, the
           calendar and the defaults for new positions.{" "}
           <strong>One shared copy per hotel</strong>, used by every scenario in it
           — including your colleagues&apos;.
-        </Typography>
+        </p>
 
         {checked && !published && (
           // The 404 case, said out loud. It came back as an empty diff, which
           // the card read as agreement — so a hotel whose setup had never left
           // this machine got the same green tick as one in perfect sync.
-          <Alert severity="info" sx={{ mb: 2 }}>
+          <Alert severity="info" className="mb-4">
             <AlertTitle>This hotel&apos;s setup has never been published</AlertTitle>
             The server holds no columns, blocks or schemes for this property. Until
             somebody publishes them, a colleague who downloads a plan from here
@@ -284,7 +280,7 @@ export default function HotelSetupCard({
         )}
 
         {hasIncoming && (
-          <Alert severity="info" sx={{ mb: 2 }}>
+          <Alert severity="info" className="mb-4">
             <AlertTitle>
               {incoming?.length} {incoming?.length === 1 ? "change" : "changes"} to
               download
@@ -292,7 +288,7 @@ export default function HotelSetupCard({
             Somebody has changed <strong>{sectionList(incoming ?? [])}</strong> at
             this hotel. Downloading brings your copy in line; you will see exactly
             what changes first.
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1 }}>
+            <div className="flex gap-2 flex-wrap mt-2">
               {incomingCounts.map(([section, count]) => (
                 <Chip
                   key={section}
@@ -301,12 +297,12 @@ export default function HotelSetupCard({
                   label={`${STRUCTURE_LABELS[section] ?? section}: ${count}`}
                 />
               ))}
-            </Stack>
+            </div>
           </Alert>
         )}
 
         {hasOutgoing && canPublish && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
+          <Alert severity="warning" className="mb-4">
             <AlertTitle>
               {outgoing?.length} {outgoing?.length === 1 ? "change" : "changes"} on
               this computer only
@@ -316,7 +312,7 @@ export default function HotelSetupCard({
             <strong>every plan at this hotel</strong>, including colleagues&apos;
             — and it sends the whole of your local setup, not only what you
             changed today.
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1 }}>
+            <div className="flex gap-2 flex-wrap mt-2">
               {outgoingCounts.map(([section, count]) => (
                 <Chip
                   key={section}
@@ -326,7 +322,7 @@ export default function HotelSetupCard({
                   label={`${STRUCTURE_LABELS[section] ?? section}: ${count}`}
                 />
               ))}
-            </Stack>
+            </div>
           </Alert>
         )}
 
@@ -334,7 +330,7 @@ export default function HotelSetupCard({
           // The honest version of the boundary. They may edit blocks — that is a
           // deliberate decision, not an oversight — and their edits are real and
           // useful. They simply cannot be the one to make them everybody's.
-          <Alert severity="info" sx={{ mb: 2 }}>
+          <Alert severity="info" className="mb-4">
             <AlertTitle>Your setup changes are only on this computer</AlertTitle>
             You have changed <strong>{sectionList(outgoing ?? [])}</strong> here.
             These are hotel-wide settings shared by every plan at this hotel, so
@@ -347,7 +343,7 @@ export default function HotelSetupCard({
             ) : null}
             . Your changes keep working on this computer in the meantime, and your
             figures will differ from theirs until the change is published.
-            <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: "wrap" }} useFlexGap>
+            <div className="flex gap-2 mt-3 flex-wrap">
               <Button size="small" variant="outlined" onClick={copySummary}>
                 {copied ? "Copied" : "Copy my setup changes"}
               </Button>
@@ -369,12 +365,12 @@ export default function HotelSetupCard({
                   Email them
                 </Button>
               )}
-            </Stack>
+            </div>
           </Alert>
         )}
 
-        <Divider sx={{ mb: 2 }} />
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+        <Divider className="mb-4" />
+        <div className="flex gap-2 flex-wrap">
           {/* The action that was missing. "Check again" only ever re-ran the
               same count; the question in front of anybody reading a divergence
               is which rows, and what about them. */}
@@ -399,16 +395,12 @@ export default function HotelSetupCard({
               Publish setup
             </Button>
           )}
-        </Stack>
+        </div>
         {canPublish && (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ display: "block", mt: 1 }}
-          >
+          <span className="text-caption text-muted block mt-2">
             Publishing affects every plan at this hotel. You will see what changes
             before anything is sent.
-          </Typography>
+          </span>
         )}
       </CardContent>
     </Card>

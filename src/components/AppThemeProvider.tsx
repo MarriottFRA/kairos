@@ -1,25 +1,22 @@
 import React from "react";
-import { ThemeProvider } from "@mui/material/styles";
-import CssBaseline from "@mui/material/CssBaseline";
 import { useSettingsStore } from "../store/settings";
-import { createAppTheme } from "../theme/settings";
 
 type Props = { children: React.ReactNode };
 
+/**
+ * Applies the user's light/dark choice. The palette lives in CSS variables
+ * (src/styles/globals.css); dark mode is a `.dark` class on <html>, which is
+ * also what Tailwind's `dark:` variant keys off.
+ */
 const AppThemeProvider: React.FC<Props> = ({ children }) => {
   const themeMode = useSettingsStore((s) => s.themeMode);
 
-  // Settings are now loaded by AppInitializer before this component renders
+  // Settings are loaded by AppInitializer before this component renders.
+  React.useLayoutEffect(() => {
+    document.documentElement.classList.toggle("dark", themeMode === "dark");
+  }, [themeMode]);
 
-  const theme = React.useMemo(() => createAppTheme(themeMode), [themeMode]);
-
-  return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      {children}
-    </ThemeProvider>
-  );
+  return <>{children}</>;
 };
 
 export default AppThemeProvider;
-

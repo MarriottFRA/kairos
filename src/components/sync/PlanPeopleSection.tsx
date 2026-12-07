@@ -32,18 +32,17 @@
  * saying, that the rest of the plan is arriving too.
  */
 
-import { MouseEvent, ReactNode } from "react";
-import ButtonBase from "@mui/material/ButtonBase";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import Divider from "@mui/material/Divider";
-import Skeleton from "@mui/material/Skeleton";
-import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import { Fragment, KeyboardEvent, MouseEvent, ReactNode } from "react";
+import {
+  Button,
+  ButtonBase,
+  Chip,
+  Divider,
+  Skeleton,
+  Tooltip,
+  cn,
+} from "@/components/ui";
+import { ChevronRight, Download } from "lucide-react";
 
 import { ActivityEntry, Delegation } from "../../shared/kairosSync/protocol";
 import { delegationCardState } from "../../shared/kairosSync/delegationCardState";
@@ -135,19 +134,14 @@ export default function PlanPeopleSection({
     // never delegated had no way to discover that they could.
     return (
       <Frame>
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ alignItems: "center", flexWrap: "wrap" }}
-        >
-          <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
+        <div className="flex gap-2 items-center flex-wrap">
+          <p className="text-body2 text-muted grow">
             Nobody else is working on this plan.
-          </Typography>
+          </p>
           <Button size="small" onClick={() => onOpenDelegation()} disabled={busy}>
             Share a department
           </Button>
-        </Stack>
+        </div>
       </Frame>
     );
   }
@@ -183,21 +177,23 @@ export default function PlanPeopleSection({
 
   return (
     <Frame count={ordered.length} onManage={() => onOpenDelegation()} busy={busy}>
-      <Stack divider={<Divider flexItem />}>
-        {shown.map((delegation) => (
-          <PersonRow
-            key={delegation.id}
-            delegation={delegation}
-            presence={presenceByUserId[delegation.delegateUserId] ?? null}
-            serverAhead={serverAhead}
-            busy={busy}
-            onDownload={() => onDownloadFor(delegation)}
-            onOpen={() => onOpenDelegation(delegation.id)}
-          />
+      <div className="flex flex-col">
+        {shown.map((delegation, index) => (
+          <Fragment key={delegation.id}>
+            {index > 0 && <Divider flexItem />}
+            <PersonRow
+              delegation={delegation}
+              presence={presenceByUserId[delegation.delegateUserId] ?? null}
+              serverAhead={serverAhead}
+              busy={busy}
+              onDownload={() => onDownloadFor(delegation)}
+              onOpen={() => onOpenDelegation(delegation.id)}
+            />
+          </Fragment>
         ))}
-      </Stack>
+      </div>
       {rest > 0 && (
-        <Button size="small" sx={{ mt: 0.5 }} onClick={() => onOpenDelegation()}>
+        <Button size="small" className="mt-1" onClick={() => onOpenDelegation()}>
           {`and ${rest} more`}
         </Button>
       )}
@@ -223,38 +219,30 @@ function Frame({
   children: ReactNode;
 }) {
   return (
-    <Box sx={{ mt: 2 }}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: "center", mb: 0.5 }}
-      >
-        <Typography
-          variant="overline"
-          color="text.secondary"
-          sx={{ fontWeight: 600, lineHeight: 1.6 }}
-        >
+    <div className="mt-4">
+      <div className="flex gap-2 items-center mb-1">
+        <span className="text-overline uppercase text-muted font-semibold leading-[1.6]">
           {count === undefined
             ? "Shared with"
             : count === 1
               ? "Shared with 1 person"
               : `Shared with ${count} people`}
-        </Typography>
-        <Divider sx={{ flexGrow: 1 }} />
+        </span>
+        <Divider className="grow" />
         {onManage && (
           <Button
             size="small"
-            endIcon={<ChevronRightIcon />}
+            endIcon={<ChevronRight />}
             onClick={onManage}
             disabled={busy}
-            sx={{ color: "text.secondary" }}
+            className="text-muted"
           >
             Manage
           </Button>
         )}
-      </Stack>
+      </div>
       {children}
-    </Box>
+    </div>
   );
 }
 
@@ -300,42 +288,32 @@ function PersonRow({
       // A div, not the default <button>: the row carries a Button of its own for
       // the download, and a button inside a button is invalid markup that React
       // warns about and screen readers cannot describe. ButtonBase still applies
-      // role="button", tabIndex and the keyboard handlers.
+      // role="button" and tabIndex; Enter and Space are handled here.
       component="div"
       onClick={onOpen}
-      sx={{
-        display: "block",
-        width: "100%",
-        textAlign: "left",
-        borderRadius: 1,
-        px: 1,
-        py: 1,
-        mx: -1,
-        "&:hover": { bgcolor: "action.hover" },
+      onKeyDown={(event: KeyboardEvent) => {
+        // Only for the row itself, not for the download button inside it.
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen();
+        }
       }}
+      className="-mx-2 block w-full rounded px-2 py-2 text-left hover:bg-hover"
     >
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
-        <Box
-          sx={{
-            width: 8,
-            height: 8,
-            borderRadius: "50%",
-            mt: 0.9,
-            flexShrink: 0,
-            bgcolor: TONE_COLOUR[state.tone],
-          }}
+      <div className="flex gap-3 items-start">
+        <div
+          className={cn(
+            "mt-[7.2px] h-[8px] w-[8px] shrink-0 rounded-full",
+            TONE_COLOUR[state.tone]
+          )}
         />
 
-        <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-          <Stack
-            direction="row"
-            spacing={1}
-            useFlexGap
-            sx={{ alignItems: "center", flexWrap: "wrap" }}
-          >
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        <div className="min-w-0 grow">
+          <div className="flex gap-2 items-center flex-wrap">
+            <p className="text-body2 font-semibold">
               {delegation.delegateEmail}
-            </Typography>
+            </p>
             {codes.map((code) => {
               const department = stateByCode.get(code);
               if (department?.state === "HANDED_BACK") {
@@ -359,7 +337,7 @@ function PersonRow({
                     size="small"
                     variant="outlined"
                     label={code}
-                    sx={{ color: "text.disabled", borderStyle: "dashed" }}
+                    className="text-disabled border-dashed"
                   />
                 );
               }
@@ -368,32 +346,31 @@ function PersonRow({
             {!delegation.canEdit && (
               <Chip size="small" variant="outlined" label="View only" />
             )}
-          </Stack>
-          <Typography variant="caption" color="text.secondary">
+          </div>
+          <span className="text-caption text-muted">
             {state.headline}
-          </Typography>
-        </Box>
+          </span>
+        </div>
 
         {state.collectable && (
           <Tooltip title="Brings the whole plan down, with their departments listed first.">
-            <Box
-              component="span"
-              sx={{ flexShrink: 0 }}
+            <span
+              className="shrink-0"
               onClick={(event: MouseEvent) => event.stopPropagation()}
             >
               <Button
                 size="small"
                 variant="contained"
-                startIcon={<DownloadOutlinedIcon />}
+                startIcon={<Download />}
                 disabled={busy}
                 onClick={onDownload}
               >
                 Get their work
               </Button>
-            </Box>
+            </span>
           </Tooltip>
         )}
-      </Stack>
+      </div>
     </ButtonBase>
   );
 }
@@ -432,34 +409,24 @@ function DelegateRow({
 
   return (
     <Frame>
-      <Stack
-        direction="row"
-        spacing={1}
-        useFlexGap
-        sx={{ alignItems: "center", flexWrap: "wrap" }}
-      >
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ alignItems: "center", flexWrap: "wrap", flexGrow: 1, minWidth: 0 }}
-        >
-          <Typography variant="body2" color="text.secondary">
+      <div className="flex gap-2 items-center flex-wrap">
+        <div className="flex gap-2 items-center flex-wrap grow min-w-0">
+          <p className="text-body2 text-muted">
             {viewOnly ? "You can read" : held.length > 0 ? "You hold" : "You have handed back"}
-          </Typography>
+          </p>
           {(viewOnly ? readable : held.length > 0 ? held : handedBack).map((code) => (
             <Chip key={code} size="small" variant="outlined" label={code} />
           ))}
           {held.length > 0 && handedBack.length > 0 && (
-            <Typography variant="caption" color="text.secondary">
+            <span className="text-caption text-muted">
               {`handed back: ${handedBack.join(", ")}`}
-            </Typography>
+            </span>
           )}
-        </Stack>
+        </div>
         <Button size="small" onClick={() => onOpenDelegation()} disabled={busy}>
           {viewOnly ? "Who has what" : held.length > 0 ? "Hand work back" : "Delegation"}
         </Button>
-      </Stack>
+      </div>
     </Frame>
   );
 }

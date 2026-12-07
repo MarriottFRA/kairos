@@ -1,5 +1,5 @@
 /**
- * PositionsGrid — the DataGridPremium wrapper for the Positions page.
+ * PositionsGrid — the KGrid wrapper for the Positions page.
  * -----------------------------------------------------------
  * Columns and section groups are generated from the field catalog
  * (columnFactory). The grid owns editing mechanics: cell edits and clipboard
@@ -9,29 +9,29 @@
  */
 
 import { memo, useCallback, useMemo, useRef, useState } from "react";
-import CircularProgress from "@mui/material/CircularProgress";
-import Tooltip from "@mui/material/Tooltip";
-import Box from "@mui/material/Box";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import Typography from "@mui/material/Typography";
-import { alpha, SxProps, Theme } from "@mui/material/styles";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import ContentPasteIcon from "@mui/icons-material/ContentPaste";
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlined";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import ViewColumnOutlinedIcon from "@mui/icons-material/ViewColumnOutlined";
 import {
-  DataGridPremium,
-  gridVisibleRowsSelector,
-  GridColumnMenu,
-  GridColumnMenuProps,
-  GridActionsCellItem,
+  CircleAlert,
+  CircleCheck,
+  ClipboardPaste,
+  Columns3,
+  Copy,
+  MoreVertical,
+  Pencil,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import {
+  CircularProgress,
+  iconSize,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Tooltip,
+} from "@/components/ui";
+import { KGrid, GRID_CHECKBOX_SELECTION_COL_DEF } from "@/components/kgrid";
+import type {
+  GridApiRef,
   GridCellParams,
   GridColDef,
   GridFilterModel,
@@ -40,10 +40,11 @@ import {
   GridRowClassNameParams,
   GridRowId,
   GridRowSelectionModel,
-  GRID_CHECKBOX_SELECTION_COL_DEF,
-  MuiEvent,
-  useGridApiRef,
-} from "@mui/x-data-grid-premium";
+  GridVisibleRows,
+  KGridColumnMenuItem,
+  KGridEvent,
+} from "@/components/kgrid";
+import "./positionsGrid.css";
 import {
   COLLAPSIBLE_MONTH_FAMILIES,
   collapsibleMonthKeys,
@@ -66,10 +67,7 @@ import {
 import { DepartmentPickList } from "../../shared/positions/departmentPickList";
 import type { DepartmentWritePolicy } from "../../shared/kairosSync/writePolicy";
 import { RowSaveStatus } from "../../services/positionsWriteQueue";
-import CellSelectionStats, {
-  CELL_SELECTION_PERF_SX,
-} from "../common/CellSelectionStats";
-import { makeCellRangePasteSplitter } from "../common/cellRangePaste";
+import CellSelectionStats from "../common/CellSelectionStats";
 import {
   copyGridSelectionToClipboard,
   pasteClipboardIntoGrid,
@@ -97,18 +95,19 @@ export const HEADER_HEIGHT = 54;
 export const GROUP_HEADER_HEIGHT = 34;
 
 // ── Stable prop identities ──
-// MUI is explicit that "all non-primitive props should maintain a stable
-// reference between renders" (mui.com/x/react-data-grid/performance). Every
+// KGrid is memoised on its props and asks that every non-primitive one keep a
+// stable reference between renders (see the note on the KGrid export). Every
 // object literal handed to the grid inline is a NEW identity each render, and
 // the grid reacts to identity, not content — most damagingly filterModel, whose
-// controlled-model effect compares by reference and re-runs the whole filter
-// pipeline (filter -> aggregate -> prune selection -> re-sort) over every row.
+// memo is keyed by reference and re-runs the whole row pipeline
+// (filter -> sort -> group -> aggregate) over every row.
 // At a thousand positions that turns any incidental parent render into real
 // lag, so these live at module scope or behind a memo, never inline.
 
 const NO_GROUPING: string[] = [];
 const DEPT_GROUPING = ["departmentCode"];
 const NO_QUICK_FILTER: string[] = [];
+const NO_VISIBLE_ROWS: GridVisibleRows = { rows: [], rowIdToIndexMap: new Map() };
 
 /**
  * Row classes: retained-but-inactive, and locked.
@@ -138,149 +137,8 @@ function rowClassNameFor(
   };
 }
 
-// Translucent tints below are painted as background-image gradients rather
-// than background-color so they composite over MUI's opaque pinned-cell and
-// pinned-header backgrounds: a pinned column keeps its tint without letting
-// the content scrolling beneath ghost through the frozen block. (A tint set
-// as background-color at this specificity would replace the opaque pinned
-// base, because sx rules inject after the grid's root styles.)
-const tint = (color: string) => `linear-gradient(${color}, ${color})`;
-
-const GRID_SX: SxProps<Theme> = {
-  borderRadius: 2,
-  // Why the grid is permanently unselectable: a performance fix every
-  // cellSelection grid needs, explained where it is defined.
-  ...(CELL_SELECTION_PERF_SX as object),
-  // renderHeader owns the column title's typography (see columnFactory);
-  // this only styles the titles the grid draws itself — the group bands.
-  "& .MuiDataGrid-columnHeader": { padding: "0 8px" },
-  "& .pos-band .MuiDataGrid-columnHeaderTitle": {
-    fontWeight: 700,
-    fontSize: "0.6875rem",
-    letterSpacing: "0.09em",
-    textTransform: "uppercase",
-  },
-  "& .MuiDataGrid-columnHeaderTitleContainer": { overflow: "hidden" },
-  // Section banners: the group row is centered over its columns and
-  // tinted ~3x the columns below it, so the hierarchy reads at a glance.
-  "& .pos-band": {
-    justifyContent: "center",
-    "& .MuiDataGrid-columnHeaderTitleContainer": {
-      justifyContent: "center",
-    },
-  },
-  // Section boundaries run the full height of the grid, so you always
-  // know which block the cell you are editing belongs to.
-  "& .pos-col--sectionStart, & .pos-cell--sectionStart": {
-    borderLeft: (theme) => `2px solid ${theme.palette.divider}`,
-  },
-  "& .pos-cell--num": {
-    fontFamily: "'IBM Plex Mono', monospace",
-    fontSize: "0.8125rem",
-  },
-  "& .pos-cell--derived": { color: "text.secondary" },
-  "& .pos-cell--warn": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.warning.main, 0.25)),
-    fontWeight: 700,
-  },
-  // Retained but not budgeted — visibly out of the plan without being
-  // unreadable, since you still edit these rows before switching them on.
-  "& .pos-row--inactive": {
-    opacity: 0.55,
-    fontStyle: "italic",
-  },
-  // Delegated to somebody else, or otherwise not this user's to write. Tinted
-  // rather than faded: these rows are current and correct, they are simply
-  // being maintained by another person, and dimming them would say the opposite.
-  "& .pos-row--locked": {
-    bgcolor: (theme) => alpha(theme.palette.text.disabled, 0.06),
-    "&:hover": {
-      bgcolor: (theme) => alpha(theme.palette.text.disabled, 0.09),
-    },
-  },
-  // Added but not finished: no department, and this user cannot publish a row
-  // without one. Deliberately a warning tint rather than the disabled one —
-  // the row IS editable, it just will not go anywhere until it is classified.
-  "& .pos-row--needsDepartment": {
-    bgcolor: (theme) => alpha(theme.palette.warning.main, 0.1),
-    "&:hover": {
-      bgcolor: (theme) => alpha(theme.palette.warning.main, 0.16),
-    },
-  },
-  // Pinned cells are opaque (they must hide what scrolls beneath), which also
-  // hides the row-status tints painted on the row element behind them — so
-  // those two tints are re-applied to pinned cells directly.
-  "& .pos-row--locked .MuiDataGrid-cell--pinnedLeft, & .pos-row--locked .MuiDataGrid-cell--pinnedRight":
-    {
-      backgroundImage: (theme) => tint(alpha(theme.palette.text.disabled, 0.06)),
-    },
-  "& .pos-row--needsDepartment .MuiDataGrid-cell--pinnedLeft, & .pos-row--needsDepartment .MuiDataGrid-cell--pinnedRight":
-    {
-      backgroundImage: (theme) => tint(alpha(theme.palette.warning.main, 0.1)),
-    },
-  "& .pos-cell--masked": {
-    fontFamily: "'IBM Plex Mono', monospace",
-    color: "text.disabled",
-    letterSpacing: 2,
-  },
-  // Section tints — one hue per section, strong on the banner and faint
-  // on the columns it spans, which is what ties the two rows together.
-  "& .pos-band--pii": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.warning.main, 0.22)),
-  },
-  "& .pos-col--pii": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.warning.main, 0.07)),
-  },
-  // Employee is PII's sibling band — same hue, half the strength, so the
-  // two read as related without the identity block losing its emphasis.
-  "& .pos-band--employee": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.warning.main, 0.11)),
-  },
-  "& .pos-col--employee": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.warning.main, 0.035)),
-  },
-  "& .pos-band--contract": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.secondary.main, 0.22)),
-  },
-  "& .pos-col--contract": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.secondary.main, 0.06)),
-  },
-  "& .pos-band--seasonality": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.info.main, 0.22)),
-  },
-  "& .pos-col--seasonality": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.info.main, 0.06)),
-  },
-  "& .pos-band--basicSalary": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.primary.main, 0.22)),
-  },
-  "& .pos-col--basicSalary": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.primary.main, 0.06)),
-  },
-  "& .pos-band--vacation": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.success.main, 0.22)),
-  },
-  "& .pos-col--vacation": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.success.main, 0.06)),
-  },
-  // Blocks get their own hue outside the section palette (violet), so
-  // user-defined calculation bands read as such at a glance.
-  "& .pos-band--blocks": {
-    backgroundImage: tint(alpha("#7e57c2", 0.24)),
-  },
-  "& .pos-col--blocks": {
-    backgroundImage: tint(alpha("#7e57c2", 0.07)),
-  },
-  // Editable cells read as inputs (same affordance as the calendar grid).
-  "& .MuiDataGrid-cell--editable": {
-    backgroundImage: (theme) => tint(alpha(theme.palette.primary.main, 0.04)),
-    cursor: "text",
-    "&:hover": {
-      backgroundImage: (theme) => tint(alpha(theme.palette.primary.main, 0.1)),
-    },
-  },
-  "& .MuiDataGrid-cell:focus-within": { outlineOffset: -2 },
-};
+// The grid's look — section tints, row states, the editable-cell affordance —
+// lives in ./positionsGrid.css, keyed off the `pos-grid` class given to KGrid.
 
 export interface PositionsGridProps {
   rows: PositionRow[];
@@ -375,16 +233,16 @@ export interface PositionsGridProps {
    * The column filters the user built in the filter panel — owned by the page
    * so they survive the remount an added column forces (see `gridEpoch`).
    *
-   * This must be paired with `onFilterModelChange`: MUI registers `filter` as
-   * controlled state, and a controlled model with no change handler makes the
-   * prop win over every write the panel attempts — which silently breaks the
-   * whole panel, not just the filters we set ourselves.
+   * This must be paired with `onFilterModelChange`: a passed model is controlled
+   * state, and a controlled model with no change handler makes the prop win
+   * over every write the panel attempts — which silently breaks the whole
+   * panel, not just the filters we set ourselves.
    */
   filterModel: GridFilterModel;
   onFilterModelChange: (model: GridFilterModel) => void;
   statusByRow: ReadonlyMap<string, RowSaveStatus>;
   restoredState: GridInitialState | null;
-  apiRef: ReturnType<typeof useGridApiRef>;
+  apiRef: GridApiRef;
   /** Sanitize + optimistic update + enqueue; returns the row the grid keeps. */
   onRowUpdate: (newRow: PositionRow, oldRow: PositionRow) => PositionRow;
   onRowUpdateError: (error: unknown) => void;
@@ -409,36 +267,10 @@ export interface PositionsGridProps {
   onEditBlock: (block: BlockDto) => void;
 }
 
-/** A "Remove column" entry the default column menu renders only for user
- *  columns (`colDef.field` in the removable set). `colDef` and `hideMenu` are
- *  supplied to every column-menu item by GridColumnMenu. */
-function RemoveColumnMenuItem(props: {
-  colDef: GridColDef;
-  hideMenu: (event: React.SyntheticEvent) => void;
-  removableKeys: Set<string>;
-  onRemoveField: (key: string) => void;
-}) {
-  const { colDef, hideMenu, removableKeys, onRemoveField } = props;
-  if (!removableKeys.has(colDef.field)) return null;
-  return (
-    <MenuItem
-      onClick={(event) => {
-        onRemoveField(colDef.field);
-        hideMenu(event);
-      }}
-    >
-      <ListItemIcon>
-        <DeleteOutlineIcon fontSize="small" />
-      </ListItemIcon>
-      <ListItemText>Remove column…</ListItemText>
-    </MenuItem>
-  );
-}
-
-/** The gutter columns and MUI's own — status dot, row menu, checkbox, the row-
- *  grouping column. None of them hold a value, and MUI's own range selection
- *  refuses them too (hasClickedValidCellForRangeSelection), so neither the
- *  keyboard shortcuts nor the menu item offer to select them. */
+/** The gutter columns and the grid's own — status dot, row menu, checkbox, the
+ *  row-grouping column. None of them hold a value, and the grid's own range
+ *  selection refuses its internal ones too, so neither the keyboard shortcuts
+ *  nor the menu item offer to select them. */
 function isDataColumn(field: string): boolean {
   return (
     field !== "_status" &&
@@ -448,37 +280,13 @@ function isDataColumn(field: string): boolean {
   );
 }
 
-/** "Select column" — the mouse route to what Ctrl+Space does from the keyboard.
- *  Same prop shape as RemoveColumnMenuItem above: GridColumnMenu supplies
- *  `colDef` and `hideMenu` to every menu item it renders. */
-function SelectColumnMenuItem(props: {
-  colDef: GridColDef;
-  hideMenu: (event: React.SyntheticEvent) => void;
-  onSelectColumn: (field: string) => void;
-}) {
-  const { colDef, hideMenu, onSelectColumn } = props;
-  if (!isDataColumn(colDef.field)) return null;
-  return (
-    <MenuItem
-      onClick={(event) => {
-        onSelectColumn(colDef.field);
-        hideMenu(event);
-      }}
-    >
-      <ListItemIcon>
-        <ViewColumnOutlinedIcon fontSize="small" />
-      </ListItemIcon>
-      <ListItemText>Select column (Ctrl+Space)</ListItemText>
-    </MenuItem>
-  );
-}
-
-/** Take a keystroke off both MUI and the browser. `defaultMuiPrevented` only
- *  stops MUI's own handlers — and since MUI is the thing that would normally
- *  have called preventDefault for an arrow or a space, suppressing it without
- *  this leaves the virtual scroller free to scroll underneath the shortcut. */
-function claim(event: MuiEvent<React.KeyboardEvent>): void {
-  event.defaultMuiPrevented = true;
+/** Take a keystroke off both the grid and the browser. `defaultGridPrevented`
+ *  only stops the grid's own handlers — and since the grid is the thing that
+ *  would normally have called preventDefault for an arrow or a space,
+ *  suppressing it without this leaves the scroller free to scroll underneath
+ *  the shortcut. */
+function claim(event: KGridEvent<React.KeyboardEvent>): void {
+  event.defaultGridPrevented = true;
   event.preventDefault();
 }
 
@@ -495,17 +303,19 @@ function StatusCell({ status }: { status: RowSaveStatus | undefined }) {
     case "dirty":
       return (
         <Tooltip title="Unsaved changes">
-          <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "warning.main" }} />
+          <span className="block size-2 rounded-full bg-warning" />
         </Tooltip>
       );
     case "saving":
       return <CircularProgress size={12} thickness={5} />;
     case "saved":
-      return <CheckCircleOutlineIcon sx={{ fontSize: 16, color: "success.main" }} />;
+      return <CircleCheck size={16} className="text-success" />;
     case "error":
       return (
         <Tooltip title="Save failed — will retry">
-          <ErrorOutlineIcon sx={{ fontSize: 16, color: "error.main" }} />
+          <span className="inline-flex">
+            <CircleAlert size={16} className="text-error" />
+          </span>
         </Tooltip>
       );
   }
@@ -589,26 +399,30 @@ function PositionsGrid({
 
   // ── Excel-style column navigation and selection ──
   //
-  // MUI's keyboard navigation matches on `event.key` alone and never consults
-  // Ctrl, so Ctrl+Down moves one row exactly like Down does; and cellSelection
-  // only ever extends a range by a single cell per Shift+Arrow. Setting a merit
-  // increase down four hundred rows therefore meant four hundred keystrokes or
-  // a mouse drag the length of the plan. The modified arrows are free to claim:
-  // nothing in MUI or in this grid's own shortcuts uses them (Ctrl+C/V, Ctrl+D
-  // fill-down, Ctrl+R fill-right and Ctrl+A select-all-rows all stay put).
+  // Setting a merit increase down four hundred rows must not mean four hundred
+  // keystrokes or a mouse drag the length of the plan, so the modified vertical
+  // arrows jump and extend to the end of the column. KGrid has its own
+  // Ctrl+Arrow, but it lands on whatever row is last — a group header included
+  // — where these stop on the last POSITION; so the vertical family is claimed
+  // here, ahead of the grid (onCellKeyDown runs first). Everything else stays
+  // the grid's: horizontal arrows, Ctrl+C/V, Ctrl+D fill-down, Ctrl+R
+  // fill-right, Ctrl+A select-all-rows, Ctrl+Z/Y.
   //
   // All of it hangs off the onCellKeyDown handler that already exists and one
   // ref, so the grid gains no listener, no memo and no prop: the cost is a few
   // comparisons per keydown and nothing whatsoever per render.
 
   /** Rows in the order the grid shows them, plus the id -> index map. This is
-   *  the very selector `selectCellRange` and `getRowIndexRelativeToVisibleRows`
-   *  read, so indices taken from it always line up; and it is the grid's own
-   *  memo, so reading it recomputes nothing. */
-  const visibleRows = useCallback(() => gridVisibleRowsSelector(apiRef), [apiRef]);
+   *  the very list `selectCellRange` and `getRowIndexRelativeToVisibleRows`
+   *  read, so indices taken from it always line up; and the grid caches it per
+   *  row list, so reading it on a held-down key recomputes nothing. */
+  const visibleRows = useCallback(
+    () => apiRef.current?.getVisibleRows() ?? NO_VISIBLE_ROWS,
+    [apiRef]
+  );
 
-  /** Group headers and the aggregation footer are real entries in that list but
-   *  are not cells anyone means to land on. */
+  /** Group headers are real entries in that list but are not cells anyone
+   *  means to land on. */
   const isLeafRow = useCallback(
     (id: GridRowId) => apiRef.current?.getRowNode(id)?.type === "leaf",
     [apiRef]
@@ -663,13 +477,13 @@ function PositionsGrid({
     [apiRef, edgeRowId]
   );
 
-  // The moving end of a keyboard-built range. MUI tracks the same thing in a
-  // private ref (`cellWithVirtualFocus`) it never exposes, so the moment we
-  // handle any Shift+Arrow ourselves we have to own the whole vertical family —
-  // otherwise the two refs drift and the Shift+Up after a Ctrl+Shift+Down
-  // collapses the range instead of trimming it by one.
+  // The moving end of a keyboard-built range. The grid keeps the same thing in
+  // its own store and does not expose it, so the moment we handle any
+  // Shift+Arrow ourselves we own the whole vertical family — one ref, read by
+  // both directions, so the Shift+Up after a Ctrl+Shift+Down trims the range
+  // by one instead of collapsing it.
   //
-  // MUI deliberately leaves DOM focus on the anchor while a range is being
+  // The grid deliberately leaves focus on the anchor while a range is being
   // extended, so `params` still reports the anchor on every one of these
   // keystrokes. That gives the staleness check for free: if params no longer
   // matches, the user clicked or navigated away and this is a new range.
@@ -677,23 +491,31 @@ function PositionsGrid({
     null
   );
 
-  const ColumnMenu = useCallback(
-    (menuProps: GridColumnMenuProps) => (
-      <GridColumnMenu
-        {...menuProps}
-        slots={{
-          columnMenuSelectColumnItem: SelectColumnMenuItem,
-          columnMenuUserItem: RemoveColumnMenuItem,
-        }}
-        // MUI's own items claim 10 (Sort), 15 (Pin), 20 (Filter), 23
-        // (Aggregation), 27 (Grouping) and 28 (Manage) — ours sit between
-        // Pin and Filter, and after everything, rather than colliding.
-        slotProps={{
-          columnMenuSelectColumnItem: { displayOrder: 17, onSelectColumn },
-          columnMenuUserItem: { displayOrder: 40, removableKeys, onRemoveField },
-        }}
-      />
-    ),
+  // Two entries of our own on the column header menu, after the grid's:
+  // "Select column" — the mouse route to what Ctrl+Space does from the
+  // keyboard — and "Remove column", offered only for user-added columns.
+  // The grid closes the menu before running the pick.
+  const columnMenuItems = useCallback(
+    (field: string): KGridColumnMenuItem[] => {
+      const items: KGridColumnMenuItem[] = [];
+      if (isDataColumn(field)) {
+        items.push({
+          key: "select-column",
+          label: "Select column (Ctrl+Space)",
+          icon: <Columns3 size={18} />,
+          onClick: () => onSelectColumn(field),
+        });
+      }
+      if (removableKeys.has(field)) {
+        items.push({
+          key: "remove-column",
+          label: "Remove column…",
+          icon: <Trash2 size={18} />,
+          onClick: () => onRemoveField(field),
+        });
+      }
+      return items;
+    },
     [removableKeys, onRemoveField, onSelectColumn]
   );
 
@@ -709,9 +531,8 @@ function PositionsGrid({
    * Is this row in a department the user may write?
    *
    * The row-menu counterpart to `cellEditable`'s department gate, kept as one
-   * inline predicate rather than another cache: `getActions` already memoises
-   * its result per row in `actionItems`, so this runs once per row per column
-   * rebuild.
+   * inline predicate rather than another cache: it runs once per row render for
+   * the row class, and once when a row's menu is opened.
    */
   const rowWritable = useCallback(
     (row: PositionRow): boolean =>
@@ -738,6 +559,24 @@ function PositionsGrid({
     [rowWritable, rowNeedsDepartment]
   );
 
+  // ── The row menu (the gutter's "⋮") ──
+  // One menu for the whole grid, anchored where the button was, rather than a
+  // menu per row: the cell is a bare button, and opening the menu re-renders
+  // this wrapper only — every prop handed to KGrid keeps its identity. The
+  // items are built for the one row whose menu is open, when it opens.
+  const [rowMenu, setRowMenu] = useState<{
+    position: { top: number; left: number };
+    row: PositionRow;
+  } | null>(null);
+  // What the menu last showed, so its items do not vanish while it fades out.
+  const lastRowMenu = useRef(rowMenu);
+  if (rowMenu) lastRowMenu.current = rowMenu;
+  const closeRowMenu = useCallback(() => setRowMenu(null), []);
+  const openRowMenu = useCallback((row: PositionRow, anchor: Element) => {
+    const rect = anchor.getBoundingClientRect();
+    setRowMenu({ position: { top: rect.bottom, left: rect.left }, row });
+  }, []);
+
   const columns = useMemo<GridColDef<PositionRow>[]>(() => {
     const statusColumn: GridColDef<PositionRow> = {
       field: "_status",
@@ -749,7 +588,9 @@ function PositionsGrid({
       editable: false,
       disableColumnMenu: true,
       disableReorder: true,
+      disableExport: true,
       align: "center",
+      display: "flex",
       renderCell: (params: GridRenderCellParams<PositionRow>) => (
         <StatusCell status={statusByRow.get(String(params.id))} />
       ),
@@ -758,78 +599,38 @@ function PositionsGrid({
     // Both row actions live behind the one overflow menu in the gutter — an
     // inline duplicate icon would double the gutter's width for an action
     // nobody reaches for mid-scan.
-    // MUI calls getActions on every render of this cell, then clones each item
-    // again for the menu — and the gutter leads the grid, so the cell is on
-    // screen for every visible row until you scroll well to the right. The items
-    // only depend on the row and the three handlers, none of which change
-    // without rebuilding this column, so build them once per row instead of on
-    // every render. Deliberately still
-    // a `type: "actions"` column: the roving-tabindex keyboard handling and the
-    // menu's focus management come with it, and are not worth reimplementing.
-    const actionItems = new WeakMap<PositionRow, React.ReactElement[]>();
+    // The cell itself is one bare button — the gutter leads the grid, so it is
+    // on screen for every visible row until you scroll well to the right, and
+    // anything heavier would be paid per row. The menu it opens is the single
+    // one this component renders (see `rowMenu` above). Out of the tab order:
+    // the grid owns keyboard focus, and Enter/Space on this cell opens the menu
+    // (handleCellKeyDown).
     const actionsColumn: GridColDef<PositionRow> = {
       field: "_actions",
-      type: "actions",
       headerName: "",
       width: 44,
       minWidth: 44,
+      sortable: false,
+      filterable: false,
+      editable: false,
+      resizable: false,
+      disableColumnMenu: true,
       disableReorder: true,
-      getActions: (params) => {
-        const cached = actionItems.get(params.row);
-        if (cached) return cached;
-        // Duplicating or deleting a row in a department somebody else holds would
-        // be accepted locally and then rejected at publish as
-        // DEPARTMENT_OUT_OF_SCOPE. Disabling here rather than at save time means
-        // the answer is the same one the server would give, given now.
-        const writable = rowWritable(params.row);
-        // The reason, not the fact. A greyed row already says it cannot be
-        // edited; what the menu can add is which of the several quite different
-        // situations this is — and, when the answer is one nobody should be
-        // seeing, the way to make this computer ask again.
-        const lockReason = writable
-          ? null
-          : lockReasonByDepartment?.get(departmentCodeOf(params.row)) ??
-            "not yours to edit";
-        const items = [
-          <GridActionsCellItem
-            key="edit"
-            icon={<EditOutlinedIcon fontSize="small" />}
-            label={writable ? "Edit position (Alt+Enter)" : `Cannot edit — ${lockReason}`}
-            onClick={() => onEditRow(params.row)}
-            disabled={!writable}
-            showInMenu
-          />,
-          <GridActionsCellItem
-            key="duplicate"
-            icon={<ContentCopyIcon fontSize="small" />}
-            label="Duplicate position"
-            onClick={() => onDuplicate(params.row)}
-            disabled={!writable}
-            showInMenu
-          />,
-          <GridActionsCellItem
-            key="delete"
-            icon={<DeleteOutlineIcon fontSize="small" />}
-            label="Delete position"
-            onClick={() => onDelete(params.row)}
-            disabled={!writable}
-            showInMenu
-          />,
-        ];
-        if (!writable && onRecheckAccess) {
-          items.push(
-            <GridActionsCellItem
-              key="recheck"
-              icon={<RefreshIcon fontSize="small" />}
-              label="Re-check my access"
-              onClick={() => onRecheckAccess()}
-              showInMenu
-            />
-          );
-        }
-        actionItems.set(params.row, items);
-        return items;
-      },
+      disableExport: true,
+      align: "center",
+      display: "flex",
+      renderCell: (params: GridRenderCellParams<PositionRow>) => (
+        <button
+          type="button"
+          className="pos-row-menu"
+          aria-label="Row actions"
+          aria-haspopup="menu"
+          tabIndex={-1}
+          onClick={(event) => openRowMenu(params.row, event.currentTarget)}
+        >
+          <MoreVertical size={18} />
+        </button>
+      ),
     };
 
     // The gutter's members lead the array, which is the only thing keeping them
@@ -847,9 +648,9 @@ function PositionsGrid({
     // `derived` is a ref whose identity never changes — it is listed for
     // honesty, not because it can fire. Nothing left in this array moves on a
     // committed cell edit, which is the point: rebuilding these ~100 colDefs
-    // re-runs MUI's whole column pipeline and re-renders every mounted row.
+    // re-runs the grid's whole column pipeline and re-renders every mounted row.
     // Before adding a dependency here, check it cannot change per edit.
-  }, [catalog, controlKeys, masked, numberFormat, departments, departmentPicks, accounts, derived, hotelClusters, currentOu, hotelNames, blocks, statusByRow, onDuplicate, onDelete, onEditRow, rowWritable, lockReasonByDepartment, onRecheckAccess]);
+  }, [catalog, controlKeys, masked, numberFormat, departments, departmentPicks, accounts, derived, hotelClusters, currentOu, hotelNames, blocks, statusByRow, openRowMenu]);
 
   const columnGroupingModel = useMemo(
     () => [
@@ -868,8 +669,8 @@ function PositionsGrid({
       maskableKeys,
       hotelClusters,
       currentOu,
-      // cellEditable runs per rendered cell per grid store update — a click
-      // alone fires two or three — so the cluster lookup it does must be O(1).
+      // cellEditable runs per rendered cell (and again per cell of a paste or
+      // a fill) — so the cluster lookup it does must be O(1).
       clusterById: clusterMapById(hotelClusters),
       // Server-side write scope. A new ownership answer produces a new ctx, and
       // therefore fresh per-row caches both here and in columnFactory — which is
@@ -886,13 +687,11 @@ function PositionsGrid({
 
   // Memo for the answer above, keyed row -> field.
   //
-  // Every mounted cell subscribes to isCellEditable and re-runs it on EVERY
-  // grid store update, not just relevant ones (see GridCell's "Subscribe to
-  // changes of the `isCellEditable` API result" selector). A single click
-  // writes to the store three or four times — focus out, focus in, tab index,
-  // cell selection — so with ~600 cells mounted the answer is recomputed a
-  // couple of thousand times per click, for a value that cannot change unless
-  // the row object or the context does.
+  // The grid asks isCellEditable for every editable cell it renders (the answer
+  // paints the input affordance), and again for every cell a paste, a fill or a
+  // Delete touches and on every double-click and keystroke that might open an
+  // editor — for a value that cannot change unless the row object or the
+  // context does.
   //
   // Keyed on the row object, same copy-on-write argument as the caches in
   // columnFactory: sanitizeRow and setRows always produce fresh objects rather
@@ -966,12 +765,27 @@ function PositionsGrid({
   );
 
   const handleCellKeyDown = useCallback(
-    (params: GridCellParams, event: MuiEvent<React.KeyboardEvent>) => {
+    (params: GridCellParams, event: KGridEvent<React.KeyboardEvent>) => {
+      // The gutter's row menu, from the keyboard. A key that lands on the
+      // button itself (it keeps DOM focus after a click) is left to the
+      // button's own click, or the menu would open twice.
+      if (
+        params.field === "_actions" &&
+        (event.key === "Enter" || event.key === " ") &&
+        params.rowNode.type === "leaf" &&
+        !(event.target as HTMLElement).closest?.("button")
+      ) {
+        claim(event);
+        const cell = apiRef.current?.getCellElement(params.id, params.field);
+        if (cell) openRowMenu(params.row as PositionRow, cell);
+        return;
+      }
+
       // Alt+Enter opens the row as a form, focused on the cell you were on.
       // Deliberately a modifier: the redirect below swallows bare printable
       // keys for type-to-edit, so a plain letter would collide with it.
       if (event.altKey && event.key === "Enter") {
-        event.defaultMuiPrevented = true;
+        event.defaultGridPrevented = true;
         onEditRow(params.row as PositionRow, params.field);
         return;
       }
@@ -988,9 +802,8 @@ function PositionsGrid({
         isDataColumn(params.field) &&
         (vertical !== 0 || (ctrl && event.key === " "))
       ) {
-        // Ctrl+Space — the whole column, from anywhere in it. Must be claimed:
-        // MUI counts space as a navigation key, so left alone it page-scrolls
-        // and clears the range.
+        // Ctrl+Space — the whole column, from anywhere in it. Must be claimed,
+        // or the browser's own space handling scrolls the page underneath.
         if (vertical === 0) {
           claim(event);
           onSelectColumn(params.field);
@@ -998,8 +811,8 @@ function PositionsGrid({
           return;
         }
 
-        // Plain Ctrl+Arrow — jump to the far end of the column. Same three
-        // calls MUI makes for an unmodified arrow, only with a different target.
+        // Plain Ctrl+Arrow — jump to the far end of the column: clear the
+        // range, move focus, bring the row into view.
         if (ctrl && !event.shiftKey) {
           claim(event);
           const target = edgeRowId(vertical);
@@ -1012,8 +825,9 @@ function PositionsGrid({
         }
 
         // Shift+Arrow extends the range: to the far end with Ctrl, by one row
-        // without it. The unmodified case reproduces what MUI already does —
-        // taken over only so both directions read the same end from one ref.
+        // without it. The unmodified case reproduces what the grid already
+        // does — taken over only so both directions read the same end from one
+        // ref (and skip group headers).
         if (event.shiftKey) {
           claim(event);
           const anchorField = params.field;
@@ -1047,13 +861,14 @@ function PositionsGrid({
       // Enter or the first printable key on the code cell jumps into the picker,
       // matching how the grid's own type-to-edit works on editable cells.
       if (event.key === "Enter" || event.key.length === 1) {
-        event.defaultMuiPrevented = true;
+        event.defaultGridPrevented = true;
         openPicker(params.id, target);
       }
     },
     [
       editRedirect,
       openPicker,
+      openRowMenu,
       onEditRow,
       apiRef,
       edgeRowId,
@@ -1063,24 +878,20 @@ function PositionsGrid({
     ]
   );
 
-  // One copied row fills every row of the pasted-into range — see the shared
-  // helper for why `cellSelection` needs this at all.
-  const splitClipboardPastedText = useMemo(
-    () => makeCellRangePasteSplitter(apiRef),
-    [apiRef]
-  );
+  // (One copied row fills every row of the pasted-into range: KGrid's paste
+  // repeats a block over a selection that is a whole multiple of it.)
 
   // ── Right-click Copy / Paste ──
   // Chording Ctrl+C/Ctrl+V is not comfortable for everyone, so both clipboard
-  // actions are also on the cell's context menu. The menu re-enters MUI's own
-  // keyboard pipeline (see gridClipboardActions), so a menu Copy/Paste and a
+  // actions are also on the cell's context menu. The menu calls the grid's own
+  // clipboard functions (see gridClipboardActions), so a menu Copy/Paste and a
   // keyboard one are indistinguishable: same range serializer, same Excel-
   // shaped splitter, and every write still passes isCellEditable +
   // processRowUpdate — pasting onto a masked or locked cell stays a no-op.
   //
-  // The menu lives on the wrapper Box, outside the grid: opening it re-renders
-  // the wrapper only, and every prop handed to DataGridPremium keeps its
-  // identity, so the grid's own memo skips the render entirely.
+  // The menu lives on the wrapper div, outside the grid: opening it re-renders
+  // the wrapper only, and every prop handed to KGrid keeps its identity, so
+  // the grid's own memo skips the render entirely.
   const [cellMenu, setCellMenu] = useState<{
     position: { top: number; left: number };
     id: GridRowId;
@@ -1092,9 +903,9 @@ function PositionsGrid({
   const handleGridContextMenu = useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
       const target = event.target as HTMLElement;
-      const cellEl = target.closest<HTMLElement>(".MuiDataGrid-cell[data-field]");
+      const cellEl = target.closest<HTMLElement>(".kgrid-cell[data-field]");
       const field = cellEl?.dataset.field;
-      const id = cellEl?.closest<HTMLElement>("[data-id]")?.dataset.id;
+      const id = cellEl?.closest<HTMLElement>(".kgrid-row[data-id]")?.dataset.id;
       // Headers, the gutter columns and empty space keep the default menu.
       if (!cellEl || !field || id === undefined || !isDataColumn(field)) return;
       // Group headers and the aggregation footer are cells too, but not ones
@@ -1131,41 +942,14 @@ function PositionsGrid({
   }, [apiRef, cellMenu, closeCellMenu]);
 
   // ── Undo/redo (Ctrl+Z / Ctrl+Y) ──
-  // The grid's built-in history (MUI v9, on by default) answers the shortcut,
-  // but its handlers restore rows with apiRef.updateRows — the DISPLAY cache —
-  // and never call processRowUpdate. Left alone, an undo looks applied while
-  // the write queue, the live sim and the store all keep the typed value, and
-  // a reload resurrects it. This listener runs after the grid has repainted
-  // the restored row; it replays that row through the same onRowUpdate
-  // pipeline as a typed edit, so an undo sanitizes, cascades (department-code
-  // autofill, the salary pair), persists and cluster-syncs exactly as if the
-  // user had typed the old value back. Redo is the same event shape.
-  const replayHistory = useCallback(
-    (params: { eventName: string; data: unknown }) => {
-      const data = params.data as
-        | { id?: GridRowId; newRows?: ReadonlyMap<GridRowId, unknown> }
-        | null
-        | undefined;
-      // Cell and row edits carry one id; a paste-undo carries a map of rows.
-      const ids: GridRowId[] =
-        data?.id !== undefined
-          ? [data.id]
-          : data?.newRows
-            ? [...data.newRows.keys()]
-            : [];
-      if (ids.length === 0) return;
-      const before = new Map(rows.map((row) => [row.id, row]));
-      for (const id of ids) {
-        // The grid already applied the restore, so ITS row is the target state
-        // and the page's row (still pre-undo) is the baseline to diff against.
-        const restored = apiRef.current?.getRow(id) as PositionRow | undefined;
-        const previous = before.get(String(id));
-        if (!restored || !previous || restored === previous) continue;
-        onRowUpdate(restored, previous);
-      }
-    },
-    [rows, apiRef, onRowUpdate]
-  );
+  // Nothing to wire: KGrid's history records the row each processRowUpdate
+  // call replaced, and an undo (or redo) hands that row back through
+  // processRowUpdate — the same onRowUpdate pipeline as a typed edit. So an
+  // undo sanitizes, cascades (department-code autofill, the salary pair),
+  // persists and cluster-syncs exactly as if the user had typed the old value
+  // back; it can never look applied while the write queue, the live sim and
+  // the store keep the typed value. A paste undoes as one step, row by row
+  // through the same path.
 
   // Inactive positions are hidden rather than removed — they stay in the store,
   // roll forward to next year, and come back with the toggle.
@@ -1180,8 +964,8 @@ function PositionsGrid({
     [rows, showInactive]
   );
 
-  // v9 reports selection as {type, ids}: an "exclude" model means everything
-  // except `ids`, which is what a header select-all over a filtered grid emits.
+  // Selection arrives as {type, ids}: an "exclude" model means everything
+  // except `ids`. Resolved to a flat id list before it leaves the grid.
   const handleSelectionChange = useCallback(
     (model: GridRowSelectionModel) => {
       const ids =
@@ -1197,8 +981,6 @@ function PositionsGrid({
   // them by reference and re-runs real work when they change (see the module
   // constants above). Kept behind memos so an unrelated parent render — a save
   // status tick, a toast, a dialog opening — costs the grid nothing.
-  const slots = useMemo(() => ({ columnMenu: ColumnMenu }), [ColumnMenu]);
-
   const rowGroupingModel = useMemo(
     () => (groupByDept ? DEPT_GROUPING : NO_GROUPING),
     [groupByDept]
@@ -1256,21 +1038,35 @@ function PositionsGrid({
     return healMovedColumn(healed, INPUT_BASIS_KEY, "contractYearlyDays", "hourlyRate");
   }, []);
 
-  // The wrapper exists only to anchor the selection readout, which is absolutely
-  // positioned. It adds a DOM node and nothing else: no state, no prop on the
-  // grid, and the pill re-renders on its own without involving either.
+  // The row menu's verdict for the row it was opened on. Duplicating or
+  // deleting a row in a department somebody else holds would be accepted
+  // locally and then rejected at publish as DEPARTMENT_OUT_OF_SCOPE. Disabling
+  // here rather than at save time means the answer is the same one the server
+  // would give, given now.
+  const menuRow = (rowMenu ?? lastRowMenu.current)?.row ?? null;
+  const menuRowWritable = menuRow ? rowWritable(menuRow) : true;
+  // The reason, not the fact. A greyed row already says it cannot be edited;
+  // what the menu can add is which of the several quite different situations
+  // this is — and, when the answer is one nobody should be seeing, the way to
+  // make this computer ask again.
+  const menuLockReason =
+    menuRow && !menuRowWritable
+      ? lockReasonByDepartment?.get(departmentCodeOf(menuRow)) ?? "not yours to edit"
+      : null;
+
+  // The wrapper exists to anchor the selection readout, which is absolutely
+  // positioned, and to host the two menus. Its state never reaches the grid:
+  // no prop on it changes, and the pill re-renders on its own.
   return (
-    <Box
-      sx={{ position: "relative", height: "100%", width: "100%" }}
-      onContextMenu={handleGridContextMenu}
-    >
-      <DataGridPremium
+    <div className="relative h-full w-full" onContextMenu={handleGridContextMenu}>
+      <KGrid
         apiRef={apiRef}
+        className="pos-grid"
         rows={gridRows}
         columns={columns}
         loading={loading}
         columnGroupingModel={columnGroupingModel}
-        slots={slots}
+        columnMenuItems={columnMenuItems}
         rowGroupingModel={rowGroupingModel}
         cellSelection
         checkboxSelection
@@ -1285,18 +1081,14 @@ function PositionsGrid({
         onCellKeyDown={handleCellKeyDown}
         processRowUpdate={onRowUpdate}
         onProcessRowUpdateError={onRowUpdateError}
-        onUndo={replayHistory}
-        onRedo={replayHistory}
         onClipboardPasteStart={onPasteStart}
         onClipboardPasteEnd={onPasteEnd}
-        splitClipboardPastedText={splitClipboardPastedText}
         initialState={initialState}
         getRowClassName={getRowClassName}
         filterModel={gridFilterModel}
-        // Non-negotiable while filterModel is passed: without it MUI treats the
-        // model as controlled-with-no-owner and drops every write the panel makes.
+        // Non-negotiable while filterModel is passed: without it the model is
+        // controlled-with-no-owner and every write the panel makes is dropped.
         onFilterModelChange={onFilterModelChange}
-        sx={GRID_SX}
       />
       {/* Cleared of the footer, which prints the row and selected-row counts. */}
       <CellSelectionStats apiRef={apiRef} bottom={56} />
@@ -1308,25 +1100,67 @@ function PositionsGrid({
       >
         <MenuItem onClick={handleMenuCopy}>
           <ListItemIcon>
-            <ContentCopyIcon fontSize="small" />
+            <Copy size={iconSize.small} />
           </ListItemIcon>
           <ListItemText>Copy</ListItemText>
           {/* The hint teaches the shortcut without requiring it. */}
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 3 }}>
-            Ctrl+C
-          </Typography>
+          <span className="ml-6 text-body2 text-muted">Ctrl+C</span>
         </MenuItem>
         <MenuItem onClick={handleMenuPaste}>
           <ListItemIcon>
-            <ContentPasteIcon fontSize="small" />
+            <ClipboardPaste size={iconSize.small} />
           </ListItemIcon>
           <ListItemText>Paste</ListItemText>
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 3 }}>
-            Ctrl+V
-          </Typography>
+          <span className="ml-6 text-body2 text-muted">Ctrl+V</span>
         </MenuItem>
       </Menu>
-    </Box>
+      <Menu
+        open={rowMenu !== null}
+        onClose={closeRowMenu}
+        anchorReference="anchorPosition"
+        anchorPosition={(rowMenu ?? lastRowMenu.current)?.position}
+      >
+        <MenuItem
+          disabled={!menuRowWritable}
+          onClick={() => menuRow && onEditRow(menuRow)}
+        >
+          <ListItemIcon>
+            <Pencil size={iconSize.small} />
+          </ListItemIcon>
+          <ListItemText>
+            {menuRowWritable
+              ? "Edit position (Alt+Enter)"
+              : `Cannot edit — ${menuLockReason}`}
+          </ListItemText>
+        </MenuItem>
+        <MenuItem
+          disabled={!menuRowWritable}
+          onClick={() => menuRow && onDuplicate(menuRow)}
+        >
+          <ListItemIcon>
+            <Copy size={iconSize.small} />
+          </ListItemIcon>
+          <ListItemText>Duplicate position</ListItemText>
+        </MenuItem>
+        <MenuItem
+          disabled={!menuRowWritable}
+          onClick={() => menuRow && onDelete(menuRow)}
+        >
+          <ListItemIcon>
+            <Trash2 size={iconSize.small} />
+          </ListItemIcon>
+          <ListItemText>Delete position</ListItemText>
+        </MenuItem>
+        {!menuRowWritable && onRecheckAccess && (
+          <MenuItem onClick={() => onRecheckAccess()}>
+            <ListItemIcon>
+              <RefreshCw size={iconSize.small} />
+            </ListItemIcon>
+            <ListItemText>Re-check my access</ListItemText>
+          </MenuItem>
+        )}
+      </Menu>
+    </div>
   );
 }
 

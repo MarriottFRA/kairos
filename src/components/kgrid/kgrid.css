@@ -1,0 +1,491 @@
+/*
+ * KGrid styles. Plain CSS on purpose: cells are bare <div>s with class names,
+ * so nothing is computed per cell at render time.
+ *
+ * Screens style their own cells through the class hooks:
+ *   .kgrid-row, .kgrid-cell, .kgrid-header-cell, .kgrid-group-header-cell
+ * plus whatever cellClassName / getRowClassName return.
+ */
+
+.kgrid {
+  --kgrid-bg: var(--bg);
+  --kgrid-border: #e2e3e4;
+  --kgrid-hover: rgb(var(--fg-rgb) / 0.04);
+  --kgrid-selected: color-mix(in srgb, var(--primary) 8%, transparent);
+  --kgrid-range: color-mix(in srgb, var(--primary) 12%, transparent);
+  --kgrid-row-h: 52px;
+  --kgrid-header-h: 56px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--kgrid-border);
+  border-radius: 4px;
+  background-color: var(--kgrid-bg);
+  color: var(--fg);
+  font-size: 0.875rem;
+  line-height: 1.43;
+  letter-spacing: 0.01071em;
+  outline: none;
+  overflow: hidden;
+  /*
+   * Declared up front, never toggled. user-select is inherited, so flipping it
+   * on mousedown would re-style every cell twice per click.
+   */
+  user-select: none;
+}
+.dark .kgrid {
+  --kgrid-border: #4c4d4f;
+}
+.kgrid input,
+.kgrid textarea {
+  user-select: text;
+}
+
+.kgrid-main {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.kgrid-scroller {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overflow-anchor: none;
+}
+.kgrid-content {
+  position: relative;
+  min-width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* ── header ── */
+.kgrid-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background-color: var(--kgrid-bg);
+  border-bottom: 1px solid var(--kgrid-border);
+  flex: none;
+}
+.kgrid-header-row {
+  box-sizing: border-box;
+  display: flex;
+  min-width: 100%;
+  position: relative;
+}
+.kgrid-header-row + .kgrid-header-row {
+  border-top: 1px solid var(--kgrid-border);
+}
+.kgrid-pin {
+  position: sticky;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  background-color: var(--kgrid-bg);
+}
+.kgrid-pin--left {
+  left: 0;
+  border-right: 1px solid var(--kgrid-border);
+}
+.kgrid-pin--right {
+  right: 0;
+  border-left: 1px solid var(--kgrid-border);
+}
+.kgrid-pin--empty {
+  border: 0;
+}
+.kgrid-center {
+  position: relative;
+  flex: none;
+}
+.kgrid-filler {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.kgrid-header-cell,
+.kgrid-group-header-cell {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-weight: 500;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kgrid-pin .kgrid-header-cell,
+.kgrid-pin .kgrid-group-header-cell,
+.kgrid-pin .kgrid-cell {
+  position: relative;
+  flex: none;
+}
+.kgrid-header-cell--sortable {
+  cursor: pointer;
+}
+.kgrid-header-cell--right {
+  flex-direction: row-reverse;
+}
+.kgrid-header-cell--center {
+  justify-content: center;
+}
+.kgrid-header-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.kgrid-header-titlewrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.kgrid-header-cell--right .kgrid-header-titlewrap {
+  align-items: flex-end;
+}
+.kgrid-header-agg {
+  font-size: 0.75rem;
+  color: var(--primary);
+  font-weight: 500;
+}
+.kgrid-header-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  opacity: 0;
+  overflow: hidden;
+}
+.kgrid-header-icon:hover {
+  background-color: var(--hover);
+}
+.kgrid-header-cell:hover .kgrid-header-icon,
+.kgrid-header-icon--on,
+.kgrid-header-icon[data-open="true"] {
+  opacity: 1;
+  width: 24px;
+}
+.kgrid-header-spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.kgrid-sep {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 100%;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+.kgrid-sep::after {
+  content: "";
+  width: 1px;
+  height: 14px;
+  background-color: var(--kgrid-border);
+}
+.kgrid-sep--resizable {
+  cursor: col-resize;
+}
+.kgrid-sep--resizable:hover::after {
+  width: 2px;
+  height: 100%;
+  background-color: var(--muted);
+}
+.kgrid-group-header-cell {
+  border-right: 1px solid var(--kgrid-border);
+}
+.kgrid-group-header-cell--empty {
+  border-right-color: transparent;
+}
+.kgrid-resize-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--primary);
+  z-index: 20;
+  pointer-events: none;
+}
+.kgrid-drop-guide {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background-color: var(--primary);
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* ── body ── */
+.kgrid-body {
+  position: relative;
+  z-index: 0;
+  flex: none;
+}
+.kgrid-row {
+  position: absolute;
+  left: 0;
+  display: flex;
+  min-width: 100%;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--kgrid-border);
+}
+.kgrid-row:hover,
+.kgrid-row:hover .kgrid-pin {
+  background-image: linear-gradient(var(--kgrid-hover), var(--kgrid-hover));
+}
+.kgrid-row--selected,
+.kgrid-row--selected .kgrid-pin,
+.kgrid-row--selected:hover,
+.kgrid-row--selected:hover .kgrid-pin {
+  background-image: linear-gradient(var(--kgrid-selected), var(--kgrid-selected));
+}
+.kgrid-row--pinnedRow,
+.kgrid-row--footer {
+  position: relative;
+}
+.kgrid-row--footer .kgrid-cell,
+.kgrid-row--group .kgrid-cell--agg {
+  font-weight: 500;
+}
+.kgrid-pinned-rows {
+  position: sticky;
+  z-index: 4;
+  flex: none;
+  background-color: var(--kgrid-bg);
+}
+.kgrid-pinned-rows--top {
+  box-shadow: 0 1px 0 var(--kgrid-border);
+}
+.kgrid-pinned-rows--bottom {
+  bottom: 0;
+  margin-top: auto;
+  border-top: 1px solid var(--kgrid-border);
+}
+.kgrid-pinned-rows--bottom .kgrid-row:last-child {
+  border-bottom: 0;
+}
+
+.kgrid-cell {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: calc(var(--kgrid-rh, var(--kgrid-row-h)) - 1px);
+  contain: layout paint style;
+}
+.kgrid-cell--right {
+  text-align: right;
+}
+.kgrid-cell--center {
+  text-align: center;
+}
+.kgrid-cell--flex {
+  display: flex;
+  align-items: center;
+  line-height: inherit;
+}
+.kgrid-cell--flex.kgrid-cell--right {
+  justify-content: flex-end;
+}
+.kgrid-cell--flex.kgrid-cell--center {
+  justify-content: center;
+}
+.kgrid-cell--editing {
+  padding: 0;
+  overflow: visible;
+  contain: none;
+  background-color: var(--paper);
+  box-shadow: 0 0 0 2px var(--primary) inset, var(--shadow-e2);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  line-height: inherit;
+}
+.kgrid-edit-input {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  outline: 0;
+  padding: 0 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.kgrid-cell--right .kgrid-edit-input {
+  text-align: right;
+}
+
+.kgrid-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.kgrid-checkbox {
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid var(--muted);
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-fg);
+  cursor: pointer;
+  flex: none;
+}
+.kgrid-checkbox[data-checked="true"],
+.kgrid-checkbox[data-checked="mixed"] {
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+
+.kgrid-group-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: inherit;
+}
+.kgrid-expander {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.kgrid-expander:hover {
+  background-color: var(--hover);
+}
+.kgrid-group-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+/* ── selection overlay ── */
+.kgrid-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+.kgrid-overlay-part {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.kgrid-overlay-part--pin {
+  position: sticky;
+  z-index: 3;
+}
+.kgrid-range {
+  position: absolute;
+  box-sizing: border-box;
+  background-color: var(--kgrid-range);
+  border: 0 solid var(--primary);
+}
+.kgrid-focus {
+  position: absolute;
+  box-sizing: border-box;
+  outline: 1px solid var(--primary);
+  outline-offset: -1px;
+}
+.kgrid:not(:focus-within) .kgrid-focus {
+  outline-color: transparent;
+}
+
+/* ── states ── */
+.kgrid-state {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  pointer-events: none;
+  z-index: 6;
+}
+.kgrid-state--loading {
+  background-color: color-mix(in srgb, var(--kgrid-bg) 60%, transparent);
+  pointer-events: auto;
+}
+.kgrid-loading-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--primary) 30%, transparent);
+  z-index: 7;
+}
+.kgrid-loading-bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: var(--primary);
+  animation: k-progress 1.6s cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
+}
+
+/* ── toolbar & footer ── */
+.kgrid-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 52px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--kgrid-border);
+}
+.kgrid-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 16px;
+  border-top: 1px solid var(--kgrid-border);
+}
+.kgrid[data-density="compact"] .kgrid-footer,
+.kgrid[data-density="compact"] .kgrid-toolbar {
+  min-height: 40px;
+}
