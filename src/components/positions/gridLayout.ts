@@ -12,7 +12,7 @@
  * of React so the rules can be tested on their own.
  */
 
-import { GridInitialState } from "@mui/x-data-grid-premium";
+import type { GridInitialState } from "@/components/kgrid";
 
 /**
  * Fold the collapsible month families away in a layout that predates them.

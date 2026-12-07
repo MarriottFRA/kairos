@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { ThemeMode } from "../theme/settings";
+export type ThemeMode = "light" | "dark";
 import { settingsService, SETTINGS_KEYS, AppSettings, PartialSettings, UiScaleMode } from "../services/settingsService";
 
 type SettingsState = {

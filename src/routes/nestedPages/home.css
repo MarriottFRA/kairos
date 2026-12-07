@@ -1,0 +1,26 @@
+/*
+ * Home: the calendar grid.
+ *
+ * The net row's tint is a background-image gradient, not background-color, so
+ * it composites over the grid's own opaque pinned-cell backgrounds.
+ */
+.kgrid.calendar-grid { border-radius: 8px; }
+.calendar-grid .kgrid-header-title {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.calendar-grid .calendar-cell--derived { color: var(--muted); }
+.calendar-grid .calendar-cell--total { font-weight: 700; }
+/* Editable cells read as inputs: subtle tint plus a hover affordance. */
+.calendar-grid .calendar-cell--editable {
+  background-color: color-mix(in srgb, var(--primary) 4%, transparent);
+  cursor: text;
+}
+.calendar-grid .calendar-cell--editable:hover {
+  background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.calendar-grid .calendar-row--net { font-weight: 700; }
+.calendar-grid .calendar-row--net,
+.calendar-grid .calendar-row--net .kgrid-pin {
+  background-image: linear-gradient(color-mix(in srgb, var(--primary) 8%, transparent) 0 0);
+}

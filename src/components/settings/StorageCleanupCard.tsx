@@ -12,28 +12,23 @@
  */
 
 import { useEffect, useState } from "react";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import Divider from "@mui/material/Divider";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import CleaningServicesIcon from "@mui/icons-material/CleaningServices";
-import RefreshIcon from "@mui/icons-material/Refresh";
-
-import FormControl from "@mui/material/FormControl";
-import InputLabel from "@mui/material/InputLabel";
-import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
+import { BrushCleaning, RefreshCw } from "lucide-react";
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Divider,
+  MenuItem,
+  Select,
+} from "@/components/ui";
 
 import {
   AUTO_CLEANUP_CHOICES,
@@ -74,7 +69,7 @@ function TallyChips({ tally }: { tally: CleanupTally }) {
   const groups = nonZeroGroups(tally);
   if (groups.length === 0) return null;
   return (
-    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+    <div className="flex flex-wrap gap-2">
       {groups.map((group) => (
         <Chip
           key={group.key}
@@ -82,7 +77,7 @@ function TallyChips({ tally }: { tally: CleanupTally }) {
           label={`${tally[group.key].toLocaleString()} ${group.label.toLowerCase()}`}
         />
       ))}
-    </Stack>
+    </div>
   );
 }
 
@@ -177,25 +172,20 @@ export default function StorageCleanupCard() {
     <>
       <Card
         variant="outlined"
-        sx={{ borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}
+        className="rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
       >
         <CardContent>
-          <Stack
-            direction="row"
-            sx={{ justifyContent: "space-between", alignItems: "center", mb: 2 }}
-          >
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Storage Cleanup
-            </Typography>
-            <Stack direction="row" spacing={1}>
+          <div className="mb-4 flex items-center justify-between">
+            <h6 className="text-h6 font-semibold">Storage Cleanup</h6>
+            <div className="flex gap-2">
               <Button
                 size="small"
                 startIcon={
-                  scanning ? <CircularProgress size={16} /> : <RefreshIcon />
+                  scanning ? <CircularProgress size={16} /> : <RefreshCw />
                 }
                 onClick={loadScan}
                 disabled={scanning || purging}
-                sx={{ borderRadius: 1, textTransform: "none", px: 2 }}
+                className="rounded px-4 normal-case"
               >
                 {scanning ? "Checking…" : "Re-check"}
               </Button>
@@ -203,107 +193,93 @@ export default function StorageCleanupCard() {
                 variant="outlined"
                 color="warning"
                 size="small"
-                startIcon={<CleaningServicesIcon />}
+                startIcon={<BrushCleaning />}
                 onClick={() => {
                   setMessage(null);
                   setConfirmOpen(true);
                 }}
                 disabled={scanning || purging || total === 0}
-                sx={{ borderRadius: 1, textTransform: "none", px: 2 }}
+                className="rounded px-4 normal-case"
               >
                 Clean up…
               </Button>
-            </Stack>
-          </Stack>
-          <Divider sx={{ mb: 2 }} />
+            </div>
+          </div>
+          <Divider className="mb-4" />
 
-          <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+          <p className="mb-4 text-body2 text-muted">
             Deleting a position, plan, block or column marks the row rather than
             erasing it, so it can be undone or restored. Those rows are swept
             once they pass the retention window below; the button clears the bin
             now instead — everything in it, for every hotel in this install —
             and hands the disk space back.
-          </Typography>
+          </p>
 
           {scan && !scan.secureAvailable && (
-            <Alert severity="warning" sx={{ mb: 2 }}>
+            <Alert severity="warning" className="mb-4">
               The encrypted store is locked, so deleted data cannot be counted or
               cleaned up. Sign in and try again.
             </Alert>
           )}
 
           {message && (
-            <Alert severity={message.severity} sx={{ mb: 2 }}>
+            <Alert severity={message.severity} className="mb-4">
               {message.text}
             </Alert>
           )}
 
           {scan?.secureAvailable && total === 0 && (
-            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            <p className="text-body2 text-muted">
               Nothing to clean up — no deleted rows are being kept.
-            </Typography>
+            </p>
           )}
 
           {total > 0 && (
             <>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+              <h6 className="mb-2 text-subtitle2">
                 {total.toLocaleString()} deleted row{total === 1 ? "" : "s"} kept
                 across {groups.length} categor{groups.length === 1 ? "y" : "ies"}
-              </Typography>
+              </h6>
               <TallyChips tally={scan!.tally} />
             </>
           )}
 
-          <Divider sx={{ my: 2 }} />
+          <Divider className="my-4" />
 
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={2}
-            sx={{ alignItems: { sm: "center" } }}
-          >
-            <FormControl size="small" sx={{ minWidth: 240 }}>
-              <InputLabel id="cleanup-retention-label">
-                Delete items in the bin
-              </InputLabel>
-              <Select
-                labelId="cleanup-retention-label"
-                label="Delete items in the bin"
-                value={scan?.autoCleanup.retentionDays ?? ""}
-                disabled={!scan || purging}
-                onChange={(event) =>
-                  void handleRetentionChange(Number(event.target.value))
-                }
-              >
-                {AUTO_CLEANUP_CHOICES.map((days) => (
-                  <MenuItem key={days} value={days}>
-                    {retentionLabel(days)}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+          <div className="flex flex-col gap-4 min-[600px]:flex-row min-[600px]:items-center">
+            <Select<number>
+              size="small"
+              className="min-w-[240px] shrink-0"
+              label="Delete items in the bin"
+              value={scan?.autoCleanup.retentionDays ?? ""}
+              disabled={!scan || purging}
+              onChange={(event) =>
+                void handleRetentionChange(Number(event.target.value))
+              }
+            >
+              {AUTO_CLEANUP_CHOICES.map((days) => (
+                <MenuItem key={days} value={days}>
+                  {retentionLabel(days)}
+                </MenuItem>
+              ))}
+            </Select>
 
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
+            <span className="text-caption text-muted">
               {scan?.autoCleanup.retentionDays
                 ? `Runs by itself once a day, and only takes items deleted more than ${scan.autoCleanup.retentionDays} days ago — anything newer stays undoable.`
                 : "Nothing is removed automatically; deleted items build up until you clean up here."}
-            </Typography>
-          </Stack>
+            </span>
+          </div>
 
           {scan && scan.autoEligible > 0 && (
-            <Typography
-              variant="caption"
-              sx={{ color: "text.secondary", mt: 1, display: "block" }}
-            >
+            <span className="mt-2 block text-caption text-muted">
               {scan.autoEligible.toLocaleString()} of these are already past the
               window and will go on the next automatic run.
-            </Typography>
+            </span>
           )}
 
           {scan && (
-            <Typography
-              variant="caption"
-              sx={{ color: "text.secondary", mt: 1, display: "block" }}
-            >
+            <span className="mt-2 block text-caption text-muted">
               Databases currently use {formatBytes(scan.databaseBytes)}
               {scan.autoCleanup.lastRunAt
                 ? ` · last automatic cleanup ${new Date(
@@ -311,7 +287,7 @@ export default function StorageCleanupCard() {
                   ).toLocaleString()} (${scan.autoCleanup.lastRunRemoved.toLocaleString()} removed)`
                 : " · no automatic cleanup has run yet"}
               .
-            </Typography>
+            </span>
           )}
         </CardContent>
       </Card>
@@ -326,7 +302,7 @@ export default function StorageCleanupCard() {
       >
         <DialogTitle>Clean up deleted data?</DialogTitle>
         <DialogContent dividers>
-          <DialogContentText sx={{ mb: 2 }}>
+          <DialogContentText className="mb-4">
             This permanently removes {total.toLocaleString()} deleted row
             {total === 1 ? "" : "s"} from every hotel in this install. Anything
             still in the bin — recently deleted positions, plans, blocks and
@@ -335,22 +311,22 @@ export default function StorageCleanupCard() {
           </DialogContentText>
           {scan && <TallyChips tally={scan.tally} />}
           {scan && scan.tally.scenarios > 0 && (
-            <Alert severity="warning" sx={{ mt: 2 }}>
+            <Alert severity="warning" className="mt-4">
               Deleted plans still hold their positions. Cleaning up removes those
               positions and their values too.
             </Alert>
           )}
-          <Box sx={{ mt: 2 }}>
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          <div className="mt-4">
+            <span className="text-caption text-muted">
               The databases are compacted afterwards, so this may take a moment.
-            </Typography>
-          </Box>
+            </span>
+          </div>
         </DialogContent>
         <DialogActions>
           <Button
             onClick={() => setConfirmOpen(false)}
             disabled={purging}
-            sx={{ textTransform: "none" }}
+            className="normal-case"
           >
             Cancel
           </Button>
@@ -362,7 +338,7 @@ export default function StorageCleanupCard() {
             startIcon={
               purging ? <CircularProgress size={16} color="inherit" /> : undefined
             }
-            sx={{ textTransform: "none" }}
+            className="normal-case"
           >
             {purging ? "Cleaning up…" : "Delete permanently"}
           </Button>

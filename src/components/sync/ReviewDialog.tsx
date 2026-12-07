@@ -11,18 +11,17 @@
  * is the one that makes somebody stop and look.
  */
 
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui";
 import { UNCLASSIFIED_DEPARTMENT } from "../../shared/kairosSync/ipc";
 
 /** Above this the chip row stops being scannable and becomes a wall. */
@@ -217,7 +216,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
       <DialogTitle>{title}</DialogTitle>
       <DialogContent dividers>
         {reset && (
-          <Alert severity="info" sx={{ mb: 2 }}>
+          <Alert severity="info" className="mb-4">
             <AlertTitle>Full re-download</AlertTitle>
             An administrator worked on this plan and has handed it back. The
             server&apos;s copy is authoritative, so everything is being downloaded
@@ -228,7 +227,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
         {/* Only ever asked on a pull, and only worth answering when there IS
             unpublished work to be anxious about. */}
         {total > 0 && verdict === "overwrites" && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
+          <Alert severity="warning" className="mb-4">
             <AlertTitle>
               {collides === 1
                 ? "1 of these replaces a change of yours"
@@ -262,7 +261,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
           // warning. This is the routine shape once delegation is in use: an
           // owner editing F&B collecting a delegate's Rooms, where the two sets
           // cannot touch by construction.
-          <Alert severity="success" sx={{ mb: 2 }}>
+          <Alert severity="success" className="mb-4">
             <AlertTitle>This adds to your work — it does not replace it</AlertTitle>
             {total} {total === 1 ? "row is" : "rows are"} arriving
             {departmentEntries.length > 0 && departmentEntries.length <= 4 && (
@@ -288,7 +287,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
         )}
 
         {replacesLabel && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
+          <Alert severity="warning" className="mb-4">
             <AlertTitle>This replaces a plan on this computer</AlertTitle>
             <strong>{replacesLabel}</strong> is a different plan with the same
             name. After this download it stops being listed, along with anything
@@ -311,23 +310,23 @@ export default function ReviewDialog(props: ReviewDialogProps) {
             // The generic sentence below is true here and reads as a fault —
             // the owner pressed "get their work" and was told about the server's
             // version numbers. Say the thing they actually wanted to know.
-            <Typography color="text.secondary">
+            <p className="text-body1 text-muted">
               You already have their work — everything published into this plan is
               on this computer. A department stays handed back until you reopen
               it, so it can be finished and collected and still be listed as
               theirs.
-            </Typography>
+            </p>
           ) : (
-            <Typography color="text.secondary">
+            <p className="text-body1 text-muted">
               {direction === "pull"
                 ? "Nothing has changed on the server since your last download."
                 : resend
                   ? "The server already holds exactly what this computer has, row for row. There is nothing to send again."
                   : "Everything here has already been published."}
-            </Typography>
+            </p>
           )
         ) : (
-          <Stack spacing={2}>
+          <div className="flex flex-col gap-4">
             {resend && (
               <Alert severity="info">
                 These rows differ from what the server actually holds, so they are
@@ -336,11 +335,11 @@ export default function ReviewDialog(props: ReviewDialogProps) {
                 ordinary Publish.
               </Alert>
             )}
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            <div>
+              <h6 className="text-subtitle2 mb-2">
                 {direction === "pull" ? "Will be downloaded" : "Will be sent"}
-              </Typography>
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              </h6>
+              <div className="flex gap-2 flex-wrap">
                 {entries.map(([type, count]) => (
                   <Chip
                     key={type}
@@ -349,20 +348,16 @@ export default function ReviewDialog(props: ReviewDialogProps) {
                     variant="outlined"
                   />
                 ))}
-              </Stack>
+              </div>
 
               {direction === "pull" && departmentEntries.length > 0 && (
                 // Where, not just how much. An owner collecting a handed-back
                 // department wants to recognise it by name.
-                <Box sx={{ mt: 1.5 }}>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ display: "block", mb: 0.5 }}
-                  >
+                <div className="mt-3">
+                  <span className="text-caption text-muted block mb-1">
                     By department
-                  </Typography>
-                  <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                  </span>
+                  <div className="flex gap-2 flex-wrap">
                     {departmentEntries.slice(0, DEPARTMENT_CHIP_LIMIT).map(([code, count]) => (
                       <Chip
                         key={code}
@@ -388,29 +383,25 @@ export default function ReviewDialog(props: ReviewDialogProps) {
                         label={`+${departmentEntries.length - DEPARTMENT_CHIP_LIMIT} more`}
                       />
                     )}
-                  </Stack>
+                  </div>
                   {highlightDepartments.length > 0 && (
                     // Said plainly, because the button was pressed on one
                     // person's card and the rest of the plan arriving with it
                     // would otherwise be a surprise.
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ display: "block", mt: 1 }}
-                    >
+                    <span className="text-caption text-muted block mt-2">
                       Downloading brings the whole plan, not just their departments.
-                    </Typography>
+                    </span>
                   )}
-                </Box>
+                </div>
               )}
-            </Box>
+            </div>
 
             {deleted > 0 && (
               <Alert severity="warning">
                 <AlertTitle>
                   {deleted} {deleted === 1 ? "row will be deleted" : "rows will be deleted"}
                 </AlertTitle>
-                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1 }}>
+                <div className="flex gap-2 flex-wrap mt-2">
                   {Object.entries(deletedByType)
                     .filter(([, count]) => count > 0)
                     .map(([type, count]) => (
@@ -421,7 +412,7 @@ export default function ReviewDialog(props: ReviewDialogProps) {
                         label={`${labels[type] ?? type}: ${count}`}
                       />
                     ))}
-                </Stack>
+                </div>
               </Alert>
             )}
 
@@ -453,11 +444,11 @@ export default function ReviewDialog(props: ReviewDialogProps) {
             )}
 
             {chunks !== undefined && chunks > 1 && (
-              <Typography variant="caption" color="text.secondary">
+              <span className="text-caption text-muted">
                 Sent in {chunks} batches.
-              </Typography>
+              </span>
             )}
-          </Stack>
+          </div>
         )}
       </DialogContent>
       <DialogActions>

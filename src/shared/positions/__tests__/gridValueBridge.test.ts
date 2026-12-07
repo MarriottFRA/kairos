@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { GridColDef } from "@mui/x-data-grid-premium";
+import type { GridColDef } from "../../../components/kgrid";
 import {
   buildColumns,
   cellEditable,

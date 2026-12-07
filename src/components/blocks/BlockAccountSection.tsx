@@ -19,18 +19,17 @@
  */
 
 import { useMemo } from "react";
-import Box from "@mui/material/Box";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import ListItemText from "@mui/material/ListItemText";
-import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import Switch from "@mui/material/Switch";
-import TextField from "@mui/material/TextField";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Typography from "@mui/material/Typography";
-import LinkIcon from "@mui/icons-material/Link";
-import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined";
+import { Link as LinkIcon, TriangleAlert } from "lucide-react";
+import {
+  FormControlLabel,
+  ListItemText,
+  MenuItem,
+  Switch,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  cn,
+} from "@/components/ui";
 import {
   BLOCK_ACCOUNT_FIELDS,
   BLOCK_ACCOUNT_FIELD_META,
@@ -140,8 +139,8 @@ export default function BlockAccountSection({
   })();
 
   return (
-    <Stack spacing={1}>
-      <Typography variant="subtitle2">{title}</Typography>
+    <div className="flex flex-col gap-2">
+      <h6 className="text-subtitle2">{title}</h6>
       <ToggleButtonGroup
         exclusive
         size="small"
@@ -174,7 +173,7 @@ export default function BlockAccountSection({
             onChange({ accountSource: { kind: "BLOCK", blockId: event.target.value } })
           }
           error={!!link?.issue}
-          slotProps={{ select: { renderValue: (value) => blockById.get(String(value))?.label ?? "" } }}
+          SelectProps={{ renderValue: (value) => blockById.get(String(value))?.label ?? "" }}
         >
           {candidates.map((block) => (
             <MenuItem key={block.id} value={block.id}>
@@ -185,7 +184,7 @@ export default function BlockAccountSection({
                     ? block.accountCode || "no account"
                     : `${block.accountCode || "no default"} · per row`
                 }
-                slotProps={{ secondary: { variant: "caption" } }}
+                secondaryClassName="text-caption"
               />
             </MenuItem>
           ))}
@@ -215,23 +214,21 @@ export default function BlockAccountSection({
         </TextField>
       )}
 
-      <Box sx={{ display: "flex", gap: 0.75, alignItems: "flex-start" }}>
+      <div className="flex items-start gap-1.5">
         {mode !== "OWN" &&
           (link?.issue ? (
-            <WarningAmberOutlinedIcon sx={{ fontSize: 16, mt: "1px", color: "warning.main" }} />
+            <TriangleAlert size={16} className="mt-px shrink-0 text-warning" />
           ) : (
-            <LinkIcon sx={{ fontSize: 16, mt: "1px", color: "text.disabled" }} />
+            <LinkIcon size={16} className="mt-px shrink-0 text-disabled" />
           ))}
-        <Typography
-          variant="caption"
-          color={link?.issue ? "warning.main" : "text.secondary"}
-        >
+        <span className={cn("text-caption", link?.issue ? "text-warning" : "text-muted")}>
           {caption}
-        </Typography>
-      </Box>
+        </span>
+      </div>
 
       {mode === "OWN" && lockSwitch && (
         <FormControlLabel
+          className="mx-0"
           control={
             <Switch
               size="small"
@@ -240,15 +237,15 @@ export default function BlockAccountSection({
             />
           }
           label={
-            <Typography variant="body2">
+            <span className="text-body2">
               Same account for every row
-              <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+              <span className="ml-2 text-caption text-muted">
                 {accountLocked ? "" : "— each row gets its own account dropdown"}
-              </Typography>
-            </Typography>
+              </span>
+            </span>
           }
         />
       )}
-    </Stack>
+    </div>
   );
 }

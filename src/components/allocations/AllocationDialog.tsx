@@ -9,16 +9,16 @@
  */
 
 import { useEffect, useState } from "react";
-import Autocomplete from "@mui/material/Autocomplete";
-import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
+import {
+  Button,
+  Combobox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  TextField,
+} from "@/components/ui";
 import {
   AllocationDto,
   AllocationInput,
@@ -111,7 +111,7 @@ export default function AllocationDialog({
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>{isEdit ? "Edit Allocation" : "New Allocation"}</DialogTitle>
       <DialogContent>
-        <Stack spacing={2.5} sx={{ mt: 1 }}>
+        <div className="mt-2 flex flex-col gap-5">
           <TextField
             label="Name"
             value={name}
@@ -143,39 +143,35 @@ export default function AllocationDialog({
             ))}
           </TextField>
 
-          <Autocomplete
+          <Combobox<DeptOption, true>
             multiple
             options={options}
             value={excludedOptions}
-            onChange={(_e, picked) => setExcluded(picked.map((dept) => dept.code))}
+            onChange={(picked) => setExcluded(picked.map((dept) => dept.code))}
             disableCloseOnSelect
             getOptionLabel={(dept) => dept.name}
+            getOptionKey={(dept) => dept.code}
             isOptionEqualToValue={(a, b) => a.code === b.code}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label="Exclude departments"
-                size="small"
-                helperText="These departments get 0 (the cost's owners); the rest re-normalize to 100."
-              />
-            )}
+            label="Exclude departments"
+            size="small"
+            helperText="These departments get 0 (the cost's owners); the rest re-normalize to 100."
           />
 
-          <Stack spacing={0.75}>
-            <Typography variant="subtitle2">Post to account</Typography>
+          <div className="flex flex-col gap-1.5">
+            <h6 className="text-subtitle2">Post to account</h6>
             <AccountAutocomplete
               options={accounts}
               value={injectAccount}
               onChange={setInjectAccount}
               size="small"
             />
-            <Typography variant="caption" color="text.secondary">
+            <span className="text-caption text-muted">
               {injectAccount
                 ? "Each department's share posts to this account on the Results page as the percentage itself (15.23, not 0.1523), in January only — the BST reads a split as a level, so later changes arrive as adjustments."
                 : "No account: the split is still calculated and shown here, but it is not included in the Results output or the BST push."}
-            </Typography>
-          </Stack>
-        </Stack>
+            </span>
+          </div>
+        </div>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>

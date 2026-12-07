@@ -273,7 +273,7 @@ function setupContentSecurityPolicy(devServerUrl?: string): void {
     : [
         "default-src 'self'",
         "script-src 'self'",
-        "style-src 'self' 'unsafe-inline'", // MUI/Emotion inject inline styles
+        "style-src 'self' 'unsafe-inline'", // Base UI positions popups with inline styles
         "img-src 'self' data:",
         "font-src 'self' data:",
         "connect-src 'self'", // renderer makes no direct network calls

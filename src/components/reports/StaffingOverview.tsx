@@ -13,23 +13,21 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Download } from "lucide-react";
 import {
   Alert,
-  Box,
   Button,
   Chip,
   CircularProgress,
-  FormControl,
-  InputLabel,
   MenuItem,
   Select,
-  Stack,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
-} from "@mui/material";
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
-import { DataGridPremium, GridColDef, GridColumnGroupingModel } from "@mui/x-data-grid-premium";
+} from "@/components/ui";
+import { KGrid } from "@/components/kgrid";
+import type { GridColDef, GridColumnGroupingModel } from "@/components/kgrid";
+import "./reportGrids.css";
 import type { ScenarioDto } from "../../shared/positions/ipc";
 import {
   STAFFING_BUCKETS,
@@ -68,6 +66,12 @@ interface GridRow {
 const fieldOf = (series: Series, kind: StaffingKind, bucket: StaffingBucket) => `${series}_${kind}_${bucket}`;
 const groupKeyOf = (index: number, label: string) => `${String(index).padStart(3, "0")}|${label}`;
 const groupLabelOf = (key: string) => key.slice(key.indexOf("|") + 1);
+
+/**
+ * The grid groups on a column, so the group key needs one — never shown: the
+ * grouping column prints its label.
+ */
+const HIDDEN_COLUMNS = { groupKey: false };
 
 export default function StaffingOverview({ ou, scenario, scenarios, hotelName, onError, onNotice }: StaffingOverviewProps) {
   const [compareId, setCompareId] = useState<string>("");
@@ -124,7 +128,10 @@ export default function StaffingOverview({ ou, scenario, scenarios, hotelName, o
   }, [data, series]);
 
   const columns = useMemo<GridColDef<GridRow>[]>(() => {
-    const out: GridColDef<GridRow>[] = [{ field: "title", headerName: "Position", width: 260 }];
+    const out: GridColDef<GridRow>[] = [
+      { field: "groupKey", headerName: "Department group", hideable: false },
+      { field: "title", headerName: "Position", width: 260 },
+    ];
     for (const s of series) {
       for (const kind of STAFFING_KINDS) {
         for (const bucket of STAFFING_BUCKETS) {
@@ -177,6 +184,11 @@ export default function StaffingOverview({ ou, scenario, scenarios, hotelName, o
       ),
     [series]
   );
+  // Read once by the grid: the aggregation model itself follows the prop.
+  const initialState = useMemo(
+    () => ({ aggregation: { model: aggregationModel }, columns: { columnVisibilityModel: HIDDEN_COLUMNS } }),
+    [aggregationModel]
+  );
 
   const handleExport = useCallback(() => {
     setExporting(true);
@@ -198,8 +210,8 @@ export default function StaffingOverview({ ou, scenario, scenarios, hotelName, o
   }, [ou, scenario.id, compareId, titleMode, basis, hotelName, onError, onNotice]);
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1.5, flexWrap: "wrap", rowGap: 1 }}>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <Tooltip
           title={
             basis === "accounts"
@@ -212,19 +224,16 @@ export default function StaffingOverview({ ou, scenario, scenarios, hotelName, o
             <ToggleButton value="positions">Positions</ToggleButton>
           </ToggleButtonGroup>
         </Tooltip>
-        <FormControl size="small" sx={{ minWidth: 220 }}>
-          <InputLabel id="staff-compare">Compare with</InputLabel>
-          <Select labelId="staff-compare" label="Compare with" value={compareId} onChange={(e) => setCompareId(String(e.target.value))}>
-            <MenuItem value="">No comparison</MenuItem>
-            {scenarios
-              .filter((s) => s.id !== scenario.id)
-              .map((s) => (
-                <MenuItem key={s.id} value={s.id}>
-                  {s.label} {s.year}
-                </MenuItem>
-              ))}
-          </Select>
-        </FormControl>
+        <Select size="small" className="min-w-[220px]" label="Compare with" value={compareId} onChange={(e) => setCompareId(String(e.target.value))}>
+          <MenuItem value="">No comparison</MenuItem>
+          {scenarios
+            .filter((s) => s.id !== scenario.id)
+            .map((s) => (
+              <MenuItem key={s.id} value={s.id}>
+                {s.label} {s.year}
+              </MenuItem>
+            ))}
+        </Select>
         <Tooltip title="Roll positions up by the job title as typed, or by the Standard Title (each falls back to the other, then to the classification)">
           <ToggleButtonGroup
             exclusive
@@ -239,20 +248,20 @@ export default function StaffingOverview({ ou, scenario, scenarios, hotelName, o
         <Button
           variant="outlined"
           size="small"
-          startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <FileDownloadOutlinedIcon />}
+          startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <Download />}
           onClick={handleExport}
           disabled={!data || exporting}
-          sx={{ height: 36 }}
+          className="h-9"
         >
           Export overview
         </Button>
-        <Stack direction="row" spacing={1} sx={{ ml: "auto", alignItems: "center" }}>
+        <div className="ml-auto flex items-center gap-2">
           {data?.weeklyHours && (
             <Chip
               size="small"
               variant="outlined"
               label={`Effective week ${data.weeklyHours.value.toFixed(2)} h`}
-              sx={{ height: 28, fontWeight: 600 }}
+              className="h-7 font-semibold"
             />
           )}
           {/* The positions basis is current by construction; the run only matters to the accounts. */}
@@ -262,28 +271,29 @@ export default function StaffingOverview({ ou, scenario, scenarios, hotelName, o
               variant="outlined"
               color={data.run.stale ? "warning" : "success"}
               label={data.run.stale ? "Results out of date — the positions changed since the last calculation" : `Calculated ${new Date(data.run.computedAt).toLocaleString()}`}
-              sx={{ height: 28, fontWeight: 600 }}
+              className="h-7 font-semibold"
             />
           )}
-        </Stack>
-      </Stack>
+        </div>
+      </div>
 
       {data?.warnings.map((warning) => (
-        <Alert key={`${warning.code}|${warning.message}`} severity="warning" sx={{ mb: 2 }}>
+        <Alert key={`${warning.code}|${warning.message}`} severity="warning" className="mb-4">
           {warning.message}
         </Alert>
       ))}
 
       {data && data.unmappedDepartments.length > 0 && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" className="mb-4">
           {data.unmappedDepartments.length === 1
             ? `Department ${data.unmappedDepartments[0]} has no group in the mapping tables and is listed under "Unmapped departments".`
             : `Departments ${data.unmappedDepartments.join(", ")} have no group in the mapping tables and are listed under "Unmapped departments".`}
         </Alert>
       )}
 
-      <Box sx={{ flex: 1, minHeight: 0 }}>
-        <DataGridPremium
+      <div className="min-h-0 flex-1">
+        <KGrid
+          className="staff-grid"
           rows={rows}
           columns={columns}
           columnGroupingModel={columnGroupingModel}
@@ -295,21 +305,14 @@ export default function StaffingOverview({ ou, scenario, scenarios, hotelName, o
             valueFormatter: (value: unknown) => groupLabelOf(String(value ?? "")),
           }}
           defaultGroupingExpansionDepth={-1}
-          initialState={{ aggregation: { model: aggregationModel } }}
+          initialState={initialState}
           aggregationModel={aggregationModel}
           disableRowSelectionOnClick
           disableColumnMenu
           rowHeight={32}
           columnHeaderHeight={36}
-          sx={{
-            borderRadius: 2,
-            "& .staff-cell--num": { fontFamily: "'IBM Plex Mono', monospace", fontSize: "0.8125rem" },
-            "& .staff-cell--good": { color: "success.main" },
-            "& .staff-cell--bad": { color: "error.main" },
-            "& .MuiDataGrid-columnHeader--filledGroup .MuiDataGrid-columnHeaderTitleContainer": { fontWeight: 700 },
-          }}
         />
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }

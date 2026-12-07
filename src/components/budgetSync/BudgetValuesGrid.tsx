@@ -1,11 +1,11 @@
 /**
- * BudgetValuesGrid — the DataGridPremium that visualizes one import's rows
+ * BudgetValuesGrid — the KGrid that visualizes one import's rows
  * (or a preview sample). One row per combo, 36 month cells grouped by bucket.
  */
 
 import { useMemo } from "react";
-import Box from "@mui/material/Box";
-import { DataGridPremium } from "@mui/x-data-grid-premium";
+import { KGrid } from "@/components/kgrid";
+import "./budgetSync.css";
 import { BucketMeta, WideBudgetRow } from "../../shared/budgetImport/ipc";
 import { buildBudgetColumns } from "./columns";
 
@@ -32,8 +32,9 @@ export default function BudgetValuesGrid({
   );
 
   return (
-    <Box sx={{ height, width: "100%" }}>
-      <DataGridPremium
+    <div className="w-full" style={{ height }}>
+      <KGrid
+        className="budget-values-grid"
         rows={rows}
         columns={columns}
         columnGroupingModel={grouping}
@@ -46,10 +47,7 @@ export default function BudgetValuesGrid({
         }}
         hideFooter
         rowBufferPx={200}
-        sx={{
-          "& .MuiDataGrid-columnHeaderTitle": { fontWeight: 600 },
-        }}
       />
-    </Box>
+    </div>
   );
 }

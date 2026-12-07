@@ -1,9 +1,5 @@
 import React from 'react';
-import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
-import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded';
+import { ExternalLink } from 'lucide-react';
 import AccountPortalActions from './AccountPortalActions';
 
 interface Props {
@@ -37,49 +33,34 @@ const AccountPortalPanel: React.FC<Props> = ({
   accent,
   children,
 }) => {
-  const theme = useTheme();
-  const [from, to] = accent ?? [theme.palette.primary.main, theme.palette.primary.dark];
+  const [from, to] = accent ?? ['var(--primary)', 'var(--primary-dark)'];
 
   return (
-    <Stack spacing={2.5} sx={{ alignItems: 'center', width: '100%' }}>
-      <Box
-        sx={{
-          width: 64,
-          height: 64,
-          borderRadius: '50%',
+    <div className="flex w-full flex-col items-center gap-5">
+      <div
+        className="flex size-16 items-center justify-center rounded-full"
+        style={{
           background: `linear-gradient(135deg, ${from}, ${to})`,
-          boxShadow: `0 20px 40px ${from}40`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
+          // 25% alpha: what the former `${from}40` hex suffix gave.
+          boxShadow: `0 20px 40px color-mix(in srgb, ${from} 25%, transparent)`,
         }}
       >
-        {icon ?? <LaunchRoundedIcon sx={{ color: '#ffffff', fontSize: 32 }} />}
-      </Box>
+        {icon ?? <ExternalLink size={32} className="text-white" />}
+      </div>
 
-      <Typography variant="h6" sx={{ fontWeight: 700, textAlign: 'center' }}>
-        {title}
-      </Typography>
+      <h6 className="text-center text-h6 font-bold">{title}</h6>
 
-      <Typography
-        variant="body2"
-        sx={{ textAlign: 'center', color: theme.palette.text.secondary }}
-      >
-        {message}
-      </Typography>
+      <p className="text-center text-body2 text-muted">{message}</p>
 
       <AccountPortalActions label={actionLabel} fullWidth />
 
-      <Typography
-        variant="caption"
-        sx={{ textAlign: 'center', color: theme.palette.text.secondary, opacity: 0.8 }}
-      >
+      <span className="text-center text-caption text-muted opacity-80">
         This opens in your default web browser. Sign in there with the same
         company account you use here.
-      </Typography>
+      </span>
 
       {children}
-    </Stack>
+    </div>
   );
 };
 

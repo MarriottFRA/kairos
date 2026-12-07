@@ -17,16 +17,15 @@
  */
 
 import { useState } from "react";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import CircularProgress from "@mui/material/CircularProgress";
-import Divider from "@mui/material/Divider";
-import Stack from "@mui/material/Stack";
-import Switch from "@mui/material/Switch";
-import Typography from "@mui/material/Typography";
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  CircularProgress,
+  Divider,
+  Switch,
+} from "@/components/ui";
 import { useNavigate } from "react-router-dom";
 import { useAdminTools } from "../../hooks/useAdminTools";
 
@@ -42,32 +41,26 @@ export default function SupportToolsCard() {
   };
 
   return (
-    <Card variant="outlined" sx={{ borderRadius: 2, borderStyle: "dashed" }}>
+    <Card variant="outlined" className="rounded-lg border-dashed">
       <CardContent>
-        <Typography variant="overline" sx={{ color: "text.secondary", fontWeight: 700 }}>
+        <span className="block text-overline font-bold uppercase text-muted">
           Administration
-        </Typography>
-        <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-          Support tools
-        </Typography>
-        <Divider sx={{ mb: 2 }} />
+        </span>
+        <h6 className="mb-2 text-h6 font-semibold">Support tools</h6>
+        <Divider className="mb-4" />
 
-        <Stack
-          direction="row"
-          spacing={2}
-          sx={{ alignItems: "flex-start", justifyContent: "space-between" }}
-        >
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-body2 text-muted">
               Adds support controls to the Sync page — taking a lease on a plan,
               transferring ownership, archiving and deleting — and an estate view
               of every hotel, plan and audit entry. Only accounts with
               administrator access can turn this on, and every action still has to
               be allowed by the server when it runs.
-            </Typography>
+            </p>
 
             {refused && (
-              <Alert severity="info" sx={{ mt: 2 }}>
+              <Alert severity="info" className="mt-4">
                 Not available for your account. Support tools need administrator
                 access across the estate.
               </Alert>
@@ -78,24 +71,24 @@ export default function SupportToolsCard() {
                 size="small"
                 variant="outlined"
                 color="warning"
-                sx={{ mt: 2, textTransform: "none" }}
+                className="mt-4 normal-case"
                 onClick={() => navigate("/signed-in-landing/admin")}
               >
                 Open estate administration
               </Button>
             )}
-          </Box>
+          </div>
 
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", pt: 0.5 }}>
+          <div className="flex items-center gap-2 pt-1">
             {admin.probing && <CircularProgress size={16} />}
             <Switch
               checked={admin.visible}
               disabled={admin.probing}
               onChange={(event) => void onToggle(event.target.checked)}
-              slotProps={{ input: { "aria-label": "Enable support tools" } }}
+              aria-label="Enable support tools"
             />
-          </Stack>
-        </Stack>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

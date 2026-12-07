@@ -9,12 +9,13 @@ import "@fontsource/inter/800.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
+import "./styles/globals.css";
 // Import specific functions and components
-import { LicenseInfo, muiXTelemetrySettings } from "@mui/x-license";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createHashRouter, RouterProvider } from "react-router-dom";
 import AppThemeProvider from "./components/AppThemeProvider";
+import { Toaster } from "./components/ui/toast";
 import AppInitializer from "./components/AppInitializer";
 import UiScaleController from "./components/UiScaleController";
 
@@ -162,22 +163,16 @@ const router = createHashRouter([
 ]);
 
 
-// MUI X pings x-telemetry.mui.com from @mui/x-license during development. It is
-// already a no-op in production builds, and our CSP blocks it in dev — this just
-// stops the blocked-request errors from flooding the renderer console.
-muiXTelemetrySettings.disableTelemetry();
-
-LicenseInfo.setLicenseKey("4e66d921d752befefa9384a027675566Tz0xMTkzODcsRT0xNzkyMDIyMzk5MDAwLFM9cHJlbWl1bSxMTT1hbm51YWwsUFY9UTEtMjAyNixRPTEsQVQ9bXVsdGksS1Y9Mg==");
-
 //root document
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     {/* Theme provider wraps AppInitializer so its splash/loading screens are
-        also rendered with the user's light/dark MUI theme. */}
+        also rendered with the user's light/dark theme. */}
     <AppThemeProvider>
       <AppInitializer>
         <UiScaleController />
         <RouterProvider router={router} />
+        <Toaster />
       </AppInitializer>
     </AppThemeProvider>
   </StrictMode>

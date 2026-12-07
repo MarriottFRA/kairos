@@ -6,19 +6,21 @@
  */
 
 import { useState } from "react";
-import AddIcon from "@mui/icons-material/Add";
-import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import DashboardCustomizeOutlinedIcon from "@mui/icons-material/DashboardCustomizeOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
-import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
-import HistoryToggleOffIcon from "@mui/icons-material/HistoryToggleOff";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import SearchIcon from "@mui/icons-material/Search";
-import SwapHorizOutlinedIcon from "@mui/icons-material/SwapHorizOutlined";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import WorkspacesIcon from "@mui/icons-material/Workspaces";
+import {
+  ArrowLeftRight,
+  Boxes,
+  ChevronDown,
+  Copy,
+  Eye,
+  EyeOff,
+  Funnel,
+  History,
+  LayoutDashboard,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+} from "lucide-react";
 import {
   Button,
   ButtonGroup,
@@ -35,15 +37,18 @@ import {
   ListItemIcon,
   ListItemText,
   Menu,
+  MenuDivider,
   MenuItem,
-  Stack,
   TextField,
   ToggleButton,
   Tooltip,
-} from "@mui/material";
+  cn,
+  iconSize,
+} from "@/components/ui";
 import { QueueState } from "../../services/positionsWriteQueue";
 
-const CONTROL_HEIGHT = 36;
+/** Every control in the band is 36px tall. */
+const CONTROL_HEIGHT = "h-9";
 
 /** Ceiling on one "add several" action — each new row is a queued create. */
 export const MAX_BULK_ADD = 50;
@@ -92,7 +97,7 @@ export interface PositionsToolbarProps {
   onCopyFrom: () => void;
   onQuickFilter: (value: string) => void;
   /** Opens the grid's own filter panel — the same one a column's three-dots
-   *  menu opens, which MUI anchors to the grid rather than to this button. */
+   *  menu opens, which is anchored to the grid rather than to this button. */
   onOpenFilters: () => void;
   onClearFilters: () => void;
   /**
@@ -126,7 +131,7 @@ function saveChip(state: QueueState, pendingRows: number) {
           variant="outlined"
           icon={<CircularProgress size={12} thickness={5} />}
           label="Saving…"
-          sx={{ height: 28, fontWeight: 600 }}
+          className="h-7 font-semibold"
         />
       );
     case "dirty":
@@ -136,7 +141,7 @@ function saveChip(state: QueueState, pendingRows: number) {
           color="warning"
           variant="filled"
           label={`${pendingRows} unsaved`}
-          sx={{ height: 28, fontWeight: 600 }}
+          className="h-7 font-semibold"
         />
       );
     case "error":
@@ -146,7 +151,7 @@ function saveChip(state: QueueState, pendingRows: number) {
           color="error"
           variant="filled"
           label="Save failed — retrying"
-          sx={{ height: 28, fontWeight: 600 }}
+          className="h-7 font-semibold"
         />
       );
     case "locked":
@@ -156,7 +161,7 @@ function saveChip(state: QueueState, pendingRows: number) {
           color="error"
           variant="filled"
           label="Secure store locked — sign in again"
-          sx={{ height: 28, fontWeight: 600 }}
+          className="h-7 font-semibold"
         />
       );
     default:
@@ -213,43 +218,33 @@ export default function PositionsToolbar({
   const plural = `position${selectedCount === 1 ? "" : "s"}`;
 
   return (
-    <Stack
-      direction="row"
-      spacing={1.5}
-      sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}
-    >
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       {/* Split button: the bare click adds one row and drops you into its first
           cell; the arrow adds a batch, which deliberately does not open an
           editor (see addPositions). */}
-      {/* The span wrapper is what lets a disabled button still show a tooltip —
-          the same idiom "Add block" already uses below. Without it the one
-          explanation of why the button is dead never appears. */}
+      {/* The tooltip hangs off the whole group, which is what lets a disabled
+          button still show it — the same idiom "Add block" uses below. Without
+          it the one explanation of why the button is dead never appears. */}
       <Tooltip title={canAddPositions ? "" : addBlockedReason ?? ""}>
-        <span>
-          <ButtonGroup
-            variant="contained"
-            disableElevation
-            sx={{ height: CONTROL_HEIGHT }}
+        <ButtonGroup variant="contained" disableElevation className={CONTROL_HEIGHT}>
+          <Button
+            startIcon={<Plus />}
+            onClick={() => onAddPositions(1)}
+            disabled={disabled || !canAddPositions}
+            className="px-4"
           >
-            <Button
-              startIcon={<AddIcon />}
-              onClick={() => onAddPositions(1)}
-              disabled={disabled || !canAddPositions}
-              sx={{ px: 2 }}
-            >
-              Add position
-            </Button>
-            <Button
-              size="small"
-              aria-label="Add several positions"
-              onClick={(event) => setAddAnchor(event.currentTarget)}
-              disabled={disabled || !canAddPositions}
-              sx={{ px: 0.5, minWidth: 32 }}
-            >
-              <ArrowDropDownIcon />
-            </Button>
-          </ButtonGroup>
-        </span>
+            Add position
+          </Button>
+          <Button
+            size="small"
+            aria-label="Add several positions"
+            onClick={(event) => setAddAnchor(event.currentTarget)}
+            disabled={disabled || !canAddPositions}
+            className="min-w-8! px-1"
+          >
+            <ChevronDown size={18} />
+          </Button>
+        </ButtonGroup>
       </Tooltip>
 
       <Menu
@@ -268,7 +263,7 @@ export default function PositionsToolbar({
             Add {count} positions
           </MenuItem>
         ))}
-        <Divider />
+        <MenuDivider />
         <MenuItem
           onClick={() => {
             setAddAnchor(null);
@@ -287,7 +282,7 @@ export default function PositionsToolbar({
       >
         <DialogTitle>Add positions</DialogTitle>
         <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
+          <DialogContentText className="mb-4">
             Blank rows are appended to the grid, ready to fill in. Up to{" "}
             {MAX_BULK_ADD} at a time.
           </DialogContentText>
@@ -311,7 +306,7 @@ export default function PositionsToolbar({
                 ? `Enter a whole number between 1 and ${MAX_BULK_ADD}`
                 : " "
             }
-            slotProps={{ htmlInput: { min: 1, max: MAX_BULK_ADD } }}
+            inputProps={{ min: 1, max: MAX_BULK_ADD }}
           />
         </DialogContent>
         <DialogActions>
@@ -332,31 +327,25 @@ export default function PositionsToolbar({
           bare click adds a block, the arrow holds what you do to the ones that
           are already there. */}
       <Tooltip title="Add a calculation block — a new set of columns that generates costs or statistics for every position. The arrow reorders the blocks you have.">
-        <span>
-          <ButtonGroup
-            variant="outlined"
-            disableElevation
-            sx={{ height: CONTROL_HEIGHT }}
+        <ButtonGroup variant="outlined" disableElevation className={CONTROL_HEIGHT}>
+          <Button
+            startIcon={<LayoutDashboard />}
+            onClick={onAddBlock}
+            disabled={disabled}
+            className="px-4"
           >
-            <Button
-              startIcon={<DashboardCustomizeOutlinedIcon />}
-              onClick={onAddBlock}
-              disabled={disabled}
-              sx={{ px: 2 }}
-            >
-              Add block
-            </Button>
-            <Button
-              size="small"
-              aria-label="More block options"
-              onClick={(event) => setBlockAnchor(event.currentTarget)}
-              disabled={disabled}
-              sx={{ px: 0.5, minWidth: 32 }}
-            >
-              <ArrowDropDownIcon />
-            </Button>
-          </ButtonGroup>
-        </span>
+            Add block
+          </Button>
+          <Button
+            size="small"
+            aria-label="More block options"
+            onClick={(event) => setBlockAnchor(event.currentTarget)}
+            disabled={disabled}
+            className="min-w-8! px-1"
+          >
+            <ChevronDown size={18} />
+          </Button>
+        </ButtonGroup>
       </Tooltip>
 
       <Menu
@@ -372,7 +361,7 @@ export default function PositionsToolbar({
           }}
         >
           <ListItemIcon>
-            <SwapHorizOutlinedIcon fontSize="small" />
+            <ArrowLeftRight size={iconSize.small} />
           </ListItemIcon>
           <ListItemText
             primary="Reorder blocks…"
@@ -399,12 +388,12 @@ export default function PositionsToolbar({
           size="small"
           color="warning"
           disabled={disabled}
-          sx={{ height: CONTROL_HEIGHT, px: 1.5, gap: 0.75, fontWeight: 600 }}
+          className={cn(CONTROL_HEIGHT, "gap-1.5 px-3 font-semibold")}
         >
           {masked ? (
-            <VisibilityOffIcon fontSize="small" />
+            <EyeOff size={iconSize.small} />
           ) : (
-            <VisibilityIcon fontSize="small" />
+            <Eye size={iconSize.small} />
           )}
           PII
         </ToggleButton>
@@ -417,9 +406,9 @@ export default function PositionsToolbar({
           onChange={onToggleGroup}
           size="small"
           disabled={disabled}
-          sx={{ height: CONTROL_HEIGHT, px: 1.5, gap: 0.75, fontWeight: 600 }}
+          className={cn(CONTROL_HEIGHT, "gap-1.5 px-3 font-semibold")}
         >
-          <WorkspacesIcon fontSize="small" />
+          <Boxes size={iconSize.small} />
           By dept
         </ToggleButton>
       </Tooltip>
@@ -431,19 +420,19 @@ export default function PositionsToolbar({
           as more bulk actions land. */}
       {selectedCount > 0 && (
         <>
-          <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
+          <Divider orientation="vertical" flexItem />
           <Chip
             size="small"
             color="primary"
             variant="filled"
             label={`${selectedCount} selected`}
-            sx={{ height: 28, fontWeight: 600 }}
+            className="h-7 font-semibold"
           />
           <Button
             variant="outlined"
             size="small"
             onClick={() => onBulkActive(true)}
-            sx={{ height: CONTROL_HEIGHT, px: 1.5 }}
+            className={cn(CONTROL_HEIGHT, "px-3")}
           >
             Activate
           </Button>
@@ -451,16 +440,16 @@ export default function PositionsToolbar({
             variant="outlined"
             size="small"
             onClick={() => onBulkActive(false)}
-            sx={{ height: CONTROL_HEIGHT, px: 1.5 }}
+            className={cn(CONTROL_HEIGHT, "px-3")}
           >
             Deactivate
           </Button>
           <Button
             variant="outlined"
             size="small"
-            endIcon={<ArrowDropDownIcon />}
+            endIcon={<ChevronDown />}
             onClick={(event) => setBulkAnchor(event.currentTarget)}
-            sx={{ height: CONTROL_HEIGHT, px: 1.5 }}
+            className={cn(CONTROL_HEIGHT, "px-3")}
           >
             Bulk actions
           </Button>
@@ -476,28 +465,28 @@ export default function PositionsToolbar({
               }}
             >
               <ListItemIcon>
-                <ContentCopyIcon fontSize="small" />
+                <Copy size={iconSize.small} />
               </ListItemIcon>
               <ListItemText
                 primary={`Duplicate ${selectedCount} ${plural}`}
                 secondary="Copies keep the contract, not the identity"
               />
             </MenuItem>
-            <Divider />
+            <MenuDivider />
             <MenuItem
               onClick={() => {
                 setBulkAnchor(null);
                 onBulkDelete();
               }}
-              sx={{ color: "error.main" }}
+              className="text-error"
             >
               <ListItemIcon>
-                <DeleteOutlineIcon fontSize="small" color="error" />
+                <Trash2 size={iconSize.small} className="text-error" />
               </ListItemIcon>
               <ListItemText primary={`Delete ${selectedCount} ${plural}`} />
             </MenuItem>
           </Menu>
-          <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
+          <Divider orientation="vertical" flexItem />
         </>
       )}
 
@@ -508,9 +497,9 @@ export default function PositionsToolbar({
           onChange={onToggleInactive}
           size="small"
           disabled={disabled}
-          sx={{ height: CONTROL_HEIGHT, px: 1.5, gap: 0.75, fontWeight: 600 }}
+          className={cn(CONTROL_HEIGHT, "gap-1.5 px-3 font-semibold")}
         >
-          <HistoryToggleOffIcon fontSize="small" />
+          <History size={iconSize.small} />
           Inactive
         </ToggleButton>
       </Tooltip>
@@ -519,32 +508,33 @@ export default function PositionsToolbar({
           button — without it a forgotten filter reads as missing data. Clear
           sits beside it rather than inside the panel, which the user has to
           open before they can find out anything is filtered at all. */}
-      <ButtonGroup variant="outlined" sx={{ height: CONTROL_HEIGHT }}>
+      {/* The joined corners are set on the buttons themselves: a disabled
+          button gets a tooltip wrapper, which would hide it from the group's
+          own first/last-child rules. */}
+      <ButtonGroup variant="outlined" className={CONTROL_HEIGHT}>
         <Tooltip title="Filter rows by any column's value">
-          <span>
-            <Button
-              onClick={onOpenFilters}
-              disabled={disabled}
-              startIcon={<FilterAltOutlinedIcon />}
-              color={filterCount > 0 ? "primary" : "inherit"}
-              sx={{
-                height: CONTROL_HEIGHT,
-                px: 1.5,
-                fontWeight: filterCount > 0 ? 700 : 500,
-                borderColor: filterCount > 0 ? undefined : "divider",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {filterCount > 0 ? `Filters (${filterCount})` : "Filters"}
-            </Button>
-          </span>
+          <Button
+            onClick={onOpenFilters}
+            disabled={disabled}
+            startIcon={<Funnel />}
+            color={filterCount > 0 ? "primary" : "inherit"}
+            className={cn(
+              CONTROL_HEIGHT,
+              "whitespace-nowrap px-3",
+              filterCount > 0
+                ? "rounded-r-none font-bold"
+                : "font-medium enabled:not-hover:border-line!"
+            )}
+          >
+            {filterCount > 0 ? `Filters (${filterCount})` : "Filters"}
+          </Button>
         </Tooltip>
         {filterCount > 0 && (
           <Tooltip title="Remove every column filter">
             <Button
               onClick={onClearFilters}
               disabled={disabled}
-              sx={{ height: CONTROL_HEIGHT, px: 1.5 }}
+              className={cn(CONTROL_HEIGHT, "-ml-px rounded-l-none px-3")}
             >
               Clear
             </Button>
@@ -556,16 +546,14 @@ export default function PositionsToolbar({
           it does nothing visible, because the totals are already right. It is
           here for the day they are not. */}
       <Tooltip title="Recalculate every block total from scratch">
-        <span>
-          <IconButton
-            onClick={onRefreshTotals}
-            disabled={disabled}
-            size="small"
-            sx={{ height: CONTROL_HEIGHT, width: CONTROL_HEIGHT }}
-          >
-            <RefreshIcon fontSize="small" />
-          </IconButton>
-        </span>
+        <IconButton
+          onClick={onRefreshTotals}
+          disabled={disabled}
+          size="small"
+          className="size-9"
+        >
+          <RefreshCw size={iconSize.small} />
+        </IconButton>
       </Tooltip>
 
       <TextField
@@ -574,43 +562,35 @@ export default function PositionsToolbar({
         value={quickFilter}
         onChange={(event) => onQuickFilter(event.target.value)}
         disabled={disabled}
-        slotProps={{
-          input: {
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon fontSize="small" />
-              </InputAdornment>
-            ),
-          },
-        }}
-        sx={{
-          width: 220,
-          "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT },
-        }}
+        startAdornment={
+          <InputAdornment position="start">
+            <Search size={iconSize.small} />
+          </InputAdornment>
+        }
+        className="w-[220px]"
+        inputClassName={CONTROL_HEIGHT}
       />
 
-      <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
+      <Divider orientation="vertical" flexItem />
 
       <Tooltip title="Copy every position from another year or scenario into this one">
-        <span>
-          <Button
-            variant="outlined"
-            startIcon={<ContentCopyIcon />}
-            onClick={onCopyFrom}
-            disabled={disabled}
-            sx={{ height: CONTROL_HEIGHT, px: 2 }}
-          >
-            Copy from…
-          </Button>
-        </span>
+        <Button
+          variant="outlined"
+          startIcon={<Copy />}
+          onClick={onCopyFrom}
+          disabled={disabled}
+          className={cn(CONTROL_HEIGHT, "px-4")}
+        >
+          Copy from…
+        </Button>
       </Tooltip>
 
       {/* Only the save states that need answering. The budget year and the
           scenario are already named in the app bar pickers directly above this
           toolbar, and repeating them here said nothing the user could not see. */}
-      <Stack direction="row" spacing={1} sx={{ ml: "auto", alignItems: "center" }}>
+      <div className="flex items-center gap-2">
         {saveChip(queueState, pendingRows)}
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   );
 }

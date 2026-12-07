@@ -1,0 +1,25 @@
+/*
+ * Manual Input grid: the two setup bands. One hue each, strong on the band
+ * header and faint on the columns it spans — that pairing is what ties the two
+ * header rows together and separates the authoring zone from the identity
+ * columns on its left and the months on its right.
+ *
+ * Tints are background-image gradients, not background-color, so they composite
+ * over the grid's own opaque header and pinned-cell backgrounds.
+ */
+.manual-grid .kgrid-header-title { font-weight: 600; }
+.manual-grid .pos-cell--derived,
+.manual-grid .manual-row--locked { color: var(--disabled); }
+.manual-grid .man-band { justify-content: center; }
+.manual-grid .man-band--kpi {
+  background-image: linear-gradient(color-mix(in srgb, var(--info) 24%, transparent) 0 0);
+}
+.manual-grid .man-col--kpi {
+  background-image: linear-gradient(color-mix(in srgb, var(--info) 7%, transparent) 0 0);
+}
+.manual-grid .man-band--spread {
+  background-image: linear-gradient(color-mix(in srgb, var(--secondary) 22%, transparent) 0 0);
+}
+.manual-grid .man-col--spread {
+  background-image: linear-gradient(color-mix(in srgb, var(--secondary) 6%, transparent) 0 0);
+}

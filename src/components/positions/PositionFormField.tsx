@@ -22,17 +22,20 @@
  */
 
 import { useEffect, useState } from "react";
-import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
-import InputAdornment from "@mui/material/InputAdornment";
-import MenuItem from "@mui/material/MenuItem";
-import Switch from "@mui/material/Switch";
-import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import IconButton from "@mui/material/IconButton";
-import RestartAltIcon from "@mui/icons-material/RestartAlt";
-import type { GridColDef } from "@mui/x-data-grid-premium";
+import { RotateCcw } from "lucide-react";
+import {
+  Combobox,
+  IconButton,
+  InputAdornment,
+  MenuItem,
+  Switch,
+  TextField,
+  Tooltip,
+  cn,
+  createFilterOptions,
+  iconSize,
+} from "@/components/ui";
+import type { GridColDef } from "@/components/kgrid";
 import { FieldDef } from "../../shared/positions/fields";
 import { AccountOption, DepartmentOption } from "../../shared/mappingTables/types";
 import { DepartmentPickList } from "../../shared/positions/departmentPickList";
@@ -153,21 +156,15 @@ export default function PositionFormField({
     return (
       <FieldRow {...rowProps} locked>
         <Tooltip title={lockNote ?? hint ?? ""} placement="top-start">
-          <Typography
-            variant="body2"
+          <p
             tabIndex={-1}
-            sx={{
-              width: "100%",
-              px: 1,
-              color: warn ? "error.main" : "text.secondary",
-              fontVariantNumeric: "tabular-nums",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
+            className={cn(
+              "w-full truncate px-2 text-body2 tabular-nums",
+              warn ? "text-error" : "text-muted"
+            )}
           >
             {displayValue(column, row) || "—"}
-          </Typography>
+          </p>
         </Tooltip>
       </FieldRow>
     );
@@ -181,14 +178,14 @@ export default function PositionFormField({
   if (def?.dataType === "BOOLEAN" || column.type === "boolean") {
     return (
       <FieldRow {...rowProps}>
-        <Box sx={{ pl: 0.5 }}>
+        <div className="pl-1">
           <Switch
             size="small"
             checked={value === true || value === 1}
-            slotProps={{ input: { "aria-label": label } }}
+            aria-label={label}
             onChange={(event) => commit(event.target.checked)}
           />
-        </Box>
+        </div>
       </FieldRow>
     );
   }
@@ -209,7 +206,7 @@ export default function PositionFormField({
           onChange={(code) => commit(code)}
           size="small"
           openOnFocus
-          sx={{ width: "100%", "& .MuiInputBase-root": { fontSize: "0.8125rem" } }}
+          className="w-full [&_[data-field-box]]:text-[0.8125rem]"
         />
       </FieldRow>
     );
@@ -231,7 +228,7 @@ export default function PositionFormField({
           size="small"
           openOnFocus
           placeholder="Row's own department"
-          sx={{ width: "100%", "& .MuiInputBase-root": { fontSize: "0.8125rem" } }}
+          className="w-full [&_[data-field-box]]:text-[0.8125rem]"
         />
       </FieldRow>
     );
@@ -259,7 +256,9 @@ export default function PositionFormField({
     );
     return (
       <FieldRow {...rowProps}>
-        <Autocomplete<DepartmentOption>
+        <Combobox<DepartmentOption>
+          {...shared}
+          placeholder="Search department…"
           options={[
             ...(current && !currentIsSelectable ? [current] : []),
             ...picks.selectable,
@@ -270,33 +269,22 @@ export default function PositionFormField({
           autoHighlight
           filterOptions={filterDepartments}
           getOptionLabel={(option) => option.name}
+          getOptionKey={(option) => option.code || option.name}
           isOptionEqualToValue={(option, picked) => option.name === picked.name}
           getOptionDisabled={(option) => disabledNames.has(option.name)}
-          renderOption={(optionProps, option) => {
+          renderOption={(option) => {
             const reason = reasonByName.get(option.name);
             return (
-              <Box component="li" {...optionProps} key={option.code || option.name}>
-                <Box sx={{ minWidth: 0 }}>
-                  <Box component="span" sx={{ display: "block" }}>
-                    {option.name}
-                  </Box>
-                  {reason && (
-                    <Box
-                      component="span"
-                      sx={{ display: "block", fontSize: 12, color: "text.secondary" }}
-                    >
-                      {reason}
-                    </Box>
-                  )}
-                </Box>
-              </Box>
+              <div className="min-w-0">
+                <span className="block">{option.name}</span>
+                {reason && (
+                  <span className="block text-[12px] text-muted">{reason}</span>
+                )}
+              </div>
             );
           }}
-          onChange={(_event, picked) => commit(picked?.name ?? "")}
-          slotProps={{ paper: { sx: { minWidth: 340 } } }}
-          renderInput={(params) => (
-            <TextField {...params} {...shared} placeholder="Search department…" />
-          )}
+          onChange={(picked) => commit(picked?.name ?? "")}
+          minPopupWidth={340}
         />
       </FieldRow>
     );
@@ -319,7 +307,8 @@ export default function PositionFormField({
       const grouped = selectable.some((option) => option.group);
       return (
         <FieldRow {...rowProps}>
-          <Autocomplete
+          <Combobox
+            {...shared}
             options={selectable}
             value={known ?? orphan}
             openOnFocus
@@ -327,9 +316,8 @@ export default function PositionFormField({
             getOptionLabel={(option) => option.label}
             groupBy={grouped ? (option) => option.group ?? "" : undefined}
             isOptionEqualToValue={(option, picked) => option.value === picked.value}
-            onChange={(_event, picked) => commit(picked?.value ?? null)}
-            slotProps={{ paper: { sx: { minWidth: 300 } } }}
-            renderInput={(params) => <TextField {...params} {...shared} />}
+            onChange={(picked) => commit(picked?.value ?? null)}
+            minPopupWidth={300}
           />
         </FieldRow>
       );
@@ -339,7 +327,11 @@ export default function PositionFormField({
         <TextField
           {...shared}
           select
-          value={options.some((option) => option.value === value) ? value : ""}
+          value={
+            options.some((option) => option.value === value)
+              ? (value as string | number)
+              : ""
+          }
           onChange={(event) => commit(event.target.value)}
         >
           {options.map((option) => (
@@ -400,35 +392,27 @@ export default function PositionFormField({
             setDraft(null);
           }
         }}
-        slotProps={{
-          htmlInput: {
-            inputMode: numeric ? ("decimal" as const) : undefined,
-            style: numeric
-              ? { textAlign: "right", fontVariantNumeric: "tabular-nums" }
-              : undefined,
-          },
-          input: overridden
-            ? {
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <Tooltip title="Revert to the auto-calculated value">
-                      <IconButton
-                        size="small"
-                        edge="end"
-                        tabIndex={-1}
-                        onClick={() => {
-                          setDraft(null);
-                          commit(null);
-                        }}
-                      >
-                        <RestartAltIcon fontSize="inherit" />
-                      </IconButton>
-                    </Tooltip>
-                  </InputAdornment>
-                ),
-              }
-            : undefined,
-        }}
+        inputProps={{ inputMode: numeric ? ("decimal" as const) : undefined }}
+        inputClassName={numeric ? "text-right tabular-nums" : undefined}
+        endAdornment={
+          overridden ? (
+            <InputAdornment position="end">
+              <Tooltip title="Revert to the auto-calculated value">
+                <IconButton
+                  size="small"
+                  edge="end"
+                  tabIndex={-1}
+                  onClick={() => {
+                    setDraft(null);
+                    commit(null);
+                  }}
+                >
+                  <RotateCcw size={iconSize.inherit} />
+                </IconButton>
+              </Tooltip>
+            </InputAdornment>
+          ) : undefined
+        }
       />
     </FieldRow>
   );
@@ -439,7 +423,7 @@ export default function PositionFormField({
  *
  * Every field uses it — editable or locked, switch or autocomplete — because a
  * cell that is always the same size is what makes the dialog's lattice line up.
- * The height comes from MUI's small outlined input (40px); the locked variant
+ * The height comes from the small outlined input (40px); the locked variant
  * borrows the control's box but draws it dashed and quiet, so "you cannot type
  * here" is legible without the value having to look like a different species of
  * thing from the one two cells over.
@@ -448,7 +432,7 @@ export default function PositionFormField({
  * plain DOM node for every control) so the dialog can find a field by key when
  * it restores focus after stepping to the next position.
  */
-const CONTROL_HEIGHT = 40;
+const CONTROL_HEIGHT = "h-10";
 
 function FieldRow({
   field,
@@ -470,59 +454,35 @@ function FieldRow({
   children: React.ReactNode;
 }) {
   return (
-    <Box data-form-field={field} sx={{ minWidth: 0 }}>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          gap: 0.25,
-          minWidth: 0,
-          height: 18,
-        }}
-      >
+    <div data-form-field={field} className="min-w-0">
+      <div className="flex h-[18px] min-w-0 items-center gap-0.5">
         <Tooltip title={hint ?? ""} placement="top-start" enterDelay={600}>
-          <Typography
-            variant="caption"
-            noWrap
-            sx={{
-              flex: 1,
-              minWidth: 0,
-              color: "text.secondary",
-              lineHeight: 1.2,
-              fontSize: dense ? "0.6875rem" : undefined,
-              cursor: hint ? "help" : "default",
-            }}
+          <span
+            className={cn(
+              "block min-w-0 flex-1 truncate text-caption text-muted",
+              dense && "text-[0.6875rem] tracking-[0.03333em]",
+              "leading-[1.2]",
+              hint ? "cursor-help" : "cursor-default"
+            )}
           >
             {label}
             {unit && !dense ? (
-              <Box component="span" sx={{ color: "text.disabled", ml: 0.5 }}>
-                {unit}
-              </Box>
+              <span className="ml-1 text-disabled">{unit}</span>
             ) : null}
-          </Typography>
+          </span>
         </Tooltip>
         {action}
-      </Box>
+      </div>
 
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          minWidth: 0,
-          height: CONTROL_HEIGHT,
-          ...(locked
-            ? {
-                borderRadius: 1,
-                border: "1px dashed",
-                borderColor: "divider",
-                bgcolor: "action.hover",
-              }
-            : null),
-          "& .MuiOutlinedInput-root": { height: CONTROL_HEIGHT },
-        }}
+      <div
+        className={cn(
+          "flex min-w-0 items-center",
+          CONTROL_HEIGHT,
+          locked && "rounded border border-dashed border-line bg-hover"
+        )}
       >
         {children}
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }

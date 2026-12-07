@@ -20,36 +20,33 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Banknote,
+  BookOpen,
+  Building2,
+  ChartColumn,
+  ClipboardList,
+  Download,
+  Network,
+  ReceiptText,
+  Scale,
+  Send,
+  SlidersHorizontal,
+  Table2,
+  UserSearch,
+  Users,
+} from "lucide-react";
+import {
   Alert,
-  Box,
   Button,
   Chip,
   CircularProgress,
-  FormControl,
-  InputLabel,
   MenuItem,
   Select,
-  Snackbar,
-  Stack,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
-import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
-import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
-import BarChartOutlinedIcon from "@mui/icons-material/BarChartOutlined";
-import TableChartOutlinedIcon from "@mui/icons-material/TableChartOutlined";
-import SummarizeOutlinedIcon from "@mui/icons-material/SummarizeOutlined";
-import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
-import PersonSearchOutlinedIcon from "@mui/icons-material/PersonSearchOutlined";
-import ApartmentOutlinedIcon from "@mui/icons-material/ApartmentOutlined";
-import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
-import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
-import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
-import BalanceOutlinedIcon from "@mui/icons-material/BalanceOutlined";
+  toast,
+} from "@/components/ui";
 import { SECURE_DB_LOCKED, ScenarioDto } from "../../shared/positions/ipc";
 import { resolvePlanningScenario } from "../../shared/positions/scenarioResolve";
 import type { ReportColumnSpec } from "../../shared/reports/columns";
@@ -114,8 +111,8 @@ const STAFFING_STATS_ID = "__staffing_statistics";
 const FTE_RECON_ID = "__fte_reconciliation";
 
 const DEFINITION_ICONS: Record<string, React.ReactNode> = {
-  summary_pl: <ReceiptLongOutlinedIcon />,
-  payroll_fte_summary: <PaymentsOutlinedIcon />,
+  summary_pl: <ReceiptText />,
+  payroll_fte_summary: <Banknote />,
 };
 
 const OWN_PATH_ENTRIES: RailEntry[] = [
@@ -123,31 +120,31 @@ const OWN_PATH_ENTRIES: RailEntry[] = [
     id: PACK_ID,
     name: "Budget pack",
     description: "Summary by department group, hotel total, one page per department",
-    icon: <MenuBookOutlinedIcon />,
+    icon: <BookOpen />,
   },
   {
     id: BRIDGE_ID,
     name: "Payroll bridge",
     description: "Each department's payroll, position by position",
-    icon: <AccountTreeOutlinedIcon />,
+    icon: <Network />,
   },
   {
     id: STAFFING_STATS_ID,
     name: "Staffing statistics",
     description: "Heads, FTE and hours by account — hotel, department groups, departments and positions",
-    icon: <BarChartOutlinedIcon />,
+    icon: <ChartColumn />,
   },
   {
     id: STAFFING_ID,
     name: "Staffing overview",
     description: "Head count and FTE per department group, by job title",
-    icon: <GroupsOutlinedIcon />,
+    icon: <Users />,
   },
   {
     id: FTE_RECON_ID,
     name: "FTE reconciliation",
     description: "The Positions grid's FTE beside the account-derived FTE, per department",
-    icon: <BalanceOutlinedIcon />,
+    icon: <Scale />,
   },
 ];
 
@@ -160,14 +157,14 @@ const COMING_SOON_ENTRIES: RailEntry[] = [
     id: "__position_details",
     name: "Position details",
     description: "One position in full: pay, hours and every block, month by month",
-    icon: <PersonSearchOutlinedIcon />,
+    icon: <UserSearch />,
     comingSoon: true,
   },
   {
     id: "__department_details",
     name: "Department details",
     description: "One department in full: its positions, blocks and accounts",
-    icon: <ApartmentOutlinedIcon />,
+    icon: <Building2 />,
     comingSoon: true,
   },
 ];
@@ -192,7 +189,10 @@ function writeStoredColumns(ou: string, config: ColumnConfig): void {
   }
 }
 
-const CONTROL_HEIGHT = 36;
+/** A saved export, and whatever else a report wants said in passing. */
+const notify = (message: string): void => {
+  toast(message);
+};
 
 const VERSUS_STORAGE_KEY = "kairos.reports.versus";
 
@@ -257,7 +257,6 @@ export default function Reports() {
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<number | null>(null);
   const [askOverlay, setAskOverlay] = useState(false);
   const [packPages, setPackPages] = useState<PackPage[]>([]);
@@ -499,7 +498,7 @@ export default function Reports() {
                 pageId: SUMMARY_REPORTING_PAGE_ID,
               })
             : await exportReport(selectedHotelOu, definitionId, columns, { months, thousands, hotelName });
-        if (result.outcome === "saved") setNotice(`Saved ${result.path} (${result.sheets} sheets)`);
+        if (result.outcome === "saved") notify(`Saved ${result.path} (${result.sheets} sheets)`);
       } catch (err) {
         surfaceError(err, "Export failed");
       } finally {
@@ -516,7 +515,7 @@ export default function Reports() {
         id: SUBMIT_ID,
         name: "Submit data",
         description: "Submit the hotel's budget data",
-        icon: <SendOutlinedIcon />,
+        icon: <Send />,
         dividerAfter: true,
       },
       ...definitions.map(
@@ -524,14 +523,14 @@ export default function Reports() {
           id: d.id,
           name: d.name,
           description: d.description,
-          icon: DEFINITION_ICONS[d.id] ?? <TableChartOutlinedIcon />,
+          icon: DEFINITION_ICONS[d.id] ?? <Table2 />,
         })
       ),
       {
         id: SUMMARY_ID,
         name: "Summary reporting",
         description: "Hotel stats and sales, then heads, hours and payroll per department group",
-        icon: <SummarizeOutlinedIcon />,
+        icon: <ClipboardList />,
       },
       ...OWN_PATH_ENTRIES,
       ...COMING_SOON_ENTRIES,
@@ -540,7 +539,7 @@ export default function Reports() {
   );
 
   const statusChips = !isOwnPath && (
-    <Stack direction="row" spacing={1} sx={{ ml: "auto", alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}>
+    <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1">
       {primary?.run && (
         <Chip
           size="small"
@@ -551,7 +550,7 @@ export default function Reports() {
               ? "Results out of date — inputs changed since the last calculation"
               : `Calculated ${new Date(primary.run.computedAt).toLocaleString()}`
           }
-          sx={{ height: 28, fontWeight: 600 }}
+          className="h-7 font-semibold"
         />
       )}
       {primary?.bst[0] && (
@@ -559,7 +558,7 @@ export default function Reports() {
           size="small"
           variant="outlined"
           label={`BST ${primary.bst[0].bucketType ?? ""} ${primary.bst[0].year ?? ""}`.trim()}
-          sx={{ height: 28, fontWeight: 600 }}
+          className="h-7 font-semibold"
         />
       )}
       {primary?.weeklyHours && (
@@ -574,15 +573,15 @@ export default function Reports() {
             variant="outlined"
             color={primary.weeklyHours.origin === "derived" || primary.weeklyHours.origin === "setup" ? "warning" : "default"}
             label={`${primary.weeklyHours.value.toFixed(2)}h effective week`}
-            sx={{ height: 28, fontWeight: 600 }}
+            className="h-7 font-semibold"
           />
         </Tooltip>
       )}
-    </Stack>
+    </div>
   );
 
   return (
-    <Box sx={{ display: "flex", height: "calc(100vh - 64px)", minHeight: 0 }}>
+    <div className="flex h-[calc(100vh-64px)] min-h-0">
       {/* The rail owns the page's left edge; everything else — alerts,
           settings, the report — lives in the pane beside it. */}
       <ReportRail
@@ -593,15 +592,15 @@ export default function Reports() {
         onOpenChange={setRailOpen}
       />
 
-      <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", p: 1.5, pl: 0 }}>
+      <div className="flex min-w-0 flex-1 flex-col p-3 pl-0">
       {!isSubmit && <BetaNotice />}
       {!selectedHotelOu && (
-        <Alert severity="info" sx={{ mb: 1 }}>
+        <Alert severity="info" className="mb-2">
           Select a hotel from the switcher in the top bar to see its reports.
         </Alert>
       )}
       {error && (
-        <Alert severity="error" sx={{ mb: 1 }} onClose={() => setError(null)}>
+        <Alert severity="error" className="mb-2" onClose={() => setError(null)}>
           {error}
         </Alert>
       )}
@@ -612,7 +611,7 @@ export default function Reports() {
         />
       )}
       {!isSubmit && mode === "plan" && (
-        <Alert severity="error" variant="filled" sx={{ mb: 1 }} icon={false}>
+        <Alert severity="error" variant="filled" className="mb-2" icon={false}>
           <strong>UNPUSHED PLAN DATA</strong> — this report lays Kairos results over the BST. Every export
           is marked the same way. Push to the BST to report on the record.
         </Alert>
@@ -623,23 +622,21 @@ export default function Reports() {
 
       {/* ── Settings bar ── */}
       {!isSubmit && (
-      <Box sx={{ borderBottom: 1, borderColor: "divider", pb: 1, mb: 1 }}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.75 }}>
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel id="rep-scenario">Scenario</InputLabel>
-            <Select
-              labelId="rep-scenario"
-              label="Scenario"
-              value={scenarioId}
-              onChange={(event) => setScenarioId(String(event.target.value))}
-            >
-              {scenarios.map((s) => (
-                <MenuItem key={s.id} value={s.id}>
-                  {s.label} {s.year}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+      <div className="mb-2 border-b border-line pb-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <Select
+            size="small"
+            className="min-w-[200px]"
+            label="Scenario"
+            value={scenarioId}
+            onChange={(event) => setScenarioId(String(event.target.value))}
+          >
+            {scenarios.map((s) => (
+              <MenuItem key={s.id} value={s.id}>
+                {s.label} {s.year}
+              </MenuItem>
+            ))}
+          </Select>
 
           {!isOwnPath && (
             <>
@@ -648,32 +645,28 @@ export default function Reports() {
                   variant="outlined"
                   size="small"
                   color="inherit"
-                  startIcon={<TuneOutlinedIcon />}
+                  startIcon={<SlidersHorizontal />}
                   onClick={() => setConfigOpen(true)}
-                  sx={{ height: CONTROL_HEIGHT, textTransform: "none", fontWeight: 500, maxWidth: 360 }}
+                  className="h-9 max-w-[360px] font-medium normal-case"
                 >
-                  <Typography variant="body2" noWrap component="span">
-                    {columnsSummary}
-                  </Typography>
+                  <span className="min-w-0 truncate text-body2">{columnsSummary}</span>
                 </Button>
               </Tooltip>
 
               {isPack && (
-                <FormControl size="small" sx={{ minWidth: 240 }}>
-                  <InputLabel id="rep-page">Page</InputLabel>
-                  <Select
-                    labelId="rep-page"
-                    label="Page"
-                    value={packPages.some((p) => p.id === packPageId) ? packPageId : ""}
-                    onChange={(event) => setPackPageId(String(event.target.value))}
-                  >
-                    {packPages.map((p) => (
-                      <MenuItem key={p.id} value={p.id} sx={{ pl: p.kind === "department" ? 4 : 2 }}>
-                        {p.kind === "group" ? `${p.group} — summary` : p.title}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
+                <Select
+                  size="small"
+                  className="min-w-[240px]"
+                  label="Page"
+                  value={packPages.some((p) => p.id === packPageId) ? packPageId : ""}
+                  onChange={(event) => setPackPageId(String(event.target.value))}
+                >
+                  {packPages.map((p) => (
+                    <MenuItem key={p.id} value={p.id} className={p.kind === "department" ? "pl-8" : "pl-4"}>
+                      {p.kind === "group" ? `${p.group} — summary` : p.title}
+                    </MenuItem>
+                  ))}
+                </Select>
               )}
 
               <Tooltip title="The BST pull is the record. Including unpushed plan data is an opt-in, marked everywhere.">
@@ -690,7 +683,7 @@ export default function Reports() {
                 </ToggleButtonGroup>
               </Tooltip>
 
-              <Stack direction="row" spacing={1} sx={{ ml: "auto", alignItems: "center" }}>
+              <div className="ml-auto flex items-center gap-2">
                 {isPack && (
                   <Tooltip title="One sheet per department after each group summary">
                     <ToggleButton
@@ -698,7 +691,7 @@ export default function Reports() {
                       value="departments"
                       selected={includeDepartments}
                       onChange={() => setIncludeDepartments((previous) => !previous)}
-                      sx={{ height: CONTROL_HEIGHT, px: 1.25 }}
+                      className="h-9 px-2.5"
                     >
                       Department sheets
                     </ToggleButton>
@@ -707,20 +700,20 @@ export default function Reports() {
                 <Button
                   variant="outlined"
                   size="small"
-                  startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <FileDownloadOutlinedIcon />}
+                  startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <Download />}
                   onClick={handleExport}
                   disabled={!grid || exporting}
-                  sx={{ height: CONTROL_HEIGHT }}
+                  className="h-9"
                 >
                   {isPack ? "Export pack" : "Export to Excel"}
                 </Button>
-              </Stack>
+              </div>
             </>
           )}
-        </Stack>
+        </div>
 
         {!isOwnPath && (
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5, mt: 0.75 }}>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <Tooltip title="Twelve months and the total, or the total alone">
               <ToggleButtonGroup
                 exclusive
@@ -728,10 +721,10 @@ export default function Reports() {
                 value={months ? "months" : "total"}
                 onChange={(_event, next: string | null) => next && setMonths(next === "months")}
               >
-                <ToggleButton value="total" sx={{ height: 28 }}>
+                <ToggleButton value="total" className="h-7">
                   Totals
                 </ToggleButton>
-                <ToggleButton value="months" sx={{ height: 28 }}>
+                <ToggleButton value="months" className="h-7">
                   Months
                 </ToggleButton>
               </ToggleButtonGroup>
@@ -745,13 +738,13 @@ export default function Reports() {
                   value={versus}
                   onChange={(_event, next: VersusMode | null) => next && setVersus(next)}
                 >
-                  <ToggleButton value="pct" sx={{ height: 28 }}>
+                  <ToggleButton value="pct" className="h-7">
                     ±%
                   </ToggleButton>
-                  <ToggleButton value="abs" sx={{ height: 28 }}>
+                  <ToggleButton value="abs" className="h-7">
                     ±
                   </ToggleButton>
-                  <ToggleButton value="off" sx={{ height: 28 }}>
+                  <ToggleButton value="off" className="h-7">
                     No versus
                   </ToggleButton>
                 </ToggleButtonGroup>
@@ -759,22 +752,20 @@ export default function Reports() {
             )}
 
             {months && versus !== "off" && comparisons.length > 1 && (
-              <FormControl size="small" sx={{ minWidth: 180 }}>
-                <InputLabel id="reports-versus-against">Versus</InputLabel>
-                <Select
-                  labelId="reports-versus-against"
-                  label="Versus"
-                  value={comparisons.some((c) => c.id === versusAgainst) ? versusAgainst : comparisons[0].id}
-                  onChange={(event) => setVersusAgainst(String(event.target.value))}
-                  sx={{ height: 28, fontSize: "0.8125rem" }}
-                >
-                  {comparisons.map((c) => (
-                    <MenuItem key={c.id} value={c.id}>
-                      {c.label}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <Select
+                size="small"
+                className="min-w-[180px]"
+                inputClassName="h-7 py-0 text-[0.8125rem]"
+                label="Versus"
+                value={comparisons.some((c) => c.id === versusAgainst) ? versusAgainst : comparisons[0].id}
+                onChange={(event) => setVersusAgainst(String(event.target.value))}
+              >
+                {comparisons.map((c) => (
+                  <MenuItem key={c.id} value={c.id}>
+                    {c.label}
+                  </MenuItem>
+                ))}
+              </Select>
             )}
 
             <Tooltip title={THOUSANDS_CAPTION}>
@@ -783,16 +774,14 @@ export default function Reports() {
                 value="thousands"
                 selected={thousands}
                 onChange={() => setThousands((previous) => !previous)}
-                sx={{ height: 28, px: 1.25 }}
+                className="h-7 px-2.5"
               >
                 000s
               </ToggleButton>
             </Tooltip>
 
             {thousands && (
-              <Typography variant="caption" color="text.secondary" noWrap>
-                {THOUSANDS_CAPTION}
-              </Typography>
+              <span className="truncate text-caption text-muted">{THOUSANDS_CAPTION}</span>
             )}
 
             {warnings.map(([code, message]) => (
@@ -802,13 +791,13 @@ export default function Reports() {
             ))}
 
             {statusChips}
-          </Stack>
+          </div>
         )}
-      </Box>
+      </div>
       )}
 
-      <Box sx={{ flex: 1, minHeight: 0, display: "flex" }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+      <div className="flex min-h-0 flex-1">
+        <div className="min-w-0 flex-1">
           {isSubmit ? (
             <SubmitData ou={selectedHotelOu ?? ""} hotelName={hotelName} budgetYear={budgetYear} />
           ) : isOwnPath ? (
@@ -820,7 +809,7 @@ export default function Reports() {
                   scenarios={scenarios}
                   hotelName={hotelName}
                   onError={surfaceError}
-                  onNotice={setNotice}
+                  onNotice={notify}
                 />
               ) : isFteRecon ? (
                 <FteReconciliation
@@ -828,7 +817,7 @@ export default function Reports() {
                   scenario={scenario}
                   hotelName={hotelName}
                   onError={surfaceError}
-                  onNotice={setNotice}
+                  onNotice={notify}
                 />
               ) : isStaffingStats ? (
                 <StaffingStatistics
@@ -836,7 +825,7 @@ export default function Reports() {
                   scenario={scenario}
                   hotelName={hotelName}
                   onError={surfaceError}
-                  onNotice={setNotice}
+                  onNotice={notify}
                 />
               ) : (
                 <StaffingOverview
@@ -845,7 +834,7 @@ export default function Reports() {
                   scenarios={scenarios}
                   hotelName={hotelName}
                   onError={surfaceError}
-                  onNotice={setNotice}
+                  onNotice={notify}
                 />
               )
             ) : (
@@ -863,13 +852,13 @@ export default function Reports() {
               onSelectRow={setSelectedRow}
             />
           ) : loading ? (
-            <Stack sx={{ alignItems: "center", py: 6 }}>
+            <div className="flex flex-col items-center py-12">
               <CircularProgress />
-            </Stack>
+            </div>
           ) : (
             <Alert severity="info">Pick a scenario and a report.</Alert>
           )}
-        </Box>
+        </div>
 
         {!isOwnPath && grid && selectedRow !== null && selectedHotelOu && (
           <ReportInspector
@@ -882,8 +871,8 @@ export default function Reports() {
             onClose={() => setSelectedRow(null)}
           />
         )}
-      </Box>
-      </Box>
+      </div>
+      </div>
 
       <ColumnConfigDialog
         open={configOpen}
@@ -902,12 +891,6 @@ export default function Reports() {
           setMode("plan");
         }}
       />
-      <Snackbar
-        open={!!notice}
-        autoHideDuration={6000}
-        onClose={() => setNotice(null)}
-        message={notice}
-      />
-    </Box>
+    </div>
   );
 }

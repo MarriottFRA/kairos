@@ -19,15 +19,14 @@
  */
 
 import { useMemo } from "react";
-import Box from "@mui/material/Box";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import {
-  DataGridPremium,
+import { Tooltip } from "@/components/ui";
+import { KGrid } from "@/components/kgrid";
+import type {
   GridColDef,
   GridColumnGroupingModel,
   GridRowClassNameParams,
-} from "@mui/x-data-grid-premium";
+} from "@/components/kgrid";
+import "./reportGrids.css";
 import type { EvaluatedColumn } from "../../shared/reports/columns";
 import { VarianceValue, isSeriesColumn, varianceOf } from "../../shared/reports/columns";
 import type { ReportsEvaluateColumnsResponse } from "../../shared/reports/ipc";
@@ -145,17 +144,16 @@ export default function ReportGrid({
         width: 320,
         sortable: false,
         renderCell: (params) => (
-          <Box
-            component="span"
-            sx={{
-              pl: params.row.indent * 2,
+          <span
+            style={{
+              paddingLeft: params.row.indent * 16,
               fontWeight: params.row.type === "header" || params.row.indent === 0 ? 700 : 400,
-              letterSpacing: params.row.type === "header" ? 0.4 : 0,
+              letterSpacing: params.row.type === "header" ? "0.4px" : 0,
               fontSize: params.row.type === "header" ? "0.75rem" : undefined,
             }}
           >
             {params.value as string}
-          </Box>
+          </span>
         ),
       },
     ];
@@ -212,39 +210,23 @@ export default function ReportGrid({
             const abs = varianceOf(a, b, "abs", row.format);
             const pct = varianceOf(a, b, "pct", row.format);
             const detail = (
-              <Box
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: "auto auto",
-                  columnGap: 1.5,
-                  rowGap: 0.25,
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
+              <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 tabular-nums">
                 <span>{primaryLabel}</span>
-                <Box component="span" sx={{ textAlign: "right" }}>
-                  {printValue(row, primaryId, a) || "–"}
-                </Box>
+                <span className="text-right">{printValue(row, primaryId, a) || "–"}</span>
                 <span>{compareLabel}</span>
-                <Box component="span" sx={{ textAlign: "right" }}>
-                  {printValue(row, compareId, b) || "–"}
-                </Box>
+                <span className="text-right">{printValue(row, compareId, b) || "–"}</span>
                 <span>Difference</span>
-                <Box component="span" sx={{ textAlign: "right" }}>
-                  {printDelta(abs) || "–"}
-                </Box>
+                <span className="text-right">{printDelta(abs) || "–"}</span>
                 <span>Difference %</span>
-                <Box component="span" sx={{ textAlign: "right" }}>
-                  {printDelta(pct) || "–"}
-                </Box>
-              </Box>
+                <span className="text-right">{printDelta(pct) || "–"}</span>
+              </div>
             );
             return (
               <Tooltip title={detail} enterDelay={500} enterNextDelay={300} disableInteractive placement="top">
-                <Box className="rep-stack">
+                <div className="rep-stack">
                   <span className="rep-stack__value">{params.formattedValue as string}</span>
                   <span className={`rep-stack__delta ${tone}`}>{text}</span>
-                </Box>
+                </div>
               </Tooltip>
             );
           };
@@ -268,14 +250,12 @@ export default function ReportGrid({
           ...(annotated
             ? {
                 renderHeaderGroup: () => (
-                  <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, minWidth: 0 }}>
-                    <Typography component="span" variant="body2" sx={{ fontWeight: 700 }} noWrap>
-                      {column.label}
-                    </Typography>
-                    <Typography component="span" variant="caption" color="text.secondary" noWrap>
+                  <div className="flex min-w-0 items-baseline gap-2">
+                    <span className="truncate text-body2 font-bold">{column.label}</span>
+                    <span className="truncate text-caption font-normal text-muted">
                       {mode === "pct" ? "% vs" : "vs"} {compareLabel}
-                    </Typography>
-                  </Box>
+                    </span>
+                  </div>
                 ),
               }
             : {}),
@@ -293,7 +273,8 @@ export default function ReportGrid({
   const measureHeight = versusOn ? MEASURE_ROW_HEIGHT_VERSUS : MEASURE_ROW_HEIGHT;
 
   return (
-    <DataGridPremium
+    <KGrid
+      className="rep-grid"
       rows={rows}
       columns={columns}
       columnGroupingModel={columnGroupingModel}
@@ -310,40 +291,6 @@ export default function ReportGrid({
         if ((params.row as GridRow).type === "measure") onSelectRow(params.row.id as number);
       }}
       columnHeaderHeight={36}
-      sx={{
-        borderRadius: 2,
-        "& .rep-cell--num": { fontFamily: "'IBM Plex Mono', monospace", fontSize: "0.8125rem" },
-        "& .rep-cell--total": { fontWeight: 700 },
-        "& .rep-cell--good": { color: "success.main" },
-        "& .rep-cell--bad": { color: "error.main" },
-        // The stacked cell: the figure on top, the difference as a quieter
-        // second line, both right-aligned so each reads as its own column.
-        "& .rep-stack": {
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-end",
-          justifyContent: "center",
-          width: "100%",
-          height: "100%",
-          lineHeight: 1.2,
-        },
-        "& .rep-stack__delta": {
-          fontSize: "0.6875rem",
-          fontWeight: 500,
-          minHeight: "0.9rem",
-          color: "text.disabled",
-        },
-        "& .rep-delta--good": { color: "success.main", opacity: 0.9 },
-        "& .rep-delta--bad": { color: "error.main", opacity: 0.9 },
-        "& .rep-row--header": { bgcolor: "action.hover" },
-        "& .rep-row--header .MuiDataGrid-cell": { borderBottom: "none" },
-        "& .rep-row--spacer .MuiDataGrid-cell": { borderBottom: "none" },
-        "& .rep-row--measure .MuiDataGrid-cell": { cursor: "pointer" },
-        "& .rep-row--selected": { bgcolor: "action.selected" },
-        "& .MuiDataGrid-columnHeader--filledGroup .MuiDataGrid-columnHeaderTitleContainer": {
-          fontWeight: 700,
-        },
-      }}
     />
   );
 }

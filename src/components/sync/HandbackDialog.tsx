@@ -33,17 +33,18 @@
  * way to retry.
  */
 
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  TextField,
+} from "@/components/ui";
 import { PublishResponse } from "../../shared/kairosSync/ipc";
 import PublishResultAlert from "./PublishResultAlert";
 
@@ -115,31 +116,31 @@ export default function HandbackDialog({
       </DialogTitle>
       <DialogContent dividers>
         {strandedTotal > 0 ? (
-          <Alert severity="warning" sx={{ mb: 2 }}>
+          <Alert severity="warning" className="mb-4">
             <AlertTitle>
               {strandedTotal} {strandedTotal === 1 ? "change has" : "changes have"} not
               been published
             </AlertTitle>
-            <Typography variant="body2">
+            <p className="text-body2">
               {strandedDepartments.length > 0 ? <>In <strong>{codes}</strong>. </> : null}
               Handing {subject} back removes your ability to publish{" "}
               {strandedTotal === 1 ? "it" : "them"} — the owner would have to give a
               department back to you first.
-            </Typography>
-            <Typography variant="body2" sx={{ mt: 1 }}>
+            </p>
+            <p className="text-body2 mt-2">
               Your work is <strong>not lost</strong> either way. It stays on this
               computer.
-            </Typography>
+            </p>
             {pendingTotal > strandedTotal && (
               // Publishing is a whole-plan act, so somebody handing back one
               // department needs to know the button sends the rest too. Anything
               // outside their scope is withheld automatically, which is the
               // reassurance rather than the caveat.
-              <Typography variant="body2" sx={{ mt: 1 }}>
+              <p className="text-body2 mt-2">
                 Publishing sends all <strong>{pendingTotal}</strong> of your
                 unpublished changes, not only the ones in {codes}. Anything outside
                 the departments you hold is withheld automatically.
-              </Typography>
+              </p>
             )}
           </Alert>
         ) : (
@@ -158,7 +159,7 @@ export default function HandbackDialog({
             size="small"
             multiline
             minRows={2}
-            sx={{ mt: 2 }}
+            className="mt-4"
             label="Anything the owner should know? (optional)"
             placeholder="e.g. Rooms is done bar the two new night porters"
             value={note}
@@ -169,14 +170,14 @@ export default function HandbackDialog({
 
         {publishResult && (
           <>
-            <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
+            <h6 className="text-subtitle2 mt-4 mb-2">
               Nothing has been handed back
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            </h6>
+            <p className="text-body2 text-muted mb-4">
               The publish did not go through cleanly, so the handback was not
               attempted — handing back on top of a partial publish would strand
               whatever did not land. Sort these out and try again.
-            </Typography>
+            </p>
             <PublishResultAlert result={publishResult} />
           </>
         )}

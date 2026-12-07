@@ -20,18 +20,17 @@
  */
 
 import { useEffect, useState } from "react";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Divider from "@mui/material/Divider";
-import LinearProgress from "@mui/material/LinearProgress";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
+import {
+  Alert,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  LinearProgress,
+} from "@/components/ui";
 import { adminUserScope } from "../../services/kairosSyncService";
 import { syncFailed } from "../../shared/kairosSync/ipc";
 import { ScopeTrace } from "../../shared/kairosSync/protocol";
@@ -78,24 +77,24 @@ export default function ScopeTraceDialog({
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>Why this access?</DialogTitle>
       <DialogContent dividers>
-        {loading && <LinearProgress sx={{ mb: 2 }} />}
+        {loading && <LinearProgress className="mb-4" />}
         {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
+          <Alert severity="error" className="mb-4">
             {error}
           </Alert>
         )}
 
         {trace && (
-          <Stack spacing={3}>
-            <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+          <div className="flex flex-col gap-6">
+            <div>
+              <h6 className="text-subtitle2 font-bold">
                 {trace.email ?? `User ${trace.userId}`}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
+              </h6>
+              <span className="text-caption text-muted">
                 {trace.planId ? `Plan ${trace.planId}` : "No plan — access overall"}
                 {trace.capability ? ` · ${trace.capability}` : ""}
-              </Typography>
-            </Box>
+              </span>
+            </div>
 
             <Section title="What the server knows about them">
               <KeyValues values={trace.inputs} />
@@ -103,38 +102,36 @@ export default function ScopeTraceDialog({
 
             <Section title="How it decided">
               {!Array.isArray(trace.steps) || trace.steps.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
+                <p className="text-body2 text-muted">
                   No steps returned.
-                </Typography>
+                </p>
               ) : (
-                <Stack spacing={1}>
+                <div className="flex flex-col gap-2">
                   {trace.steps.map((step, index) => (
-                    <Stack
+                    <div
                       key={`${step.step}-${index}`}
-                      direction="row"
-                      spacing={1.5}
-                      sx={{ alignItems: "flex-start" }}
+                      className="flex gap-3 items-start"
                     >
-                      <Chip size="small" label={index + 1} sx={{ minWidth: 32 }} />
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      <Chip size="small" label={index + 1} className="min-w-[32px]" />
+                      <div className="min-w-0">
+                        <p className="text-body2 font-semibold">
                           {step.step}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
+                        </p>
+                        <p className="text-body2 text-muted">
                           {step.outcome}
                           {step.detail ? ` — ${step.detail}` : ""}
-                        </Typography>
-                      </Box>
-                    </Stack>
+                        </p>
+                      </div>
+                    </div>
                   ))}
-                </Stack>
+                </div>
               )}
             </Section>
 
             <Section title="Outcome">
               <KeyValues values={trace.outcome} />
             </Section>
-          </Stack>
+          </div>
         )}
       </DialogContent>
       <DialogActions>
@@ -146,13 +143,13 @@ export default function ScopeTraceDialog({
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Box>
-      <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+    <div>
+      <span className="text-overline uppercase text-muted font-bold">
         {title}
-      </Typography>
-      <Divider sx={{ mb: 1.5, mt: 0.5 }} />
+      </span>
+      <Divider className="mb-3 mt-1" />
       {children}
-    </Box>
+    </div>
   );
 }
 
@@ -168,38 +165,26 @@ function KeyValues({ values }: { values: Record<string, unknown> }) {
   const entries = Object.entries(values ?? {});
   if (entries.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary">
+      <p className="text-body2 text-muted">
         Nothing returned.
-      </Typography>
+      </p>
     );
   }
   return (
-    <Stack spacing={0.75}>
+    <div className="flex flex-col gap-1.5">
       {entries.map(([key, value]) => (
-        <Stack key={key} direction="row" spacing={2} sx={{ alignItems: "flex-start" }}>
-          <Typography
-            variant="body2"
-            sx={{ fontWeight: 600, minWidth: 200, flexShrink: 0 }}
-          >
+        <div key={key} className="flex gap-4 items-start">
+          <p className="text-body2 font-semibold min-w-[200px] shrink-0">
             {key}
-          </Typography>
-          <Box
-            component="pre"
-            sx={{
-              m: 0,
-              fontSize: "0.78rem",
-              fontFamily: "monospace",
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-              color: "text.secondary",
-              minWidth: 0,
-            }}
+          </p>
+          <pre
+            className="m-0 min-w-0 whitespace-pre-wrap break-words font-mono text-[0.78rem] text-muted"
           >
             {format(value)}
-          </Box>
-        </Stack>
+          </pre>
+        </div>
       ))}
-    </Stack>
+    </div>
   );
 }
 

@@ -11,7 +11,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Box,
   Button,
   CircularProgress,
   Dialog,
@@ -24,11 +23,10 @@ import {
   ListItem,
   ListItemText,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
-import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
-import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
+  cn,
+  iconSize,
+} from "@/components/ui";
+import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { BlockDto, BlockType } from "../../shared/blocks/ipc";
 
 /** Short type wording, so two blocks sharing a label are still tellable apart.
@@ -97,18 +95,18 @@ export default function ReorderBlocksDialog({
     <Dialog open={open} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Block order</DialogTitle>
       <DialogContent dividers>
-        <DialogContentText sx={{ mb: 1.5, fontSize: "0.8125rem" }}>
+        <DialogContentText className="mb-3 text-[0.8125rem]">
           Drag a block, or use the arrows, to set the order its columns appear in
           — left to right in the grid, top to bottom in the Edit position form.
           Only the order moves; the numbers are unchanged.
         </DialogContentText>
 
         {order.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
+          <p className="py-6 text-center text-body2 text-muted">
             No blocks yet.
-          </Typography>
+          </p>
         ) : (
-          <List dense disablePadding sx={{ userSelect: "none" }}>
+          <List dense disablePadding className="select-none">
             {order.map((block, index) => {
               const dragging = dragIndex === index;
               return (
@@ -138,71 +136,51 @@ export default function ReorderBlocksDialog({
                   }}
                   onDragEnd={() => setDragIndex(null)}
                   secondaryAction={
-                    <Box sx={{ display: "flex", gap: 0.25 }}>
+                    <div className="flex gap-0.5">
                       <Tooltip title="Move earlier">
-                        <span>
-                          <IconButton
-                            size="small"
-                            aria-label={`Move ${block.label} earlier`}
-                            disabled={busy || index === 0}
-                            onClick={() => move(index, index - 1)}
-                          >
-                            <ArrowUpwardIcon fontSize="small" />
-                          </IconButton>
-                        </span>
+                        <IconButton
+                          size="small"
+                          aria-label={`Move ${block.label} earlier`}
+                          disabled={busy || index === 0}
+                          onClick={() => move(index, index - 1)}
+                        >
+                          <ArrowUp size={iconSize.small} />
+                        </IconButton>
                       </Tooltip>
                       <Tooltip title="Move later">
-                        <span>
-                          <IconButton
-                            size="small"
-                            edge="end"
-                            aria-label={`Move ${block.label} later`}
-                            disabled={busy || index === order.length - 1}
-                            onClick={() => move(index, index + 1)}
-                          >
-                            <ArrowDownwardIcon fontSize="small" />
-                          </IconButton>
-                        </span>
+                        <IconButton
+                          size="small"
+                          edge="end"
+                          aria-label={`Move ${block.label} later`}
+                          disabled={busy || index === order.length - 1}
+                          onClick={() => move(index, index + 1)}
+                        >
+                          <ArrowDown size={iconSize.small} />
+                        </IconButton>
                       </Tooltip>
-                    </Box>
+                    </div>
                   }
-                  sx={{
-                    cursor: busy ? "default" : "grab",
-                    borderRadius: 1,
+                  className={cn(
+                    "rounded transition-[background-color] duration-[120ms] ease-in-out",
+                    busy ? "cursor-default" : "cursor-grab active:cursor-grabbing",
                     // The carried row fades in place; the gap it appears to
                     // leave is exactly where it would land.
-                    opacity: dragging ? 0.45 : 1,
-                    bgcolor: dragging ? "action.selected" : "transparent",
-                    transition: "background-color 120ms ease",
-                    "&:hover": { bgcolor: dragging ? "action.selected" : "action.hover" },
-                    "&:active": { cursor: busy ? "default" : "grabbing" },
-                  }}
+                    dragging ? "bg-selected opacity-45" : "bg-transparent hover:bg-hover"
+                  )}
                 >
-                  <DragIndicatorIcon
-                    fontSize="small"
-                    sx={{ color: "text.disabled", mr: 1, flexShrink: 0 }}
+                  <GripVertical
+                    size={iconSize.small}
+                    className="mr-2 shrink-0 text-disabled"
                   />
-                  <Box
-                    component="span"
-                    sx={{
-                      width: 22,
-                      flexShrink: 0,
-                      mr: 1,
-                      color: "text.disabled",
-                      fontVariantNumeric: "tabular-nums",
-                      fontSize: "0.75rem",
-                    }}
-                  >
+                  <span className="mr-2 w-[22px] shrink-0 text-[0.75rem] tabular-nums text-disabled">
                     {index + 1}
-                  </Box>
+                  </span>
                   <ListItemText
                     primary={block.label}
                     secondary={TYPE_SHAPE[block.blockType]}
-                    slotProps={{
-                      primary: { noWrap: true },
-                      secondary: { noWrap: true, sx: { fontSize: "0.75rem" } },
-                    }}
-                    sx={{ pr: 8, my: 0 }}
+                    primaryClassName="truncate"
+                    secondaryClassName="truncate text-[0.75rem]"
+                    className="my-0 pr-16"
                   />
                 </ListItem>
               );

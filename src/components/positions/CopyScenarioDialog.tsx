@@ -27,7 +27,7 @@
  */
 
 import { useMemo, useState } from "react";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import { Copy } from "lucide-react";
 import {
   Alert,
   Button,
@@ -39,7 +39,7 @@ import {
   ListSubheader,
   MenuItem,
   TextField,
-} from "@mui/material";
+} from "@/components/ui";
 import { ScenarioDto } from "../../shared/positions/ipc";
 import { HotelCopySetupResponse } from "../../shared/hotelCopy/ipc";
 import { cloneScenario } from "../../services/scenarioService";
@@ -180,7 +180,7 @@ export default function CopyScenarioDialog({
           : `Copy positions into ${targetLabel}`}
       </DialogTitle>
       <DialogContent>
-        <DialogContentText sx={{ mb: 2 }}>
+        <DialogContentText className="mb-4">
           {sourceHotel ? (
             <>
               Copies {sourceHotel.name}&apos;s blocks, NI/SS schemes, KPI
@@ -206,13 +206,11 @@ export default function CopyScenarioDialog({
           value={sourceId}
           onChange={(event) => setSourceId(event.target.value)}
           disabled={busy || !anySources}
-          slotProps={{
-            // Shrunk because displayEmpty means the field always shows text.
-            inputLabel: { shrink: true },
-            select: {
-              displayEmpty: true,
-              renderValue: renderSourceValue,
-            },
+          // displayEmpty means the field always shows text (and so the label
+          // stays shrunk).
+          SelectProps={{
+            displayEmpty: true,
+            renderValue: renderSourceValue,
           }}
           helperText={
             anySources
@@ -224,7 +222,7 @@ export default function CopyScenarioDialog({
         </TextField>
 
         {error && (
-          <Alert severity="error" sx={{ mt: 2 }}>
+          <Alert severity="error" className="mt-4">
             {error}
           </Alert>
         )}
@@ -236,7 +234,7 @@ export default function CopyScenarioDialog({
         <Button
           variant="contained"
           disableElevation
-          startIcon={<ContentCopyIcon />}
+          startIcon={<Copy />}
           onClick={() => void handleCopy()}
           disabled={busy || !sourceId}
         >

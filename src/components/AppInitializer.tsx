@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CircularProgress, Box, Typography } from "@mui/material";
+import { CircularProgress } from "@/components/ui";
 import { useSettingsStore } from "../store/settings";
 import UpdateChecker from "./UpdateChecker";
 import authService from "../services/auth";
@@ -68,24 +68,10 @@ const AppInitializer: React.FC<AppInitializerProps> = ({ children }) => {
   // runs in the background and surfaces on the login page).
   if (!isInitialized) {
     return (
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "100vh",
-          gap: 2,
-          bgcolor: "background.default",
-        }}
-      >
+      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-bg">
         <CircularProgress size={40} />
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
-          Loading…
-        </Typography>
-      </Box>
+        <p className="text-body2 text-muted">Loading…</p>
+      </div>
     );
   }
 

@@ -16,17 +16,8 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import Box from "@mui/material/Box";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
-import Paper from "@mui/material/Paper";
-import Alert from "@mui/material/Alert";
-import Snackbar from "@mui/material/Snackbar";
-import Chip from "@mui/material/Chip";
-import Tooltip from "@mui/material/Tooltip";
-import FileDownloadIcon from "@mui/icons-material/FileDownload";
-import FolderOpenIcon from "@mui/icons-material/FolderOpen";
+import { Download, FolderOpen } from "lucide-react";
+import { Alert, Button, Chip, Paper, Tooltip, toast } from "@/components/ui";
 import { useSelectedHotel } from "../../store/settings";
 import {
   ImportRowsResult,
@@ -40,7 +31,8 @@ import {
 import { bucketLabel } from "../../components/budgetSync/columns";
 import BudgetValuesGrid from "../../components/budgetSync/BudgetValuesGrid";
 
-type Toast = { severity: "success" | "error" | "info"; message: string } | null;
+/** Page notices stay up five seconds, as the snackbar they replace did. */
+const TOAST = { duration: 5000 } as const;
 
 /** Keep a long workbook name from stretching the button off the row. The
  *  tooltip carries the full path, so nothing is lost by shortening it here. */
@@ -55,7 +47,6 @@ export default function BudgetSync() {
   const [current, setCurrent] = useState<ImportRowsResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [toast, setToast] = useState<Toast>(null);
   // The workbook this hotel was last pulled from, when it is still on disk.
   const [recent, setRecent] = useState<RecentBudgetFile | null>(null);
 
@@ -104,7 +95,7 @@ export default function BudgetSync() {
       })
       .catch((error) => {
         if (!cancelled)
-          setToast({ severity: "error", message: (error as Error).message });
+          toast.error((error as Error).message, TOAST);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -131,32 +122,28 @@ export default function BudgetSync() {
           case "cancelled":
             break;
           case "file_missing":
-            setToast({
-              severity: "error",
-              message:
-                `"${result.sourceFileName}" is no longer at ${result.filePath}. ` +
+            toast.error(
+              `"${result.sourceFileName}" is no longer at ${result.filePath}. ` +
                 `Choose the file again and Kairos will remember where it moved to.`,
-            });
+              TOAST
+            );
             setRecent(null);
             break;
           case "no_data":
-            setToast({
-              severity: "error",
-              message: `No budget rows found in "${result.sourceFileName}".`,
-            });
+            toast.error(`No budget rows found in "${result.sourceFileName}".`, TOAST);
             break;
           case "ou_mismatch":
-            setToast({
-              severity: "error",
-              message: `"${result.sourceFileName}" is for OU ${result.fileOu}, but the selected hotel is ${result.selectedOu}.`,
-            });
+            toast.error(
+              `"${result.sourceFileName}" is for OU ${result.fileOu}, but the selected hotel is ${result.selectedOu}.`,
+              TOAST
+            );
             break;
           case "ok":
             setCurrent(result.result);
-            setToast({
-              severity: "success",
-              message: `Imported ${result.result.summary.rowCount.toLocaleString()} rows.`,
-            });
+            toast.success(
+              `Imported ${result.result.summary.rowCount.toLocaleString()} rows.`,
+              TOAST
+            );
             // Main has just recorded (or replaced) the remembered path, so read
             // it back rather than leaving the button naming the previous file.
             void getRecentBudgetFile(ou)
@@ -167,7 +154,7 @@ export default function BudgetSync() {
             break;
         }
       } catch (error) {
-        setToast({ severity: "error", message: (error as Error).message });
+        toast.error((error as Error).message, TOAST);
       } finally {
         setPulling(false);
       }
@@ -178,32 +165,25 @@ export default function BudgetSync() {
   const summary = current?.summary;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+    <div className="flex flex-col gap-4">
       {/* The known file first, the picker beside it — the routine re-import is
           one click, and choosing a different workbook stays one click away. */}
-      <Stack
-        direction="row"
-        spacing={1.5}
-        useFlexGap
-        sx={{ alignItems: "center", flexWrap: "wrap" }}
-      >
+      <div className="flex flex-wrap items-center gap-3">
         {recent && (
           <Tooltip title={recent.filePath}>
-            <span>
-              <Button
-                variant="contained"
-                startIcon={<FileDownloadIcon />}
-                onClick={() => void handlePull(recent.filePath)}
-                disabled={!ou || pulling}
-              >
-                {pulling ? "Importing…" : `Pull ${shortName(recent.fileName)}`}
-              </Button>
-            </span>
+            <Button
+              variant="contained"
+              startIcon={<Download />}
+              onClick={() => void handlePull(recent.filePath)}
+              disabled={!ou || pulling}
+            >
+              {pulling ? "Importing…" : `Pull ${shortName(recent.fileName)}`}
+            </Button>
           </Tooltip>
         )}
         <Button
           variant={recent ? "outlined" : "contained"}
-          startIcon={recent ? <FolderOpenIcon /> : <FileDownloadIcon />}
+          startIcon={recent ? <FolderOpen /> : <Download />}
           onClick={() => void handlePull()}
           disabled={!ou || pulling}
         >
@@ -214,11 +194,11 @@ export default function BudgetSync() {
               : "Pull from Excel"}
         </Button>
         {recent && (
-          <Typography variant="caption" color="text.secondary">
+          <span className="text-caption text-muted">
             Replaces this hotel&apos;s imported budget data.
-          </Typography>
+          </span>
         )}
-      </Stack>
+      </div>
 
       {!ou && (
         <Alert severity="info">
@@ -227,36 +207,26 @@ export default function BudgetSync() {
       )}
 
       {ou && summary && (
-        <Paper
-          variant="outlined"
-          sx={{ p: 2, display: "flex", flexDirection: "column" }}
-        >
-          <Stack
-            direction="row"
-            spacing={1}
-            useFlexGap
-            sx={{ alignItems: "center", flexWrap: "wrap", mb: 1.5 }}
-          >
-            <Typography variant="subtitle1" sx={{ mr: 1 }}>
-              {summary.sourceFileName}
-            </Typography>
+        <Paper variant="outlined" className="flex flex-col p-4">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <h6 className="mr-2 text-subtitle1">{summary.sourceFileName}</h6>
             {summary.buckets.map((b) => (
               <Chip key={b.index} size="small" label={bucketLabel(b)} />
             ))}
-          </Stack>
-          <Typography variant="caption" color="text.secondary">
+          </div>
+          <span className="text-caption text-muted">
             Imported {new Date(summary.importedAt).toLocaleString()}
             {summary.importedBy ? ` by ${summary.importedBy}` : ""} ·{" "}
             {summary.rowCount.toLocaleString()} rows
-          </Typography>
-          <Box sx={{ height: "calc(100vh - 240px)", minHeight: 360, mt: 1.5 }}>
+          </span>
+          <div className="mt-3 h-[calc(100vh-240px)] min-h-[360px]">
             <BudgetValuesGrid
               rows={current.rows}
               buckets={summary.buckets}
               loading={loading}
               showToolbar
             />
-          </Box>
+          </div>
         </Paper>
       )}
 
@@ -266,19 +236,6 @@ export default function BudgetSync() {
           to import a budget file.
         </Alert>
       )}
-
-      <Snackbar
-        open={!!toast}
-        autoHideDuration={5000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        {toast ? (
-          <Alert severity={toast.severity} onClose={() => setToast(null)}>
-            {toast.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
-    </Box>
+    </div>
   );
 }

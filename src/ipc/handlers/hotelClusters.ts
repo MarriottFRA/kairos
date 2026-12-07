@@ -13,7 +13,7 @@
 
 import { IpcHandler, IpcResult } from "../types";
 import { localDbHandle } from "../../local_db";
-import { secureDb } from "../../secure_db";
+import { isSecureDatabaseUnlocked, secureDb } from "../../secure_db";
 import {
   clearAssignmentsAllOus,
   deleteCluster,
@@ -22,9 +22,17 @@ import {
   saveCluster,
   scenarioMetaById,
 } from "../../main/hotelClusters/repo";
+import { clusterSyncInfo } from "../../main/hotelClusters/serverSync";
+import {
+  applyRecoveredClusters,
+  scanRecoverableClusters,
+} from "../../main/hotelClusters/recover";
 import {
   ClusterMembersViewResponse,
   ClusterPositionRefDto,
+  ClusterRecoveryResult,
+  ClusterRecoveryScan,
+  ClusterSyncInfo,
   HOTEL_CLUSTERS_CHANNELS,
   HotelClusterInput,
   HotelClustersListResponse,
@@ -53,6 +61,19 @@ function fail<T>(error: unknown, data: T): IpcResult<T> {
 
 const EMPTY_LIST: HotelClustersListResponse = { clusters: [] };
 const EMPTY_VIEW: ClusterMembersViewResponse = { positions: [] };
+const EMPTY_SYNC_INFO: ClusterSyncInfo = {
+  serverVersion: 0,
+  lastPulledAt: null,
+  lastPushedAt: null,
+  localOnly: 0,
+  modified: 0,
+  deletedPending: 0,
+};
+const LOCKED_SCAN: ClusterRecoveryScan = {
+  secureAvailable: false,
+  candidates: [],
+  unrecoverable: [],
+};
 
 export function createHotelClustersHandlers(): Record<string, IpcHandler> {
   /** All non-deleted clusters with members. */
@@ -209,11 +230,68 @@ export function createHotelClustersHandlers(): Record<string, IpcHandler> {
     }
   };
 
+  /** Where the definitions stand against the server (local read). */
+  const syncInfo: IpcHandler<any, IpcResult<ClusterSyncInfo>> = async () => {
+    try {
+      return ok(clusterSyncInfo(localDbHandle()));
+    } catch (error) {
+      console.error("Hotel clusters sync-info failed:", error);
+      return fail(error, EMPTY_SYNC_INFO);
+    }
+  };
+
+  /**
+   * Dry run of the rebuild-from-positions recovery. A locked secure store is
+   * an answer (`secureAvailable: false`), not an error — the Settings card
+   * renders guidance for it.
+   */
+  const recoverScan: IpcHandler<any, IpcResult<ClusterRecoveryScan>> = async () => {
+    if (!isSecureDatabaseUnlocked()) return ok(LOCKED_SCAN);
+    try {
+      return ok(scanRecoverableClusters(localDbHandle(), secureDb()));
+    } catch (error) {
+      console.error("Hotel clusters recovery scan failed:", error);
+      return fail(error, LOCKED_SCAN);
+    }
+  };
+
+  /**
+   * Rebuild the chosen definitions under their original ids. Deliberately
+   * does NOT run membership sync: the rows already exist in each hotel (that
+   * is where the ratios came from), and materialising siblings into hotels
+   * this computer merely guessed at would write budget data on a guess.
+   */
+  const recoverApply: IpcHandler<any, IpcResult<ClusterRecoveryResult>> = async (
+    _event,
+    request
+  ) => {
+    try {
+      const ids = Array.isArray(request?.ids)
+        ? (request.ids as unknown[]).filter((id): id is string => typeof id === "string")
+        : [];
+      if (ids.length === 0) throw new Error("Pick at least one cluster to recover.");
+      const db = localDbHandle();
+      const restored = applyRecoveredClusters(
+        db,
+        secureDb(),
+        ids,
+        new Date().toISOString()
+      );
+      return ok({ restored, clusters: listClusters(db) });
+    } catch (error) {
+      console.error("Hotel clusters recovery failed:", error);
+      return fail(error, { restored: 0, clusters: [] });
+    }
+  };
+
   return {
     [HOTEL_CLUSTERS_CHANNELS.list]: list,
     [HOTEL_CLUSTERS_CHANNELS.save]: save,
     [HOTEL_CLUSTERS_CHANNELS.delete]: del,
     [HOTEL_CLUSTERS_CHANNELS.membersView]: membersView,
     [HOTEL_CLUSTERS_CHANNELS.adopt]: adopt,
+    [HOTEL_CLUSTERS_CHANNELS.syncInfo]: syncInfo,
+    [HOTEL_CLUSTERS_CHANNELS.recoverScan]: recoverScan,
+    [HOTEL_CLUSTERS_CHANNELS.recoverApply]: recoverApply,
   };
 }

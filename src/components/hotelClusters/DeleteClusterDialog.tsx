@@ -6,12 +6,14 @@
  */
 
 import { useRef } from "react";
-import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+} from "@/components/ui";
 import {
   ClusterPositionRefDto,
   HotelClusterDto,
@@ -34,7 +36,7 @@ export default function DeleteClusterDialog({
   onCancel,
   onConfirm,
 }: DeleteClusterDialogProps) {
-  // The parent nulls `cluster` to close, but MUI keeps rendering through the
+  // The parent nulls `cluster` to close, but the Dialog keeps rendering through the
   // exit transition — retain the last real content so the dialog never
   // flashes 'Delete cluster ""?' on its way out.
   const last = useRef<{

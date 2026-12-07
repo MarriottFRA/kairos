@@ -1,7 +1,7 @@
 /**
  * useGridStatePersistence — save/restore the user's grid layout.
  * -----------------------------------------------------------
- * Restores the exported DataGrid state (column order/width/visibility, pinned
+ * Restores the exported grid (KGrid) state (column order/width/visibility, pinned
  * columns, density, aggregation) from the settings store before the grid
  * mounts, and persists it (debounced 1 s) whenever the user rearranges the
  * grid. Row data and preference-panel state are stripped before saving.
@@ -15,25 +15,22 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  GridInitialState,
-  useGridApiRef,
-} from "@mui/x-data-grid-premium";
+import type { GridApiRef, GridInitialState, KGridEventName } from "@/components/kgrid";
 import { settingsService, SETTINGS_KEYS } from "../services/settingsService";
 
 const SAVE_DEBOUNCE_MS = 1000;
 
-const LAYOUT_EVENTS = [
+const LAYOUT_EVENTS: readonly KGridEventName[] = [
   "columnOrderChange",
   "columnWidthChange",
   "columnVisibilityModelChange",
   "pinnedColumnsChange",
   "densityChange",
   "aggregationModelChange",
-] as const;
+];
 
 export function useGridStatePersistence(
-  apiRef: ReturnType<typeof useGridApiRef>,
+  apiRef: GridApiRef,
   gridMounted: boolean
 ) {
   /** undefined = still loading; null = nothing saved. */
@@ -86,7 +83,7 @@ export function useGridStatePersistence(
   useEffect(() => {
     if (!gridMounted || !apiRef.current) return;
     const unsubscribers = LAYOUT_EVENTS.map((event) =>
-      apiRef.current!.subscribeEvent(event as never, persistLayout)
+      apiRef.current!.subscribeEvent(event, persistLayout)
     );
     return () => {
       unsubscribers.forEach((unsubscribe) => unsubscribe());

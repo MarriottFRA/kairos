@@ -44,18 +44,8 @@
  * downloaded yet, which is exactly what a withdrawal would strand.
  */
 
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Chip from "@mui/material/Chip";
-import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import UndoOutlinedIcon from "@mui/icons-material/UndoOutlined";
-import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import { Button, Card, CardContent, Chip, Tooltip, cn } from "@/components/ui";
+import { Download, Eye, Pencil, Undo2 } from "lucide-react";
 
 import { ActivityEntry, Delegation } from "../../shared/kairosSync/protocol";
 import { delegationCardState } from "../../shared/kairosSync/delegationCardState";
@@ -154,30 +144,21 @@ export default function DelegationCard({
   ].filter((entry): entry is string => entry !== null);
 
   return (
-    <Card variant="outlined" sx={{ borderRadius: 2, mb: 2 }}>
+    <Card variant="outlined" className="rounded-lg mb-4">
       <CardContent>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
-          <Box
-            sx={{
-              width: 10,
-              height: 10,
-              borderRadius: "50%",
-              mt: 1,
-              flexShrink: 0,
-              bgcolor: TONE_COLOUR[state.tone],
-            }}
+        <div className="flex gap-3 items-start">
+          <div
+            className={cn(
+              "mt-2 h-[10px] w-[10px] shrink-0 rounded-full",
+              TONE_COLOUR[state.tone]
+            )}
           />
 
-          <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-            <Stack
-              direction="row"
-              spacing={1}
-              useFlexGap
-              sx={{ alignItems: "center", flexWrap: "wrap" }}
-            >
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+          <div className="min-w-0 grow">
+            <div className="flex gap-2 items-center flex-wrap">
+              <h6 className="text-subtitle1 font-semibold">
                 {delegation.delegateEmail}
-              </Typography>
+              </h6>
               {!delegation.canEdit && (
                 // Kept as a chip even though the headline may also say it: when
                 // a handback or a presence ping takes the sentence, this is the
@@ -191,19 +172,19 @@ export default function DelegationCard({
                   <Chip size="small" color="warning" label={`${unpublished} unpublished`} />
                 </Tooltip>
               )}
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
+            </div>
+            <p className="text-body2 text-muted">
               {state.headline}
-            </Typography>
-          </Box>
-        </Stack>
+            </p>
+          </div>
+        </div>
 
         {/* What they hold, and what state each one is in — the fact that used to
             live in a table two sections away from the delegation it belongs to.
             One line each, so the department that needs something doing to it can
             carry the button that does it. */}
         {codes.length > 0 && (
-          <Stack sx={{ mt: 1.5, ml: 3 }}>
+          <div className="flex flex-col mt-3 ml-6">
             {codes.map((code) => (
               <DepartmentLine
                 key={code}
@@ -215,17 +196,13 @@ export default function DelegationCard({
                 onReopen={() => onReopen(delegation.id, code)}
               />
             ))}
-          </Stack>
+          </div>
         )}
 
         {footer.length > 0 && (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ display: "block", mt: 1.5, ml: 3 }}
-          >
+          <span className="text-caption text-muted block mt-3 ml-6">
             {footer.join(" · ")}
-          </Typography>
+          </span>
         )}
 
         {/* Ranked, not equal: one contained button for the thing an owner comes
@@ -233,17 +210,12 @@ export default function DelegationCard({
             colour. It opens a dialog that will not proceed without a typed
             reason, which is what actually makes it safe to show. */}
         {isOwner && (
-          <Stack
-            direction="row"
-            spacing={1}
-            useFlexGap
-            sx={{ mt: 2, ml: 3, flexWrap: "wrap", alignItems: "center" }}
-          >
+          <div className="flex gap-2 mt-4 ml-6 flex-wrap items-center">
             {state.collectable && (
               <Button
                 size="small"
                 variant="contained"
-                startIcon={<DownloadOutlinedIcon />}
+                startIcon={<Download />}
                 disabled={busy}
                 onClick={() => onDownload(delegation)}
               >
@@ -255,7 +227,7 @@ export default function DelegationCard({
               <Tooltip title="Give every department they handed back to them again">
                 <Button
                   size="small"
-                  startIcon={<UndoOutlinedIcon />}
+                  startIcon={<Undo2 />}
                   disabled={busy}
                   onClick={() => onReopenAll(delegation)}
                 >
@@ -268,7 +240,7 @@ export default function DelegationCard({
               <Tooltip title="They keep seeing these departments and stop being able to change them. Freezes anything they have not published.">
                 <Button
                   size="small"
-                  startIcon={<VisibilityOutlinedIcon />}
+                  startIcon={<Eye />}
                   disabled={busy}
                   onClick={() => onMakeViewOnly(delegation)}
                 >
@@ -279,7 +251,7 @@ export default function DelegationCard({
               <Tooltip title="Gives the pen back. Anything they held unpublished can publish again.">
                 <Button
                   size="small"
-                  startIcon={<EditOutlinedIcon />}
+                  startIcon={<Pencil />}
                   disabled={busy}
                   onClick={() => onLetThemEdit(delegation)}
                 >
@@ -288,14 +260,14 @@ export default function DelegationCard({
               </Tooltip>
             )}
 
-            <Box sx={{ flexGrow: 1 }} />
+            <div className="grow" />
 
             <Tooltip title="Ends this delegation. They lose access immediately and you get the departments back.">
               <Button size="small" color="error" disabled={busy} onClick={() => onWithdraw(delegation)}>
                 Withdraw
               </Button>
             </Tooltip>
-          </Stack>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -340,34 +312,33 @@ function DepartmentLine({
       : "Theirs to edit";
 
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      sx={{ alignItems: "center", minHeight: 32, flexWrap: "wrap" }}
-    >
-      <Typography
-        variant="body2"
-        sx={{ fontWeight: 600, minWidth: 72, color: inEffect ? undefined : "text.disabled" }}
+    <div className="flex gap-2 items-center min-h-[32px] flex-wrap">
+      <p
+        className={cn(
+          "min-w-[72px] text-body2 font-semibold",
+          !inEffect && "text-disabled"
+        )}
       >
         {code}
-      </Typography>
-      <Typography
-        variant="body2"
-        color={handedBack ? "info.main" : "text.secondary"}
-        sx={{ flexGrow: 1, minWidth: 0 }}
+      </p>
+      <p
+        className={cn(
+          "min-w-0 grow text-body2",
+          handedBack ? "text-info" : "text-muted"
+        )}
       >
         {status}
-      </Typography>
+      </p>
       {handedBack && isOwner && (
         <Button
           size="small"
-          startIcon={<UndoOutlinedIcon />}
+          startIcon={<Undo2 />}
           disabled={busy}
           onClick={onReopen}
         >
           Reopen
         </Button>
       )}
-    </Stack>
+    </div>
   );
 }

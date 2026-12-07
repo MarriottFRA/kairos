@@ -1,0 +1,2 @@
+/* KPI series grid: bold column titles, as on the other read-only grids. */
+.kpi-series-grid .kgrid-header-title { font-weight: 600; }

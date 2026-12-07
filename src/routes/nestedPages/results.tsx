@@ -16,23 +16,19 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlignLeft, Calculator, Search } from "lucide-react";
 import {
   Alert,
-  Box,
   Button,
   Chip,
   CircularProgress,
   InputAdornment,
-  Stack,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
-import SearchIcon from "@mui/icons-material/Search";
-import SubjectOutlinedIcon from "@mui/icons-material/SubjectOutlined";
+  iconSize,
+} from "@/components/ui";
 import { OutputsResponse, SECURE_DB_LOCKED } from "../../shared/positions/ipc";
 import ResultsGrid, {
   ResultRow,
@@ -181,16 +177,14 @@ export default function Results() {
   const neverCalculated = !!outputs && outputs.run === null;
 
   return (
-    <Box
-      sx={{ p: 2, display: "flex", flexDirection: "column", height: "calc(100vh - 64px)", minHeight: 0 }}
-    >
+    <div className="flex h-[calc(100vh-64px)] min-h-0 flex-col p-4">
       {!selectedHotelOu && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" className="mb-4">
           Select a hotel from the switcher in the top bar to see its results.
         </Alert>
       )}
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
+        <Alert severity="error" className="mb-4" onClose={() => setError(null)}>
           {error}
         </Alert>
       )}
@@ -208,7 +202,7 @@ export default function Results() {
         (unposted.length > 0 || outputs.diagnostics.allZeroPositions > 0) && (
           <Alert
             severity="warning"
-            sx={{ mb: 2 }}
+            className="mb-4"
             onClose={() =>
               setOutputs((prev) => (prev ? { ...prev, diagnostics: undefined } : prev))
             }
@@ -235,16 +229,16 @@ export default function Results() {
           </Alert>
         )}
 
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1.5, flexWrap: "wrap", rowGap: 1 }}>
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button
           variant="contained"
           disableElevation
           startIcon={
-            recalcBusy ? <CircularProgress size={16} color="inherit" /> : <CalculateOutlinedIcon />
+            recalcBusy ? <CircularProgress size={16} color="inherit" /> : <Calculator />
           }
           onClick={handleRecalc}
           disabled={!selectedHotelOu || !scenario || recalcBusy}
-          sx={{ height: 36, px: 2 }}
+          className="h-9 px-4"
         >
           {recalcBusy ? "Calculating…" : "Recalculate"}
         </Button>
@@ -262,7 +256,7 @@ export default function Results() {
                   ? "Out of date — inputs changed since this was calculated"
                   : `Calculated ${new Date(outputs.run.computedAt).toLocaleString()}`
               }
-              sx={{ height: 28, fontWeight: 600 }}
+              className="h-7 font-semibold"
             />
           </Tooltip>
         )}
@@ -283,16 +277,13 @@ export default function Results() {
           placeholder="Search accounts, departments, blocks…"
           value={quickFilter}
           onChange={(event) => setQuickFilter(event.target.value)}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-          }}
-          sx={{ width: 260, "& .MuiOutlinedInput-root": { height: 36 } }}
+          startAdornment={
+            <InputAdornment position="start">
+              <Search size={iconSize.small} />
+            </InputAdornment>
+          }
+          className="w-[260px]"
+          inputClassName="h-9 py-0"
         />
 
         <Tooltip title="Show account and department descriptions">
@@ -301,25 +292,25 @@ export default function Results() {
             value="descriptions"
             selected={showDescriptions}
             onChange={() => setShowDescriptions((previous) => !previous)}
-            sx={{ height: 36, px: 1.25 }}
+            className="h-9 px-2.5"
           >
-            <SubjectOutlinedIcon fontSize="small" />
+            <AlignLeft size={iconSize.small} />
           </ToggleButton>
         </Tooltip>
 
-        <Stack direction="row" spacing={1} sx={{ ml: "auto", alignItems: "center" }}>
-          <Chip size="small" variant="outlined" label={`Budget ${budgetYear}`} sx={{ height: 28, fontWeight: 600 }} />
+        <div className="ml-auto flex items-center gap-2">
+          <Chip size="small" variant="outlined" label={`Budget ${budgetYear}`} className="h-7 font-semibold" />
           <Chip
             size="small"
             variant="outlined"
             color="primary"
             label={scenario?.label ?? "No scenario"}
-            sx={{ height: 28, fontWeight: 600 }}
+            className="h-7 font-semibold"
           />
-        </Stack>
-      </Stack>
+        </div>
+      </div>
 
-      <Box sx={{ flex: 1, minHeight: 0, display: "flex" }}>
+      <div className="flex min-h-0 flex-1">
         {neverCalculated && !loading ? (
           <Alert
             severity="info"
@@ -334,7 +325,7 @@ export default function Results() {
           </Alert>
         ) : (
           <>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+            <div className="min-w-0 flex-1">
               <ResultsGrid
                 rows={rows}
                 loading={loading || recalcBusy}
@@ -343,7 +334,7 @@ export default function Results() {
                 quickFilter={quickFilter}
                 showDescriptions={showDescriptions}
               />
-            </Box>
+            </div>
             {selection && selectedHotelOu && scenario && (
               <ResultsInspector
                 selection={selection}
@@ -355,29 +346,25 @@ export default function Results() {
             )}
           </>
         )}
-      </Box>
+      </div>
 
       {outputs?.run && rows.length === 0 && !loading && (
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+        <span className="mt-2 text-caption text-muted">
           The last run produced no output lines — check that your positions are
           active and your blocks have accounts.
-        </Typography>
+        </span>
       )}
       {/* The run DID produce rows; the grid looks empty because the search hid
           them. Saying "no output lines" here would be a lie. */}
       {rows.length > 0 && quickFilter.trim() !== "" && (
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+        <span className="mt-2 text-caption text-muted">
           Showing rows matching “{quickFilter.trim()}” —{" "}
-          <Box
-            component="span"
-            onClick={() => setQuickFilter("")}
-            sx={{ cursor: "pointer", textDecoration: "underline" }}
-          >
+          <span onClick={() => setQuickFilter("")} className="cursor-pointer underline">
             clear the search
-          </Box>{" "}
+          </span>{" "}
           to see the whole budget.
-        </Typography>
+        </span>
       )}
-    </Box>
+    </div>
   );
 }

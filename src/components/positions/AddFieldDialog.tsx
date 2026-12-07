@@ -15,9 +15,8 @@ import {
   DialogContentText,
   DialogTitle,
   MenuItem,
-  Stack,
   TextField,
-} from "@mui/material";
+} from "@/components/ui";
 import { FieldDataType } from "../../shared/positions/fields";
 
 /** The types a user-defined column can take — the ones the column factory can
@@ -71,11 +70,11 @@ export default function AddFieldDialog({
     <Dialog open={open} onClose={busy ? undefined : onCancel} maxWidth="xs" fullWidth>
       <DialogTitle>Add a column to {sectionLabel}</DialogTitle>
       <DialogContent>
-        <DialogContentText sx={{ mb: 2, fontSize: "0.875rem" }}>
+        <DialogContentText className="mb-4 text-[0.875rem]">
           The column is added for this hotel — it appears on every position,
           empty until you fill it in.
         </DialogContentText>
-        <Stack spacing={2}>
+        <div className="flex flex-col gap-4">
           <TextField
             autoFocus
             fullWidth
@@ -105,7 +104,7 @@ export default function AddFieldDialog({
               </MenuItem>
             ))}
           </TextField>
-        </Stack>
+        </div>
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel} disabled={busy}>

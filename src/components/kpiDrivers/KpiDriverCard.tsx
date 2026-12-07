@@ -8,20 +8,15 @@
  * changed after its last compute.
  */
 
-import Accordion from "@mui/material/Accordion";
-import AccordionSummary from "@mui/material/AccordionSummary";
-import AccordionDetails from "@mui/material/AccordionDetails";
-import Box from "@mui/material/Box";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import Chip from "@mui/material/Chip";
-import Button from "@mui/material/Button";
-import Tooltip from "@mui/material/Tooltip";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import EditIcon from "@mui/icons-material/Edit";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import { ChevronDown, Copy, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Button,
+  Chip,
+  Tooltip,
+} from "@/components/ui";
 import { KpiDriverWithSeries } from "../../shared/kpiDrivers/ipc";
 import { BucketMeta, bucketName } from "../../shared/budgetImport/ipc";
 import KpiSeriesGrid from "./KpiSeriesGrid";
@@ -67,22 +62,13 @@ export default function KpiDriverCard({
       expanded={expanded}
       onChange={onToggle}
       disableGutters
-      sx={{ "&:before": { display: "none" } }}
     >
-      {/* Rendered as a div, not MUI's default <button>: the summary row holds
-          action buttons, and a <button> can't nest inside one. ButtonBase still
-          applies role="button" plus Enter/Space handling, so toggling by
-          keyboard is unchanged. */}
-      <AccordionSummary component="div" expandIcon={<ExpandMoreIcon />}>
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ alignItems: "center", flexWrap: "wrap", width: "100%", pr: 1 }}
-        >
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mr: 0.5 }}>
-            {driver.label}
-          </Typography>
+      {/* The summary is a div with role="button", not a <button>: the row holds
+          action buttons, and a <button> can't nest inside one. Enter/Space
+          still toggle it from the keyboard. */}
+      <AccordionSummary expandIcon={<ChevronDown />}>
+        <div className="flex w-full flex-wrap items-center gap-2 pr-2">
+          <h6 className="mr-1 text-subtitle1 font-semibold">{driver.label}</h6>
           {driver.isBuiltin && (
             <Chip size="small" label="Built-in" variant="outlined" />
           )}
@@ -102,11 +88,11 @@ export default function KpiDriverCard({
             </Tooltip>
           )}
 
-          <Box sx={{ flexGrow: 1 }} />
+          <div className="grow" />
 
           <Button
             size="small"
-            startIcon={<RefreshIcon />}
+            startIcon={<RefreshCw />}
             onClick={act(() => onRecalc(item))}
             disabled={busy}
           >
@@ -114,7 +100,7 @@ export default function KpiDriverCard({
           </Button>
           <Button
             size="small"
-            startIcon={<ContentCopyIcon />}
+            startIcon={<Copy />}
             onClick={act(() => onDuplicate(item))}
             disabled={busy}
           >
@@ -124,7 +110,7 @@ export default function KpiDriverCard({
             <>
               <Button
                 size="small"
-                startIcon={<EditIcon />}
+                startIcon={<Pencil />}
                 onClick={act(() => onEdit(item))}
                 disabled={busy}
               >
@@ -133,7 +119,7 @@ export default function KpiDriverCard({
               <Button
                 size="small"
                 color="error"
-                startIcon={<DeleteOutlineIcon />}
+                startIcon={<Trash2 />}
                 onClick={act(() => onDelete(item))}
                 disabled={busy}
               >
@@ -141,26 +127,17 @@ export default function KpiDriverCard({
               </Button>
             </>
           )}
-        </Stack>
+        </div>
       </AccordionSummary>
 
       <AccordionDetails>
         {driver.description && (
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ mb: 1.5, whiteSpace: "pre-wrap" }}
-          >
+          <p className="mb-3 whitespace-pre-wrap text-body2 text-muted">
             {driver.description}
-          </Typography>
+          </p>
         )}
 
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ alignItems: "center", flexWrap: "wrap", mb: 1.5 }}
-        >
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           {driver.deptMode === "EXPLICIT" &&
             driver.deptPatterns.map((p) => (
               <Chip key={`d-${p}`} size="small" label={`dept ${p}`} />
@@ -187,14 +164,14 @@ export default function KpiDriverCard({
               label={`× ${driver.multiplier}`}
             />
           )}
-        </Stack>
+        </div>
 
         {series.length > 0 ? (
           <KpiSeriesGrid series={series} />
         ) : (
-          <Typography variant="caption" color="text.secondary">
+          <span className="text-caption text-muted">
             No values yet — pull a budget for this hotel, then recalculate.
-          </Typography>
+          </span>
         )}
       </AccordionDetails>
     </Accordion>

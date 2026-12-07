@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Box, Typography, Avatar, Card, CardContent, Divider, Stack, Button, Chip, CircularProgress, Alert, List, ListItem, ListItemText } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
+import { ExternalLink } from "lucide-react";
+import { Avatar, Card, CardContent, Divider, Button, Chip, CircularProgress, Alert, List, ListItem, ListItemText } from "@/components/ui";
 import authService, { UserInfo, OUAccess } from "../../services/auth";
 import AccountPortalActions from "../../components/account/AccountPortalActions";
 import AccountPortalDialog from "../../components/account/AccountPortalDialog";
@@ -36,7 +35,6 @@ function extractUser(user: any) {
 }
 
 export default function Profile() {
-  const theme = useTheme();
   const [user, setUser] = useState<UserInfo | null>(null);
   const [ouAccess, setOuAccess] = useState<OUAccess[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,114 +69,104 @@ export default function Profile() {
 
   if (loading) {
     return (
-      <Box sx={{ maxWidth: 900, mx: "auto", display: "flex", justifyContent: "center", p: 4 }}>
+      <div className="mx-auto flex max-w-[900px] justify-center p-8">
         <CircularProgress />
-      </Box>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <Box sx={{ maxWidth: 900, mx: "auto", p: 2 }}>
+      <div className="mx-auto max-w-[900px] p-4">
         <Alert severity="error">{error}</Alert>
-      </Box>
+      </div>
     );
   }
 
   return (
-    <Box sx={{ maxWidth: 900, mx: "auto" }}>
-      <Card variant="outlined" sx={{ mb: 2, borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+    <div className="mx-auto max-w-[900px]">
+      <Card variant="outlined" className="mb-4 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
         <CardContent>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{
-            alignItems: { xs: "flex-start", sm: "center" }
-          }}>
-            <Avatar sx={{ width: 64, height: 64, bgcolor: theme.palette.primary.main, fontWeight: 700 }}>
+          <div className="flex flex-col items-start gap-4 min-[600px]:flex-row min-[600px]:items-center">
+            <Avatar className="size-16 bg-primary font-bold dark:bg-primary">
               {initials}
             </Avatar>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-                {email}
-              </Typography>
-              <Typography variant="body2" sx={{ color: "text.secondary" }}>User ID: {user?.id}</Typography>
-              <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+            <div className="min-w-0 flex-1">
+              <h6 className="text-h6 font-bold leading-[1.2]">{email}</h6>
+              <p className="text-body2 text-muted">User ID: {user?.id}</p>
+              <div className="mt-2 flex gap-2">
                 <Chip size="small" color="success" variant="outlined" label="Active User" />
                 <Chip size="small" variant="outlined" label="Member since 2025" />
-              </Stack>
-            </Box>
+              </div>
+            </div>
             {/* Profile details are owned by the Atlas portal — the desktop app
                 has no API surface to edit them, so link out rather than showing
                 controls that can never work. */}
             <Button
               variant="contained"
-              startIcon={<OpenInNewRoundedIcon />}
+              startIcon={<ExternalLink />}
               onClick={() => setPortalDialogOpen(true)}
             >
               Manage on Atlas
             </Button>
-          </Stack>
+          </div>
         </CardContent>
       </Card>
-      <Card variant="outlined" sx={{ mb: 2, borderRadius: 2 }}>
+      <Card variant="outlined" className="mb-4 rounded-lg">
         <CardContent>
-          <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
-            Account Details
-          </Typography>
-          <Divider sx={{ mb: 2 }} />
-          <Stack spacing={1.5}>
-            <Box>
-              <Typography variant="caption" sx={{ color: "text.secondary" }}>Email</Typography>
-              <Typography variant="body1">{email || "—"}</Typography>
-            </Box>
-            <Box>
-              <Typography variant="caption" sx={{ color: "text.secondary" }}>User ID</Typography>
-              <Typography variant="body1">{user?.id || "—"}</Typography>
-            </Box>
-            <Box>
-              <Typography variant="caption" sx={{ color: "text.secondary" }}>Status</Typography>
-              <Typography variant="body1">Active</Typography>
-            </Box>
-          </Stack>
+          <h6 className="mb-2 text-subtitle1 font-bold">Account Details</h6>
+          <Divider className="mb-4" />
+          <div className="flex flex-col gap-3">
+            <div>
+              <span className="text-caption text-muted">Email</span>
+              <p className="text-body1">{email || "—"}</p>
+            </div>
+            <div>
+              <span className="text-caption text-muted">User ID</span>
+              <p className="text-body1">{user?.id || "—"}</p>
+            </div>
+            <div>
+              <span className="text-caption text-muted">Status</span>
+              <p className="text-body1">Active</p>
+            </div>
+          </div>
         </CardContent>
       </Card>
-      <Card variant="outlined" sx={{ borderRadius: 2 }}>
+      <Card variant="outlined" className="rounded-lg">
         <CardContent>
-          <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
-            OU Access
-          </Typography>
-          <Divider sx={{ mb: 2 }} />
+          <h6 className="mb-2 text-subtitle1 font-bold">OU Access</h6>
+          <Divider className="mb-4" />
           {ouAccess.length === 0 ? (
             // The moment a user most needs to ask for access — don't leave it
             // as a statement of fact.
-            <Stack spacing={2} sx={{ alignItems: "flex-start" }}>
-              <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            <div className="flex flex-col items-start gap-4">
+              <p className="text-body2 text-muted">
                 You don't have access to any hotels yet. Request the hotels and
                 departments you need on the Atlas portal.
-              </Typography>
+              </p>
               <AccountPortalActions label="Request access" />
-            </Stack>
+            </div>
           ) : (
             <List dense>
               {ouAccess.map((access) => (
-                <ListItem key={access.id} sx={{ px: 0 }}>
+                <ListItem key={access.id} className="px-0">
                   <ListItemText
                     primary={
-                      <Stack direction="row" spacing={1} sx={{
-                        alignItems: "center"
-                      }}>
-                        <Typography variant="body1">{access.ou}</Typography>
+                      <span className="flex items-center gap-2">
+                        <span className="text-body1">{access.ou}</span>
                         <Chip
                           size="small"
                           label={access.access_level}
                           color={access.is_active ? "success" : "default"}
                           variant="outlined"
                         />
-                      </Stack>
+                      </span>
                     }
                     secondary={
-                      <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                      <span className="text-caption text-muted">
                         Granted: {new Date(access.granted_at).toLocaleDateString()}
                         {access.expires_at && ` • Expires: ${new Date(access.expires_at).toLocaleDateString()}`}
-                      </Typography>
+                      </span>
                     }
                   />
                 </ListItem>
@@ -193,6 +181,6 @@ export default function Profile() {
         title="Manage your account"
         actionLabel="Open Atlas portal"
       />
-    </Box>
+    </div>
   );
 }

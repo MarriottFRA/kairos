@@ -1,0 +1,4 @@
+/* Allocations grid: rounder frame, and a bold totals row pinned at the bottom. */
+.kgrid.allocations-grid { border-radius: 8px; }
+.allocations-grid .alloc-cell--total,
+.allocations-grid .kgrid-pinned-rows { font-weight: 700; }

@@ -2,8 +2,8 @@
  * The "What's new" note itself.
  * -----------------------------------------------------------
  * Content comes from shared/updates/releases.ts; this file is only how it
- * reads. Every colour is a theme token (`text.secondary`, `divider`,
- * `action.hover`, `primary.main`) rather than a literal, so the note follows
+ * reads. Every colour is a theme token (`text-muted`, `border-line`,
+ * `bg-hover`, `text-primary`) rather than a literal, so the note follows
  * the app's light/dark setting like every other surface — a hardcoded panel
  * would be the one white rectangle in a dark app.
  *
@@ -17,11 +17,11 @@
  * there, nobody knew" is the problem this whole feature exists to fix.
  */
 
+import { ChevronDown, Sparkles, X } from "lucide-react";
 import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
-  Box,
   Button,
   Chip,
   Dialog,
@@ -30,12 +30,9 @@ import {
   DialogTitle,
   Divider,
   IconButton,
-  Stack,
-  Typography,
-} from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
+  cn,
+  iconSize,
+} from "@/components/ui";
 import {
   LATEST_UPDATE,
   UPDATE_NOTES,
@@ -62,64 +59,33 @@ function formatNoteDate(iso: string): string {
 /** Section heading — quiet, uppercase, with a rule running to the edge. */
 function SectionHeading({ children, first }: { children: string; first?: boolean }) {
   return (
-    <Stack
-      direction="row"
-      spacing={1.5}
-      sx={{ alignItems: "center", mt: first ? 0.5 : 3, mb: 1.5 }}
-    >
-      <Typography
-        variant="overline"
-        sx={{ color: "text.secondary", letterSpacing: ".08em", lineHeight: 1 }}
-      >
+    <div className={cn("mb-3 flex items-center gap-3", first ? "mt-1" : "mt-6")}>
+      <span className="text-overline uppercase leading-none tracking-[.08em] text-muted">
         {children}
-      </Typography>
-      <Divider sx={{ flexGrow: 1 }} />
-    </Stack>
+      </span>
+      <Divider className="grow" />
+    </div>
   );
 }
 
 /** A headline change: name, the "New" tag, where it lives, what it does. */
 function NewItemCard({ item }: { item: UpdateItem }) {
   return (
-    <Box
-      sx={{
-        p: 1.75,
-        borderRadius: 1.5,
-        border: 1,
-        borderColor: "divider",
-        bgcolor: "action.hover",
-      }}
-    >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: "baseline", flexWrap: "wrap", rowGap: 0.5 }}
-      >
-        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-          {item.title}
-        </Typography>
+    <div className="rounded-md border border-solid border-line bg-hover p-3.5">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <h6 className="m-0 text-subtitle2 font-semibold">{item.title}</h6>
         <Chip
           label="New"
           size="small"
           color="primary"
-          sx={{
-            height: 18,
-            fontSize: "0.625rem",
-            fontWeight: 700,
-            letterSpacing: ".04em",
-            "& .MuiChip-label": { px: 0.75 },
-          }}
+          className="h-[18px] text-[0.625rem] font-bold tracking-[.04em] [&>span]:px-1.5"
         />
         {!!item.where && (
-          <Typography variant="caption" sx={{ color: "text.disabled" }}>
-            {item.where}
-          </Typography>
+          <span className="text-caption text-disabled">{item.where}</span>
         )}
-      </Stack>
-      <Typography variant="body2" sx={{ color: "text.secondary", mt: 0.75 }}>
-        {item.body}
-      </Typography>
-    </Box>
+      </div>
+      <p className="m-0 mt-1.5 text-body2 text-muted">{item.body}</p>
+    </div>
   );
 }
 
@@ -137,29 +103,25 @@ function NoteSections({ note }: { note: UpdateNote }) {
       {!noNew && (
         <>
           <SectionHeading first>New</SectionHeading>
-          <Stack spacing={1.25}>
+          <div className="flex flex-col gap-2.5">
             {note.new.map((item) => (
               <NewItemCard key={item.title} item={item} />
             ))}
-          </Stack>
+          </div>
         </>
       )}
 
       {note.improved.length > 0 && (
         <>
           <SectionHeading first={noNew}>Improved</SectionHeading>
-          <Stack spacing={1.5}>
+          <div className="flex flex-col gap-3">
             {note.improved.map((item) => (
-              <Box key={item.title}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  {item.title}
-                </Typography>
-                <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                  {item.body}
-                </Typography>
-              </Box>
+              <div key={item.title}>
+                <h6 className="m-0 text-subtitle2 font-semibold">{item.title}</h6>
+                <p className="m-0 text-body2 text-muted">{item.body}</p>
+              </div>
             ))}
-          </Stack>
+          </div>
         </>
       )}
 
@@ -168,18 +130,13 @@ function NoteSections({ note }: { note: UpdateNote }) {
           <SectionHeading first={noNew && note.improved.length === 0}>
             Fixes &amp; optimisations
           </SectionHeading>
-          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+          <ul className="m-0 list-disc pl-5">
             {note.fixes.map((fix) => (
-              <Typography
-                key={fix}
-                component="li"
-                variant="body2"
-                sx={{ color: "text.secondary", mb: 0.5 }}
-              >
+              <li key={fix} className="mb-1 text-body2 text-muted">
                 {fix}
-              </Typography>
+              </li>
             ))}
-          </Box>
+          </ul>
         </>
       )}
     </>
@@ -202,29 +159,29 @@ export default function WhatsNewDialog({ open, onClose }: WhatsNewDialogProps) {
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      slotProps={{ paper: { sx: { borderRadius: 2 } } }}
+      paperClassName="rounded-lg"
       aria-labelledby="whats-new-title"
     >
       <DialogTitle
         id="whats-new-title"
-        sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, pb: 1.5 }}
+        className="flex items-start gap-3 pb-3"
       >
-        <AutoAwesomeOutlinedIcon fontSize="small" sx={{ color: "primary.main", mt: 0.5 }} />
-        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Typography variant="h6" component="div" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
+        <Sparkles size={iconSize.small} className="mt-1 shrink-0 text-primary" />
+        <div className="min-w-0 grow">
+          <div className="text-h6 font-semibold leading-[1.3]">
             What&rsquo;s new
-          </Typography>
-          <Typography variant="caption" sx={{ color: "text.disabled" }}>
+          </div>
+          <span className="text-caption font-normal text-disabled">
             {formatNoteDate(note.date)}
-          </Typography>
-        </Box>
+          </span>
+        </div>
         <IconButton
           onClick={onClose}
           size="small"
           aria-label="Close"
-          sx={{ color: "text.secondary", mt: -0.5, mr: -0.5 }}
+          className="-mr-1 -mt-1 text-muted"
         >
-          <CloseIcon fontSize="small" />
+          <X size={iconSize.small} />
         </IconButton>
       </DialogTitle>
 
@@ -241,22 +198,18 @@ export default function WhatsNewDialog({ open, onClose }: WhatsNewDialogProps) {
                 disableGutters
                 elevation={0}
                 square
-                sx={{
-                  bgcolor: "transparent",
-                  "&:before": { display: "none" },
-                  borderTop: 1,
-                  borderColor: "divider",
-                }}
+                className="border-0 border-t border-solid border-line bg-transparent before:hidden"
               >
                 <AccordionSummary
-                  expandIcon={<ExpandMoreIcon fontSize="small" />}
-                  sx={{ px: 0, minHeight: 0, "& .MuiAccordionSummary-content": { my: 1 } }}
+                  expandIcon={<ChevronDown size={iconSize.small} />}
+                  className="min-h-0 px-0"
+                  contentClassName="my-2"
                 >
-                  <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                  <p className="m-0 text-body2 text-muted">
                     {formatNoteDate(old.date)}
-                  </Typography>
+                  </p>
                 </AccordionSummary>
-                <AccordionDetails sx={{ px: 0, pt: 0, pb: 2 }}>
+                <AccordionDetails className="px-0 pb-4 pt-0">
                   <NoteSections note={old} />
                 </AccordionDetails>
               </Accordion>
@@ -265,7 +218,7 @@ export default function WhatsNewDialog({ open, onClose }: WhatsNewDialogProps) {
         )}
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, py: 1.5 }}>
+      <DialogActions className="px-6 py-3">
         <Button onClick={onClose} variant="contained" disableElevation size="small">
           Close
         </Button>

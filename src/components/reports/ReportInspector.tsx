@@ -10,20 +10,17 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Divider from "@mui/material/Divider";
-import FormControl from "@mui/material/FormControl";
-import IconButton from "@mui/material/IconButton";
-import InputLabel from "@mui/material/InputLabel";
-import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import CloseIcon from "@mui/icons-material/Close";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
+import {
+  Chip,
+  CircularProgress,
+  Divider,
+  IconButton,
+  MenuItem,
+  Select,
+  cn,
+  iconSize,
+} from "@/components/ui";
 import type { SeriesColumnSpec } from "../../shared/reports/columns";
 import { isSeriesColumn } from "../../shared/reports/columns";
 import type {
@@ -70,13 +67,7 @@ function describeFilter(filter: AtomFilter): string {
 }
 
 const Mono = ({ children }: { children: React.ReactNode }) => (
-  <Typography
-    component="span"
-    variant="body2"
-    sx={{ fontFamily: "'IBM Plex Mono', monospace", whiteSpace: "nowrap" }}
-  >
-    {children}
-  </Typography>
+  <span className="whitespace-nowrap font-mono text-body2">{children}</span>
 );
 
 export default function ReportInspector({
@@ -173,131 +164,104 @@ export default function ReportInspector({
   };
 
   return (
-    <Box
-      sx={{
-        width: INSPECTOR_WIDTH,
-        flexShrink: 0,
-        display: "flex",
-        flexDirection: "column",
-        minHeight: 0,
-        borderLeft: 1,
-        borderColor: "divider",
-        pl: 2,
-        ml: 2,
-      }}
+    <div
+      className="ml-4 flex min-h-0 shrink-0 flex-col border-l border-line pl-4"
+      style={{ width: INSPECTOR_WIDTH }}
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mb: 1 }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="overline" sx={{ color: "text.secondary", lineHeight: 1.4 }}>
+      <div className="mb-2 flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <span className="text-overline uppercase leading-[1.4] text-muted">
             How this line is built
-          </Typography>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
-            {row.label}
-          </Typography>
+          </span>
+          <h6 className="truncate text-subtitle2 font-bold">{row.label}</h6>
           {measure && (
-            <Typography
-              variant="caption"
-              sx={{ fontFamily: "'IBM Plex Mono', monospace", color: "text.secondary", display: "block", mt: 0.5 }}
-            >
+            <span className="mt-1 block font-mono text-caption text-muted">
               {measure.formula}
-            </Typography>
+            </span>
           )}
-        </Box>
+        </div>
         <IconButton size="small" onClick={onClose} aria-label="Close inspector">
-          <CloseIcon fontSize="small" />
+          <X size={iconSize.small} />
         </IconButton>
-      </Stack>
+      </div>
 
       {seriesColumns.length > 1 && (
-        <FormControl size="small" sx={{ mb: 1.5 }}>
-          <InputLabel id="rep-inspector-column">Column</InputLabel>
-          <Select
-            labelId="rep-inspector-column"
-            label="Column"
-            value={column?.id ?? ""}
-            onChange={(event) => setColumnId(String(event.target.value))}
-          >
-            {seriesColumns.map((c) => (
-              <MenuItem key={c.id} value={c.id}>
-                {c.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <Select
+          size="small"
+          className="mb-3"
+          label="Column"
+          value={column?.id ?? ""}
+          onChange={(event) => setColumnId(String(event.target.value))}
+        >
+          {seriesColumns.map((c) => (
+            <MenuItem key={c.id} value={c.id}>
+              {c.label}
+            </MenuItem>
+          ))}
+        </Select>
       )}
 
-      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", pb: 1 }}>
-        <Typography variant="body2" sx={{ fontWeight: 700 }}>
-          Total
-        </Typography>
+      <div className="flex items-baseline justify-between pb-2">
+        <p className="text-body2 font-bold">Total</p>
         <Mono>{formatReportValue(rowValues?.[12] ?? null, format)}</Mono>
-      </Stack>
+      </div>
       <Divider />
 
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", py: 1.5 }}>
+      <div className="min-h-0 flex-1 overflow-y-auto py-3">
         {!detail ? (
           <CircularProgress size={20} />
         ) : refs.length === 0 ? (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            This line reads nothing.
-          </Typography>
+          <p className="text-body2 text-muted">This line reads nothing.</p>
         ) : (
-          <Stack spacing={1}>
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              Reads
-            </Typography>
+          <div className="flex flex-col gap-2">
+            <span className="text-caption text-muted">Reads</span>
             {refs.map((id) => {
               const kind = kindOf(id);
               const open = openAtom === id;
               return (
-                <Box key={id}>
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      cursor: kind === "atom" ? "pointer" : "default",
-                    }}
+                <div key={id}>
+                  <div
+                    className={cn(
+                      "flex items-center justify-between gap-2",
+                      kind === "atom" ? "cursor-pointer" : "cursor-default"
+                    )}
                     onClick={kind === "atom" ? () => setOpenAtom(open ? null : id) : undefined}
                   >
-                    <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
+                    <div className="flex min-w-0 items-center gap-1.5">
                       <Chip
                         size="small"
                         variant="outlined"
                         label={kind}
-                        sx={{ height: 18, fontSize: "0.625rem" }}
+                        className="h-[18px] text-[0.625rem]"
                       />
-                      <Typography variant="body2" noWrap title={id}>
+                      <p className="truncate text-body2" title={id}>
                         {labelOf(id)}
-                      </Typography>
-                    </Stack>
-                    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
                       <Mono>{formatReportValue(valueOf(id), formatOf(id))}</Mono>
                       {kind === "atom" &&
-                        (open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />)}
-                    </Stack>
-                  </Stack>
+                        (open ? <ChevronUp size={iconSize.small} /> : <ChevronDown size={iconSize.small} />)}
+                    </div>
+                  </div>
                   {open && (
-                    <Box sx={{ pl: 1, pt: 0.75 }}>
+                    <div className="pl-2 pt-1.5">
                       {loading ? (
                         <CircularProgress size={16} />
                       ) : error ? (
-                        <Typography variant="body2" color="error">
-                          {error}
-                        </Typography>
+                        <p className="text-body2 text-error">{error}</p>
                       ) : combos ? (
                         <AtomCombos combos={combos} />
                       ) : null}
-                    </Box>
+                    </div>
                   )}
-                </Box>
+                </div>
               );
             })}
-          </Stack>
+          </div>
         )}
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }
 
@@ -307,58 +271,52 @@ function AtomCombos({ combos }: { combos: ReportsAtomCombosResponse }) {
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? combos.combos : combos.combos.slice(0, MAX_COMBOS);
   return (
-    <Stack spacing={0.75}>
-      <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap", rowGap: 0.5 }}>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap gap-1">
         {combos.filters.map((filter, index) => (
-          <Chip key={index} size="small" label={describeFilter(filter)} sx={{ height: 20, fontSize: "0.6875rem" }} />
+          <Chip key={index} size="small" label={describeFilter(filter)} className="h-5 text-[0.6875rem]" />
         ))}
-        {combos.negate && <Chip size="small" color="warning" label="negated" sx={{ height: 20, fontSize: "0.6875rem" }} />}
+        {combos.negate && <Chip size="small" color="warning" label="negated" className="h-5 text-[0.6875rem]" />}
         <Chip
           size="small"
           variant="outlined"
           label={combos.sourceId ? `source: ${combos.sourceId}` : "source unavailable"}
-          sx={{ height: 20, fontSize: "0.6875rem" }}
+          className="h-5 text-[0.6875rem]"
         />
-      </Stack>
+      </div>
       {combos.warnings.length > 0 && (
-        <Typography variant="caption" color="warning.main">
+        <span className="text-caption text-warning">
           {combos.warnings.map((w) => w.message).join(" ")}
-        </Typography>
+        </span>
       )}
-      <Typography variant="caption" sx={{ color: "text.secondary" }}>
+      <span className="text-caption text-muted">
         {combos.combos.length} combo{combos.combos.length === 1 ? "" : "s"} · Total{" "}
         {formatReportValue(combos.total[12], "number")}
-      </Typography>
+      </span>
       {shown.map((combo) => (
-        <Stack
+        <div
           key={`${combo.dept}|${combo.account}`}
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: "baseline", justifyContent: "space-between" }}
+          className="flex items-baseline justify-between gap-2"
         >
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" noWrap>
+          <div className="min-w-0">
+            <div className="truncate text-body2">
               {combo.dept} · {combo.account}
               {combo.encoding === "LEVEL" && (
-                <Chip size="small" variant="outlined" label="level" sx={{ height: 16, fontSize: "0.6rem", ml: 0.5 }} />
+                <Chip size="small" variant="outlined" label="level" className="ml-1 h-4 text-[0.6rem]" />
               )}
-            </Typography>
-            <Typography variant="caption" sx={{ color: "text.secondary" }} noWrap>
+            </div>
+            <span className="block truncate text-caption text-muted">
               {[combo.deptName, combo.accountName].filter(Boolean).join(" · ")}
-            </Typography>
-          </Box>
+            </span>
+          </div>
           <Mono>{formatReportValue(combo.values[12], "number")}</Mono>
-        </Stack>
+        </div>
       ))}
       {combos.combos.length > MAX_COMBOS && !showAll && (
-        <Typography
-          variant="caption"
-          sx={{ cursor: "pointer", textDecoration: "underline" }}
-          onClick={() => setShowAll(true)}
-        >
+        <span className="cursor-pointer text-caption underline" onClick={() => setShowAll(true)}>
           Show all {combos.combos.length}
-        </Typography>
+        </span>
       )}
-    </Stack>
+    </div>
   );
 }

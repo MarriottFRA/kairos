@@ -12,8 +12,8 @@
  */
 
 import { useState } from "react";
-import { Badge, IconButton, Tooltip } from "@mui/material";
-import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
+import { Bell } from "lucide-react";
+import { Badge, IconButton, Tooltip } from "@/components/ui";
 import { useSettingsStore } from "../../store/settings";
 import { LATEST_UPDATE_ID } from "../../shared/updates/releases";
 import WhatsNewDialog from "./WhatsNewDialog";
@@ -39,7 +39,7 @@ export default function WhatsNewBell() {
           onClick={handleOpen}
           size="small"
           aria-label={unread ? "What's new (unread)" : "What's new"}
-          sx={{ color: "text.secondary" }}
+          className="text-muted"
         >
           <Badge
             color="error"
@@ -48,7 +48,7 @@ export default function WhatsNewBell() {
             overlap="circular"
             anchorOrigin={{ vertical: "top", horizontal: "right" }}
           >
-            <NotificationsNoneIcon />
+            <Bell size={24} />
           </Badge>
         </IconButton>
       </Tooltip>

@@ -6,17 +6,11 @@
  */
 
 import { useMemo, useState } from "react";
-import IconButton from "@mui/material/IconButton";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import {
-  DataGridPremium,
-  GridColDef,
-  GridRenderCellParams,
-} from "@mui/x-data-grid-premium";
+import { MoreVertical } from "lucide-react";
+import { IconButton, Menu, MenuItem, iconSize } from "@/components/ui";
+import { KGrid } from "@/components/kgrid";
+import type { GridColDef, GridRenderCellParams } from "@/components/kgrid";
+import "./allocations.css";
 import {
   AllocationDto,
   AllocationsViewResponse,
@@ -65,28 +59,24 @@ function AllocationHeader({
 }) {
   const [anchor, setAnchor] = useState<null | HTMLElement>(null);
   return (
-    <Stack
-      direction="row"
-      sx={{
-        width: "100%",
-        alignItems: "center",
-        justifyContent: "space-between",
-      }}
-    >
-      <Stack sx={{ overflow: "hidden" }}>
-        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+    <div className="flex w-full items-center justify-between">
+      <div className="flex flex-col overflow-hidden">
+        <span className="truncate text-body2 font-semibold">
           {allocation.name}
-        </Typography>
-        <Typography variant="caption" noWrap sx={{ color: "text.secondary" }}>
+        </span>
+        <span className="truncate text-caption text-muted">
           {spreadBaseLabel(allocation.spreadBase)}
-        </Typography>
-      </Stack>
+        </span>
+      </div>
       <IconButton
         size="small"
+        // The header cell owns mousedown (reorder drag); the menu button is
+        // not a drag handle.
+        onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => setAnchor(e.currentTarget)}
         aria-label={`${allocation.name} options`}
       >
-        <MoreVertIcon fontSize="small" />
+        <MoreVertical size={iconSize.small} />
       </IconButton>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
         <MenuItem
@@ -108,7 +98,7 @@ function AllocationHeader({
           Delete
         </MenuItem>
       </Menu>
-    </Stack>
+    </div>
   );
 }
 
@@ -177,7 +167,8 @@ export default function AllocationsGrid({
   }, [view.allocations, readOnly, onEdit, onDelete]);
 
   return (
-    <DataGridPremium
+    <KGrid
+      className="allocations-grid"
       rows={rows}
       columns={columns}
       loading={loading}
@@ -186,13 +177,6 @@ export default function AllocationsGrid({
       columnHeaderHeight={64}
       pinnedRows={{ bottom: [totalsRow] }}
       hideFooter
-      sx={{
-        borderRadius: 2,
-        "& .alloc-cell--total": { fontWeight: 700 },
-        "& .MuiDataGrid-pinnedRows": {
-          fontWeight: 700,
-        },
-      }}
     />
   );
 }

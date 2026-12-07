@@ -19,20 +19,18 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Stack from "@mui/material/Stack";
-import Switch from "@mui/material/Switch";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Typography from "@mui/material/Typography";
-import { alpha } from "@mui/material/styles";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import { Info } from "lucide-react";
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  Switch,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@/components/ui";
 import { CalendarYear, VacationDayBasis, netProductiveDays } from "../../shared/calendar";
 
 export interface VacationSettingsDialogProps {
@@ -85,21 +83,21 @@ export default function VacationSettingsDialog({
     <Dialog open={open} onClose={saving ? undefined : onClose} maxWidth="xs" fullWidth>
       <DialogTitle>Vacation settings</DialogTitle>
       <DialogContent>
-        <Stack spacing={2.5} sx={{ mt: 0.5 }}>
-          <Typography variant="body2" color="text.secondary">
+        <div className="mt-1 flex flex-col gap-5">
+          <p className="text-body2 text-muted">
             How a day of vacation is valued and booked. Applies to every position in{" "}
             {scope}.
-          </Typography>
+          </p>
 
           {!calendar && (
-            <Typography variant="body2" color="warning.main">
+            <p className="text-body2 text-warning">
               Set up the calendar for this year on the Home page first — the vacation
               policy is stored with it.
-            </Typography>
+            </p>
           )}
 
-          <Stack spacing={1}>
-            <Typography variant="subtitle2">Day rate — salaried staff</Typography>
+          <div className="flex flex-col gap-2">
+            <h6 className="text-subtitle2">Day rate — salaried staff</h6>
             <ToggleButtonGroup
               exclusive
               size="small"
@@ -110,7 +108,7 @@ export default function VacationSettingsDialog({
               <ToggleButton value="FLAT">Calendar month</ToggleButton>
               <ToggleButton value="WORKING_DAYS">Working days</ToggleButton>
             </ToggleButtonGroup>
-            <Typography variant="caption" color="text.secondary">
+            <span className="text-caption text-muted">
               {dayBasis === "WORKING_DAYS"
                 ? `A vacation day is worth the monthly salary ÷ that month's working days — calendar days minus weekends and public holidays, from the hotel calendar${
                     averageWorkingDays != null
@@ -121,12 +119,13 @@ export default function VacationSettingsDialog({
               {" "}
               Hourly staff are unaffected either way: their day is already rate × contract
               hours.
-            </Typography>
-          </Stack>
+            </span>
+          </div>
 
-          <Stack spacing={0.75}>
-            <Typography variant="subtitle2">Booking</Typography>
+          <div className="flex flex-col gap-1.5">
+            <h6 className="text-subtitle2">Booking</h6>
             <FormControlLabel
+              className="mx-0"
               disabled={!calendar}
               control={
                 <Switch
@@ -136,48 +135,34 @@ export default function VacationSettingsDialog({
                 />
               }
               label={
-                <Typography variant="body2">
+                <span className="text-body2">
                   Vacation is an extra cost
-                  <Typography
-                    component="span"
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ ml: 1 }}
-                  >
+                  <span className="ml-2 text-caption text-muted">
                     {additive ? "— on top of salary" : "— carved out of salary"}
-                  </Typography>
-                </Typography>
+                  </span>
+                </span>
               }
             />
             {additive ? (
-              <Box
-                sx={{
-                  display: "flex",
-                  gap: 1,
-                  alignItems: "flex-start",
-                  p: 1.25,
-                  borderRadius: 1.5,
-                  bgcolor: (theme) => alpha(theme.palette.primary.main, 0.05),
-                }}
-              >
-                <InfoOutlinedIcon sx={{ fontSize: 16, mt: "1px", color: "text.disabled" }} />
-                <Typography variant="caption" color="text.secondary">
+              <div className="flex items-start gap-2 rounded-md bg-primary/5 p-2.5">
+                <Info size={16} className="mt-px shrink-0 text-disabled" />
+                <span className="text-caption text-muted">
                   Base Salary stays whole and Vacation Cost is added on top, so the year
                   totals salary + vacation. Hourly staff&apos;s base already pays every
                   working day, so their leave is paid in addition to it — check that is
                   how their contracts are entered.
-                </Typography>
-              </Box>
+                </span>
+              </div>
             ) : (
-              <Typography variant="caption" color="text.secondary">
+              <span className="text-caption text-muted">
                 Base Salary = salary − vacation and Vacation Cost adds it back, so the
                 year totals the salary.
-              </Typography>
+              </span>
             )}
-          </Stack>
-        </Stack>
+          </div>
+        </div>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions className="px-6 pb-4">
         <Button onClick={onClose} disabled={saving}>
           Cancel
         </Button>

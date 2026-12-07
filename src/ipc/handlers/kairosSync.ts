@@ -49,6 +49,9 @@ import * as pii from "../../main/kairosSync/pii";
 import * as bst from "../../main/kairosSync/bst";
 import * as artifacts from "../../main/kairosSync/artifacts";
 import * as plansApi from "../../main/kairosSync/plans";
+import * as clustersApi from "../../main/kairosSync/clusters";
+import { clusterSyncInfo } from "../../main/hotelClusters/serverSync";
+import type { ClusterSyncOutcome } from "../../shared/hotelClusters/ipc";
 import * as admin from "../../main/kairosSync/admin";
 import {
   clearShadow,
@@ -501,6 +504,63 @@ export function createKairosSyncHandlers(
 ): Record<string, IpcHandler> {
   const client = new KairosClient(apiClient);
   const stores = () => ({ localDb: localDbHandle(), secureDb: secureDb() });
+
+  /**
+   * Cluster definitions ride on the plan sync cycle and nothing else.
+   *
+   * Like every other sync in this app they move only when the user downloads
+   * or publishes a plan from the Sync page — no timer, no page load — so a
+   * hotel can work offline indefinitely on what it holds. Never fatal: the
+   * definitions are reference data, and a failure here must not fail the
+   * download or publish that carried them. The outcome is returned so the Sync
+   * page can say what happened.
+   */
+  async function pullClustersWithPlan(): Promise<ClusterSyncOutcome> {
+    try {
+      const pulled = await clustersApi.pullClusters(localDbHandle(), client);
+      return { pulled, pushed: null, publishNotPermitted: false, error: null };
+    } catch (error) {
+      console.warn("[kairosSync] Cluster definitions download skipped:", error);
+      return {
+        pulled: null,
+        pushed: null,
+        publishNotPermitted: false,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  /**
+   * After a plan publish: send this computer's cluster changes when there are
+   * any, then take the server's document back.
+   *
+   * The server's `PUT /clusters` is administrators-only. A non-administrator
+   * with local changes is told so (once per publish, in the result) and still
+   * gets the download half — their own definitions stay local, and their
+   * positions carry each hotel's ratio as before.
+   */
+  async function syncClustersWithPublish(): Promise<ClusterSyncOutcome> {
+    const db = localDbHandle();
+    const info = clusterSyncInfo(db);
+    const pending = info.localOnly + info.modified + info.deletedPending;
+    if (pending === 0) return pullClustersWithPlan();
+    try {
+      const pushed = await clustersApi.pushClusters(db, client);
+      return { pulled: pushed.pull, pushed, publishNotPermitted: false, error: null };
+    } catch (error) {
+      if (error instanceof KairosApiError && error.status === 403) {
+        const outcome = await pullClustersWithPlan();
+        return { ...outcome, publishNotPermitted: true };
+      }
+      console.warn("[kairosSync] Cluster definitions publish skipped:", error);
+      return {
+        pulled: null,
+        pushed: null,
+        publishNotPermitted: false,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
 
   return {
     // ------------------------------------------------------------- the probe
@@ -1805,7 +1865,12 @@ export function createKairosSyncHandlers(
       });
     }
 
+    // After the plan's rows are safely up — the definitions are the smaller
+    // half and must never stand between a user and their positions.
+    const clusters = await syncClustersWithPublish();
+
     return {
+      clusters,
       planId: result.planId,
       committedVersion: result.committedVersion,
       accepted: result.accepted,
@@ -1954,6 +2019,9 @@ export function createKairosSyncHandlers(
     const probe = await fetchHeads(db, client, scope.ou);
     const state = getSyncState(db, request.planId);
     const full = request.full === true;
+    // Before the rows land, so a downloaded plan's assignments resolve against
+    // real definitions from the first render rather than the stamped ratio.
+    const clusters = apply ? await pullClustersWithPlan() : null;
 
     /**
      * A delta is only meaningful against a copy we hold.
@@ -2083,6 +2151,7 @@ export function createKairosSyncHandlers(
 
     return {
       replacedLocalPlan,
+      clusters,
       /** The plan is now listed here, whether or not any rows came with it. */
       createdLocalPlan,
       /** True when this download is what puts the plan on this computer. */

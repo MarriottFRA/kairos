@@ -14,7 +14,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-} from "@mui/material";
+} from "@/components/ui";
 
 export interface RemoveFieldDialogProps {
   open: boolean;
@@ -40,7 +40,7 @@ export default function RemoveFieldDialog({
     <Dialog open={open} onClose={busy ? undefined : onCancel} maxWidth="xs" fullWidth>
       <DialogTitle>Remove “{label}”?</DialogTitle>
       <DialogContent>
-        <DialogContentText sx={{ fontSize: "0.875rem" }}>
+        <DialogContentText className="text-[0.875rem]">
           {valueCount} {positions} in this scenario {valueCount === 1 ? "has" : "have"}{" "}
           data in this column. Removing it hides the column and the engine stops
           using it. You can restore it from <strong>Manage columns</strong> until

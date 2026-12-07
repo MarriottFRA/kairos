@@ -3,7 +3,7 @@
  *
  * Extracted from the Results route when the page grew an inspector: the route
  * now owns scope, loading and selection, and this owns how a result row looks.
- * Same DataGridPremium shape it always had (grouped by department, month
+ * Same grid shape it always had (grouped by department, month
  * aggregation, Year pinned right) plus what the four-source union needs: a
  * Source column, so a hand-entered number is never mistaken for a calculated
  * one at a glance. Every cell prints the bare number that gets loaded — an
@@ -28,24 +28,20 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
-import Box from "@mui/material/Box";
-import Stack from "@mui/material/Stack";
-import Chip from "@mui/material/Chip";
-import {
-  DataGridPremium,
+import { Chip } from "@/components/ui";
+import { KGrid, useGridApiRef } from "@/components/kgrid";
+import type {
+  GridCellParams,
   GridColDef,
   GridColumnVisibilityModel,
-  GridEventListener,
   GridFilterModel,
   GridRowId,
-  useGridApiRef,
-} from "@mui/x-data-grid-premium";
+} from "@/components/kgrid";
+import "./resultsGrid.css";
 import { OutputAggRowDto, OutputValueKind } from "../../shared/positions/ipc";
 import { formatResultValue, yearValueOf } from "./format";
 import { BlockChips, SourceSummaryCell } from "./sourceMeta";
-import CellSelectionStats, {
-  CELL_SELECTION_PERF_SX,
-} from "../common/CellSelectionStats";
+import CellSelectionStats from "../common/CellSelectionStats";
 
 export const MONTH_SHORT = Array.from({ length: 12 }, (_, m) =>
   new Date(2000, m, 1).toLocaleString("en", { month: "short" })
@@ -90,7 +86,7 @@ const MONTH_INDEX_BY_FIELD = new Map(
   MONTH_SHORT.map((_name, index) => [`m${index + 1}`, index])
 );
 
-/** Read once, at mount — MUI never reacts to later changes — so it belongs at
+/** Read once, at mount — the grid never reacts to later changes — so it belongs at
  *  module scope rather than being rebuilt in the render body. Not a perf fix:
  *  a fresh literal per render cost one allocation and no grid work. */
 const INITIAL_STATE = {
@@ -161,17 +157,17 @@ export default function ResultsGrid({
         headerName: "Account",
         width: 130,
         renderCell: (params) => (
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+          <div className="flex items-center gap-1.5">
             <span>{params.value as string}</span>
             {params.row?.isStats && (
               <Chip
                 label="stat"
                 size="small"
                 variant="outlined"
-                sx={{ height: 18, fontSize: "0.625rem" }}
+                className="h-[18px] text-[0.625rem]"
               />
             )}
-          </Stack>
+          </div>
         ),
       },
       {
@@ -205,14 +201,10 @@ export default function ResultsGrid({
         // honest — the group is a sum, not a thing with an origin.
         renderCell: (params) =>
           params.row?.sources ? (
-            <Stack
-              direction="row"
-              spacing={0.5}
-              sx={{ alignItems: "center", height: "100%", minWidth: 0 }}
-            >
+            <div className="flex h-full min-w-0 items-center gap-1">
               <SourceSummaryCell sources={params.row.sources} />
               <BlockChips labels={params.row.blockLabels ?? []} />
-            </Stack>
+            </div>
           ) : null,
       },
       ...MONTH_SHORT.map((name, index) =>
@@ -260,8 +252,8 @@ export default function ResultsGrid({
   /**
    * The column filters the user built in the filter panel.
    *
-   * Held here — and paired with onFilterModelChange below — because MUI
-   * registers `filter` as controlled state the moment a model is passed, and a
+   * Held here — and paired with onFilterModelChange below — because the grid
+   * treats `filter` as controlled state the moment a model is passed, and a
    * controlled model with no change handler makes the prop win over every write
    * the panel attempts, silently breaking the whole panel rather than just the
    * quick filter.
@@ -289,14 +281,17 @@ export default function ResultsGrid({
     [hiddenColumns, showDescriptions]
   );
 
-  const handleCellClick: GridEventListener<"cellClick"> = useCallback(
-    (params) => {
+  const handleCellClick = useCallback(
+    (params: GridCellParams<ResultRow>) => {
+      // The totals footer is nobody's department: there is nothing to explain.
+      if (params.rowNode.type === "footer") return;
       // The grouping column and the group rows themselves: explain the whole
-      // department rather than one account.
+      // department rather than one account. A group row carries no row data,
+      // only the value it was grouped on — the department code.
       if (!params.row?.months) {
         const dept = String(
-          (params.row as { dept?: unknown })?.dept ?? params.id ?? ""
-        ).replace(/^dept\//, "");
+          (params.row as { dept?: unknown })?.dept ?? params.rowNode.groupingKey ?? ""
+        );
         onSelect({ dept, account: "", month: null, isDeptGroup: true });
         return;
       }
@@ -340,9 +335,10 @@ export default function ResultsGrid({
   // The wrapper anchors the selection readout; the grid itself gains no prop
   // for it and never re-renders on account of it.
   return (
-    <Box sx={{ position: "relative", height: "100%", width: "100%" }}>
-      <DataGridPremium
+    <div className="relative h-full w-full">
+      <KGrid
         apiRef={apiRef}
+        className="res-grid"
         rows={rows}
         columns={columns}
         loading={loading}
@@ -357,8 +353,8 @@ export default function ResultsGrid({
         groupingColDef={groupingColDef}
         defaultGroupingExpansionDepth={-1}
         filterModel={filterModel}
-        // Non-negotiable while filterModel is passed: without it MUI treats the
-        // prop as the only truth and the filter panel stops working entirely.
+        // Non-negotiable while filterModel is passed: without it the grid treats
+        // the prop as the only truth and the filter panel stops working entirely.
         onFilterModelChange={setPanelFilters}
         columnVisibilityModel={columnVisibilityModel}
         onColumnVisibilityModelChange={setHiddenColumns}
@@ -368,23 +364,9 @@ export default function ResultsGrid({
         rowHeight={32}
         columnHeaderHeight={40}
         hideFooter
-        sx={{
-          borderRadius: 2,
-          // Required by cellSelection — see where it is defined.
-          ...(CELL_SELECTION_PERF_SX as object),
-          "& .res-cell--num": {
-            fontFamily: "'IBM Plex Mono', monospace",
-            fontSize: "0.8125rem",
-          },
-          "& .res-cell--selected": {
-            backgroundColor: "action.selected",
-            fontWeight: 700,
-          },
-          "& .MuiDataGrid-cell": { cursor: "pointer" },
-        }}
       />
       {/* No footer on this grid — just clear of the horizontal scrollbar. */}
       <CellSelectionStats apiRef={apiRef} bottom={20} />
-    </Box>
+    </div>
   );
 }

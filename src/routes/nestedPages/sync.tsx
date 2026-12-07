@@ -36,25 +36,24 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import LinearProgress from "@mui/material/LinearProgress";
-import Snackbar from "@mui/material/Snackbar";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import CloudSyncOutlinedIcon from "@mui/icons-material/CloudSyncOutlined";
-import RefreshIcon from "@mui/icons-material/Refresh";
+import { CloudSync, RefreshCw } from "lucide-react";
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  LinearProgress,
+  TextField,
+  Tooltip,
+  iconSize,
+  toast,
+} from "@/components/ui";
 import { useSelectedHotel } from "../../store/settings";
 import authService from "../../services/auth";
 import {
@@ -97,6 +96,7 @@ import {
   LeaseCreate,
 } from "../../shared/kairosSync/protocol";
 import { planState } from "../../shared/kairosSync/planState";
+import { describeClusterSync } from "../../shared/hotelClusters/describeSync";
 import { useAdminTools } from "../../hooks/useAdminTools";
 import { useDelegationOverview } from "../../hooks/useDelegationOverview";
 import { usePlanDelegations } from "../../hooks/usePlanDelegations";
@@ -128,7 +128,15 @@ import { StructureChange } from "../../shared/kairosSync/structureDoc";
 /** Idle probe interval. Matches the cadence table in the API guide (§3.5). */
 const PROBE_INTERVAL_MS = 5 * 60 * 1000;
 
-type Toast = { severity: "success" | "error" | "info" | "warning"; message: string } | null;
+type Notice = { severity: "success" | "error" | "info" | "warning"; message: string };
+
+/**
+ * One notice at a time, as this page always showed them: re-using the id swaps
+ * the message in place rather than stacking a second toast.
+ */
+function notify(notice: Notice): void {
+  toast[notice.severity](notice.message, { id: "sync-page" });
+}
 
 interface PullReview {
   planId: string;
@@ -220,7 +228,6 @@ export default function Sync() {
   const [loading, setLoading] = useState(false);
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<Toast>(null);
 
   const [pullReview, setPullReview] = useState<PullReview | null>(null);
   const [publishReview, setPublishReview] = useState<PublishReview | null>(null);
@@ -389,7 +396,7 @@ export default function Sync() {
   );
 
   const fail = useCallback((message: string) => {
-    setToast({ severity: "error", message });
+    notify({ severity: "error", message });
   }, []);
 
   // ------------------------------------------------------------- pull
@@ -491,13 +498,14 @@ export default function Sync() {
       // saying "42 rows" when six of them were people's names and numbers would
       // under-report the download every time.
       const people = result.data.pii;
+      const clusterNote = describeClusterSync(result.data.clusters);
       const withPeople = (message: string): string =>
-        people && people.applied > 0
+        (people && people.applied > 0
           ? `${message} ${people.applied} employee ${
               people.applied === 1 ? "detail" : "details"
             } came with them.`
-          : message;
-      setToast({
+          : message) + (clusterNote ? ` ${clusterNote.text}` : "");
+      notify({
         severity: "success",
         message: withPeople(
           result.data.replacedLocalPlan
@@ -516,7 +524,7 @@ export default function Sync() {
       // rendering it as an empty name field looks like a hotel that never
       // entered anybody.
       if (people && people.unreadable > 0) {
-        setToast({
+        notify({
           severity: "warning",
           message:
             `${people.unreadable} employee ${
@@ -526,7 +534,7 @@ export default function Sync() {
         });
       }
       if (people && people.orphaned > 0) {
-        setToast({
+        notify({
           severity: "warning",
           message:
             `${people.orphaned} employee ${
@@ -538,7 +546,7 @@ export default function Sync() {
       // The rows landed; the people did not. Said out loud, because a download
       // that reports success with the names missing is the bug this replaces.
       if (people?.error) {
-        setToast({
+        notify({
           severity: "error",
           message:
             "The plan downloaded, but its employee details did not finish: " +
@@ -549,7 +557,7 @@ export default function Sync() {
       // plan record of its own to send. Said out loud because it is the answer
       // to "why is this plan empty?" — the rows exist, nobody published them.
       if (result.data.createdLocalPlan && result.data.total === 0) {
-        setToast({
+        notify({
           severity: "info",
           message:
             "The plan is now on this computer, but the server had no rows in it " +
@@ -641,7 +649,7 @@ export default function Sync() {
       });
       if (syncFailed(result)) {
         // A 423 is a state, not a failure: an administrator is holding the plan.
-        setToast({
+        notify({
           severity: result.error.code === "kairos_plan_locked_by_support" ? "info" : "error",
           message: result.error.message,
         });
@@ -649,6 +657,8 @@ export default function Sync() {
       }
       setPublishReview(null);
       setPublishResult(result.data);
+      const clusterNote = describeClusterSync(result.data.clusters);
+      if (clusterNote) notify({ severity: clusterNote.severity, message: clusterNote.text });
       await refresh();
     });
   }, [ou, publishReview, refresh, run]);
@@ -672,6 +682,8 @@ export default function Sync() {
       }
       setDialog(null);
       setPublishResult(result.data);
+      const clusterNote = describeClusterSync(result.data.clusters);
+      if (clusterNote) notify({ severity: clusterNote.severity, message: clusterNote.text });
       await refresh();
     });
   }, [ou, dialog, refresh, run, fail]);
@@ -688,7 +700,7 @@ export default function Sync() {
           return;
         }
         const { matched, needed, toPull, toPurge, suggestFullPull } = result.data;
-        setToast({
+        notify({
           severity: needed + toPull + toPurge === 0 ? "success" : "warning",
           message:
             needed + toPull + toPurge === 0
@@ -707,7 +719,7 @@ export default function Sync() {
       if (!ou) return;
       await run(plan.planId, async () => {
         const result = await rebuildShadowCall(ou, plan.planId);
-        setToast(
+        notify(
           syncFailed(result)
             ? { severity: "error", message: result.error.message }
             : {
@@ -772,7 +784,7 @@ export default function Sync() {
       serverVersion: result.data.serverVersion,
     });
     if (result.data.changes.length === 0 && result.data.outgoing.length === 0) {
-      setToast({
+      notify({
         severity: result.data.published ? "success" : "info",
         message: result.data.published
           ? "Your setup matches the server."
@@ -810,7 +822,7 @@ export default function Sync() {
       return;
     }
     setSetupCompare(false);
-    setToast({
+    notify({
       severity: "success",
       message:
         expected === 1
@@ -855,7 +867,7 @@ export default function Sync() {
     const result = await pushStructureCall(ou, version);
     setSetupPublish(null);
     if (syncFailed(result)) {
-      setToast({
+      notify({
         severity: "error",
         message:
           result.error.code === "kairos_structure_precondition"
@@ -866,7 +878,7 @@ export default function Sync() {
       return;
     }
     setSetupCompare(false);
-    setToast({ severity: "success", message: "Hotel setup published." });
+    notify({ severity: "success", message: "Hotel setup published." });
     await refreshSetupDiff();
     await refresh();
   }, [ou, status, setupDiff, refresh, refreshSetupDiff]);
@@ -896,7 +908,7 @@ export default function Sync() {
     // this page loaded with.
     const result = await pushStructureCall(ou, pulled.data.serverVersion);
     setSetupCompare(false);
-    setToast(
+    notify(
       syncFailed(result)
         ? {
             severity: "error",
@@ -957,7 +969,7 @@ export default function Sync() {
         // it leaves the person who pressed the button is not something they can
         // see for themselves. Retention is best effort: they normally keep a
         // read-only view of the whole plan, and a departed owner keeps nothing.
-        setToast(transferOutcome(result.data));
+        notify(transferOutcome(result.data));
         await refresh();
       });
     },
@@ -976,7 +988,7 @@ export default function Sync() {
         }
         setDialog(null);
         setLeases((current) => ({ ...current, [plan.planId]: result.data.lease }));
-        setToast({
+        notify({
           severity: request.mode === "EXCLUSIVE" ? "warning" : "info",
           message:
             request.mode === "EXCLUSIVE"
@@ -999,7 +1011,7 @@ export default function Sync() {
           return;
         }
         setLeases((current) => ({ ...current, [plan.planId]: result.data.lease }));
-        setToast({ severity: "success", message: "Extended by 60 minutes." });
+        notify({ severity: "success", message: "Extended by 60 minutes." });
       });
     },
     [ou, run, fail]
@@ -1018,7 +1030,7 @@ export default function Sync() {
         setDialog(null);
         setLeases((current) => ({ ...current, [plan.planId]: null }));
         const moved = result.data.version - result.data.versionAtAcquire;
-        setToast({
+        notify({
           severity: "success",
           message:
             moved > 0
@@ -1036,7 +1048,7 @@ export default function Sync() {
       if (!ou) return;
       await run(plan.planId, async () => {
         const result = await patchPlanCall(ou, plan.planId, { state: "ARCHIVED" });
-        setToast(
+        notify(
           syncFailed(result)
             ? { severity: "error", message: result.error.message }
             : { severity: "success", message: "Plan archived." }
@@ -1054,7 +1066,7 @@ export default function Sync() {
     await run(plan.planId, async () => {
       const result = await deletePlanCall(ou, plan.planId);
       setDialog(null);
-      setToast(
+      notify(
         syncFailed(result)
           ? { severity: "error", message: result.error.message }
           : {
@@ -1083,7 +1095,7 @@ export default function Sync() {
       });
       setDialog(null);
       setExportReason("");
-      setToast(
+      notify(
         syncFailed(result)
           ? { severity: "error", message: result.error.message }
           : { severity: "success", message: `Saved to ${result.data.savedTo}` }
@@ -1121,9 +1133,9 @@ export default function Sync() {
   const handleCopyOwnerEmail = useCallback((email: string) => {
     void navigator.clipboard
       .writeText(email)
-      .then(() => setToast({ severity: "success", message: `${email} copied.` }))
+      .then(() => notify({ severity: "success", message: `${email} copied.` }))
       .catch(() =>
-        setToast({ severity: "error", message: "Could not reach the clipboard." })
+        notify({ severity: "error", message: "Could not reach the clipboard." })
       );
   }, []);
 
@@ -1141,7 +1153,7 @@ export default function Sync() {
     await run(plan.planId, async () => {
       const result = await discardLocalPlan(ou, plan.planId);
       setDialog(null);
-      setToast(
+      notify(
         syncFailed(result)
           ? { severity: "error", message: result.error.message }
           : {
@@ -1217,9 +1229,9 @@ export default function Sync() {
 
   if (!ou) {
     return (
-      <Box sx={{ p: 3 }}>
+      <div className="p-6">
         <Alert severity="info">Select a hotel to sync.</Alert>
-      </Box>
+      </div>
     );
   }
 
@@ -1258,12 +1270,12 @@ export default function Sync() {
   });
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1 }}>
-        <CloudSyncOutlinedIcon color="primary" />
-        <Typography variant="h4" sx={{ fontWeight: 600, flexGrow: 1 }}>
+    <div className="p-6">
+      <div className="mb-2 flex items-center gap-2">
+        <CloudSync size={iconSize.medium} className="shrink-0 text-primary" />
+        <h4 className="grow text-h4 font-semibold">
           Sync
-        </Typography>
+        </h4>
         {status && attentionCount === 0 && status.upToDate && (
           <Chip size="small" label="Up to date" color="success" />
         )}
@@ -1275,36 +1287,34 @@ export default function Sync() {
           />
         )}
         <Tooltip title="Check the server now">
-          <span>
-            <Button startIcon={<RefreshIcon />} onClick={() => void refresh()} disabled={loading}>
-              Refresh
-            </Button>
-          </span>
+          <Button startIcon={<RefreshCw />} onClick={() => void refresh()} disabled={loading}>
+            Refresh
+          </Button>
         </Tooltip>
-      </Stack>
+      </div>
 
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+      <p className="mb-6 text-body2 text-muted">
         Kairos works without any of this. Publishing a plan lets colleagues you
         delegate to work on their own departments and send the results back.
-      </Typography>
+      </p>
 
-      {loading && <LinearProgress sx={{ mb: 2 }} />}
+      {loading && <LinearProgress className="mb-4" />}
 
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert severity="error" className="mb-4">
           {error}
         </Alert>
       )}
 
       {adminTools.visible && (
-        <Alert severity="warning" variant="outlined" sx={{ mb: 2 }}>
+        <Alert severity="warning" variant="outlined" className="mb-4">
           Support tools are on. Every plan below has an administrator menu, and
           the actions in it are recorded against your account.
         </Alert>
       )}
 
       {status?.piiEnabled === false && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" className="mb-4">
           <AlertTitle>Employee details stay on this machine</AlertTitle>
           This property does not allow names, employee numbers or hiring dates to
           be stored on the server. Everything else publishes normally, and
@@ -1313,41 +1323,41 @@ export default function Sync() {
       )}
 
       {publishResult && (
-        <Box sx={{ mb: 2 }}>
+        <div className="mb-4">
           <PublishResultAlert result={publishResult} />
-          <Button size="small" sx={{ mt: 1 }} onClick={() => setPublishResult(null)}>
+          <Button size="small" className="mt-2" onClick={() => setPublishResult(null)}>
             Dismiss
           </Button>
-        </Box>
+        </div>
       )}
 
       {removed.length > 0 && (
         // Not a toast. "A plan you had is gone" needs to survive long enough to
         // be read twice and to be shown to somebody else, and it needs to say
         // who to talk to — a six-second snackbar does none of that.
-        <Alert severity="info" sx={{ mb: 2 }} onClose={() => setRemoved([])}>
+        <Alert severity="info" className="mb-4" onClose={() => setRemoved([])}>
           <AlertTitle>
             {removed.length === 1
               ? "A plan was removed from this computer"
               : `${removed.length} plans were removed from this computer`}
           </AlertTitle>
-          <Typography variant="body2">
+          <p className="text-body2">
             Seeing a hotel no longer means being able to open every plan in it.
             These belong to colleagues who have not shared them with you, so the
             copies here were removed:
-          </Typography>
-          <Stack component="ul" sx={{ mt: 1, mb: 0, pl: 3 }} spacing={0.25}>
+          </p>
+          <ul className="mb-0 mt-2 flex list-disc flex-col gap-0.5 pl-6">
             {removed.map((plan) => (
-              <Typography key={plan.planId} component="li" variant="body2">
+              <li key={plan.planId} className="text-body2">
                 <strong>{plan.label}</strong>
                 {plan.ownerEmail ? ` — ask ${plan.ownerEmail} to share it` : ""}
-              </Typography>
+              </li>
             ))}
-          </Stack>
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+          </ul>
+          <span className="mt-2 block text-caption text-muted">
             Nothing of your own was touched. Anything you had changed and not
             published is kept, and those plans are still listed below.
-          </Typography>
+          </span>
         </Alert>
       )}
 
@@ -1414,7 +1424,7 @@ export default function Sync() {
             // The one deliberate break in denial opacity, and the reason it
             // exists: this person demonstrably had access minutes ago. Never
             // wipe their work — offer to publish it once access is restored.
-            <Alert severity="warning" sx={{ mt: 2 }}>
+            <Alert severity="warning" className="mt-4">
               <AlertTitle>Your access to this plan was withdrawn</AlertTitle>
               {String(plan.revoked.revokedByEmail ?? "The plan owner")} withdrew
               your delegation
@@ -1446,17 +1456,17 @@ export default function Sync() {
         // Deliberately below the local plans and above the hotel setup: it is
         // the answer to "where is my plan?" on a machine that has never held it,
         // and for a delegate it is the only thing on this page that applies.
-        <Box sx={{ mt: 4 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+        <div className="mt-8">
+          <h6 className="text-h6 font-semibold">
             In the cloud, not on this computer
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          </h6>
+          <p className="mb-4 text-body2 text-muted">
             Plans the server holds at this hotel — ones you own from another
             machine, and ones colleagues have shared with you. Downloading brings
             the whole plan here; nothing changes until you do.
             {cloudPlans.some((plan) => !plan.readable) &&
               " Plans marked with a lock belong to a colleague and have not been shared with you."}
-          </Typography>
+          </p>
           {cloudPlans.map((plan) => (
             <CloudPlanCard
               key={plan.planId}
@@ -1469,7 +1479,7 @@ export default function Sync() {
               onCopyOwnerEmail={handleCopyOwnerEmail}
             />
           ))}
-        </Box>
+        </div>
       )}
 
       {status && (
@@ -1581,7 +1591,7 @@ export default function Sync() {
       >
         <DialogTitle>Publish this hotel&apos;s setup</DialogTitle>
         <DialogContent dividers>
-          <Alert severity="warning" sx={{ mb: 2 }}>
+          <Alert severity="warning" className="mb-4">
             <AlertTitle>This changes every plan at this hotel</AlertTitle>
             Columns, blocks and schemes are one shared copy per hotel. Publishing
             them applies to your colleagues&apos; plans as well as your own, the
@@ -1590,10 +1600,10 @@ export default function Sync() {
 
           {setupPublish && setupPublish.length > 0 ? (
             <>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+              <h6 className="mb-2 text-subtitle2">
                 What is different from the hotel&apos;s copy
-              </Typography>
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mb: 2 }}>
+              </h6>
+              <div className="mb-4 flex flex-wrap gap-2">
                 {countBySection(setupPublish).map(([section, count]) => (
                   <Chip
                     key={section}
@@ -1603,14 +1613,10 @@ export default function Sync() {
                     label={`${STRUCTURE_LABELS[section] ?? section}: ${count}`}
                   />
                 ))}
-              </Stack>
-              <Box sx={{ maxHeight: 220, overflowY: "auto" }}>
+              </div>
+              <div className="max-h-[220px] overflow-y-auto">
                 {setupPublish.slice(0, 60).map((change) => (
-                  <Typography
-                    key={`${change.section}:${change.key}`}
-                    variant="body2"
-                    color="text.secondary"
-                  >
+                  <p key={`${change.section}:${change.key}`} className="text-body2 text-muted">
                     {change.kind === "removed"
                       ? "Removes"
                       : change.kind === "added"
@@ -1618,21 +1624,21 @@ export default function Sync() {
                         : "Changes"}{" "}
                     {STRUCTURE_LABELS[change.section] ?? change.section} —{" "}
                     <strong>{change.label}</strong>
-                  </Typography>
+                  </p>
                 ))}
                 {setupPublish.length > 60 && (
-                  <Typography variant="caption" color="text.secondary">
+                  <span className="text-caption text-muted">
                     …and {setupPublish.length - 60} more.
-                  </Typography>
+                  </span>
                 )}
-              </Box>
+              </div>
             </>
           ) : (
-            <Typography color="text.secondary">
+            <p className="text-body1 text-muted">
               Nothing here differs from the hotel&apos;s copy. Publishing sends
               your whole local setup anyway, which is harmless when the two
               already agree.
-            </Typography>
+            </p>
           )}
         </DialogContent>
         <DialogActions>
@@ -1712,12 +1718,12 @@ export default function Sync() {
       >
         <DialogTitle>Export a repro bundle</DialogTitle>
         <DialogContent dividers>
-          <DialogContentText sx={{ mb: 2 }}>
+          <DialogContentText className="mb-4">
             Saves the whole of <strong>{dialog?.plan.label}</strong> to your
             Downloads folder as a compressed file. Employee details are
             pseudonymised.
           </DialogContentText>
-          <Alert severity="info" sx={{ mb: 2 }}>
+          <Alert severity="info" className="mb-4">
             Recorded against your account with the reason below, visible to every
             administrator, and limited to twenty exports a day across the estate.
           </Alert>
@@ -1765,24 +1771,11 @@ export default function Sync() {
         onClose={() => setDialog(null)}
       />
 
-      <Snackbar
-        open={toast !== null}
-        autoHideDuration={6000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        {toast ? (
-          <Alert severity={toast.severity} onClose={() => setToast(null)}>
-            {toast.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
-
       {loading && !status && (
-        <Stack sx={{ alignItems: "center", mt: 4 }}>
+        <div className="mt-8 flex flex-col items-center">
           <CircularProgress />
-        </Stack>
+        </div>
       )}
-    </Box>
+    </div>
   );
 }

@@ -13,7 +13,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Tooltip, Typography } from '@mui/material';
+import { Tooltip, cn } from '@/components/ui';
+import './AuthDebugToggle.css';
 
 /** Same chord the sign-in window itself listens for. */
 const CHORD_LABEL = 'Ctrl+Shift+Alt+D';
@@ -83,53 +84,35 @@ export default function AuthDebugToggle() {
       }
       placement="right"
     >
-      <Box
+      <div
         onClick={toggle}
         role="button"
         aria-label="Toggle sign-in tracing"
-        sx={{
-          position: 'fixed',
-          bottom: 8,
+        className={cn(
           // Bottom-LEFT: the right edge is where a scrollbar lands, and the two
           // fight over the same few pixels.
-          left: 10,
-          zIndex: 1400,
-          display: 'flex',
+          'fixed bottom-2 left-2.5 z-[1400]',
           // Dot outermost, label inboard of it.
-          flexDirection: 'row-reverse',
-          alignItems: 'center',
-          gap: 0.75,
-          cursor: 'pointer',
-          userSelect: 'none',
+          'flex flex-row-reverse items-center gap-1.5',
+          'cursor-pointer select-none transition-opacity duration-[160ms] ease-[ease]',
           // Off: barely there. On: unmistakable.
-          opacity: on ? 1 : 0.14,
-          transition: 'opacity 160ms ease',
-          '&:hover': { opacity: on ? 1 : 0.45 },
-        }}
+          on ? 'opacity-100' : 'opacity-[0.14] hover:opacity-45'
+        )}
       >
         {on && (
-          <Typography
-            sx={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.8, color: '#ef4444' }}
-          >
+          <p className="text-[10px] font-bold leading-normal tracking-[0.8px] text-[#ef4444]">
             TRACING
-          </Typography>
+          </p>
         )}
-        <Box
-          sx={{
-            width: on ? 9 : 7,
-            height: on ? 9 : 7,
-            borderRadius: '50%',
-            backgroundColor: on ? '#ef4444' : 'text.disabled',
-            boxShadow: on ? '0 0 0 0 rgba(239,68,68,0.7)' : 'none',
-            animation: on ? 'kairosTracePulse 1.6s infinite' : 'none',
-            '@keyframes kairosTracePulse': {
-              '0%': { boxShadow: '0 0 0 0 rgba(239,68,68,0.7)' },
-              '70%': { boxShadow: '0 0 0 7px rgba(239,68,68,0)' },
-              '100%': { boxShadow: '0 0 0 0 rgba(239,68,68,0)' },
-            },
-          }}
+        <div
+          className={cn(
+            'rounded-full',
+            on
+              ? 'size-[9px] bg-[#ef4444] shadow-[0_0_0_0_rgba(239,68,68,0.7)] animate-[kairosTracePulse_1.6s_infinite]'
+              : 'size-[7px] bg-disabled'
+          )}
         />
-      </Box>
+      </div>
     </Tooltip>
   );
 }

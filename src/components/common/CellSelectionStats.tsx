@@ -31,37 +31,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import Box from "@mui/material/Box";
-import Fade from "@mui/material/Fade";
-import type { SxProps, Theme } from "@mui/material/styles";
-import type { useGridApiRef } from "@mui/x-data-grid-premium";
-
-/**
- * The `user-select` fix every `cellSelection` grid needs. Spread into the
- * grid's own `sx`.
- *
- * This is a performance fix, not a styling choice. With `cellSelection` on, MUI
- * adds `root--disableUserSelection` to the grid ROOT on cellMouseDown and
- * removes it on mouseup (useGridCellSelection), to stop a range drag from also
- * dragging a text selection. That class sets `user-select: none`, which is an
- * INHERITED property — so flipping it on the root makes the browser
- * re-propagate computed style to every descendant. At a full viewport that is
- * ~1000 cells, twice per click and four times per double click, and it is the
- * whole reason clicking a cell lags while arrow keys (which never touch the
- * class) stay instant.
- *
- * Declaring it up front means the root's computed value is already `none`, so
- * MUI's toggle no longer changes anything and the recalculation stops at the
- * root. Nothing is lost: a cellSelection grid never allowed drag-to-select text
- * anyway — that is precisely what MUI was toggling the class to prevent — and
- * Ctrl+C still copies through the grid's own clipboard handling.
- */
-export const CELL_SELECTION_PERF_SX: SxProps<Theme> = {
-  userSelect: "none",
-  // Editors are the exception: text inside an open cell editor must still be
-  // selectable, and `user-select` would otherwise inherit straight into them.
-  "& input, & textarea": { userSelect: "text" },
-};
+import type { GridApiRef } from "@/components/kgrid";
 
 /**
  * Ceiling on cells read per recompute.
@@ -89,8 +59,6 @@ interface Stats {
 const NUMBER_FORMAT = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 2,
 });
-
-type GridApiRef = ReturnType<typeof useGridApiRef>;
 
 function computeStats(api: NonNullable<GridApiRef["current"]>): Stats | null {
   const cells = api.getSelectedCellsAsArray();
@@ -179,36 +147,20 @@ export default function CellSelectionStats({
   const shown = shownRef.current;
 
   return (
-    <Fade in={stats !== null} appear={false}>
-      <Box
-        sx={{
-          position: "absolute",
-          right: 12,
-          bottom,
-          zIndex: 4,
-          // The pill floats over live cells. Never let it swallow a click meant
-          // for the grid underneath — there is nothing to click on it anyway.
-          pointerEvents: "none",
-          display: "flex",
-          alignItems: "center",
-          gap: 1.5,
-          px: 1.5,
-          py: 0.5,
-          borderRadius: 1.5,
-          border: 1,
-          borderColor: "divider",
-          bgcolor: "background.paper",
-          boxShadow: 3,
-          fontFamily: "'IBM Plex Mono', monospace",
-          fontSize: "0.75rem",
-          whiteSpace: "nowrap",
-        }}
-      >
-        <Stat label="Count" value={statLabel(shown, "count")} />
-        <Stat label="Sum" value={statLabel(shown, "sum")} />
-        <Stat label="Avg" value={statLabel(shown, "avg")} />
-      </Box>
-    </Fade>
+    <div
+      aria-hidden={stats === null}
+      // The pill floats over live cells. Never let it swallow a click meant for
+      // the grid underneath — there is nothing to click on it anyway.
+      className={
+        "pointer-events-none absolute right-3 z-[4] flex items-center gap-3 whitespace-nowrap rounded-md border border-line bg-paper px-3 py-1 font-mono text-xs shadow-e2 transition-opacity duration-200 " +
+        (stats !== null ? "opacity-100" : "opacity-0")
+      }
+      style={{ bottom }}
+    >
+      <Stat label="Count" value={statLabel(shown, "count")} />
+      <Stat label="Sum" value={statLabel(shown, "sum")} />
+      <Stat label="Avg" value={statLabel(shown, "avg")} />
+    </div>
   );
 }
 
@@ -220,13 +172,9 @@ function statLabel(stats: Stats | null, key: "count" | "sum" | "avg"): string {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <Box component="span" sx={{ display: "flex", gap: 0.5 }}>
-      <Box component="span" sx={{ color: "text.secondary" }}>
-        {label}
-      </Box>
-      <Box component="span" sx={{ fontWeight: 700 }}>
-        {value}
-      </Box>
-    </Box>
+    <span className="flex gap-1">
+      <span className="text-muted">{label}</span>
+      <span className="font-bold">{value}</span>
+    </span>
   );
 }

@@ -17,20 +17,17 @@
  */
 
 import { useState } from "react";
+import { ChevronDown, CircleCheck } from "lucide-react";
 import {
-  Box,
   Button,
   Chip,
   Divider,
   Menu,
   MenuItem,
   Paper,
-  Stack,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+  cn,
+} from "@/components/ui";
 
 import {
   MONTH_ACTIONS,
@@ -82,11 +79,12 @@ export const MONTH_ACTION_META: Record<
   },
 };
 
-const ACTION_TINT: Record<ActionColor, string> = {
-  default: "text.disabled",
-  primary: "primary.main",
-  info: "info.main",
-  warning: "warning.main",
+/** The action's colour, as the three utilities a tile and its legend dot use. */
+const ACTION_TINT: Record<ActionColor, { text: string; bg: string; borderLeft: string }> = {
+  default: { text: "text-disabled", bg: "bg-disabled", borderLeft: "border-l-disabled" },
+  primary: { text: "text-primary", bg: "bg-primary", borderLeft: "border-l-primary" },
+  info: { text: "text-info", bg: "bg-info", borderLeft: "border-l-info" },
+  warning: { text: "text-warning", bg: "bg-warning", borderLeft: "border-l-warning" },
 };
 
 function compact(value: number): string {
@@ -120,46 +118,39 @@ function MonthTile({
   };
 
   return (
-    <Box
-      sx={{
-        border: (theme) => `1px solid ${theme.palette.divider}`,
-        borderLeft: 3,
-        borderLeftColor: isIdle ? "divider" : tint,
-        borderRadius: 1.5,
-        px: 1, py: 0.75,
-        opacity: isIdle ? 0.62 : 1,
-        backgroundColor: (theme) =>
-          isIdle ? "transparent" : theme.palette.action.hover,
-        transition: "opacity 120ms, background-color 120ms",
-      }}
+    <div
+      className={cn(
+        "rounded-md border border-l-[3px] border-line px-2 py-1.5 transition-[opacity,background-color] duration-[120ms]",
+        isIdle ? "opacity-[0.62]" : cn("bg-hover", tint.borderLeft)
+      )}
     >
-      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <Typography variant="caption" sx={{ fontWeight: 700, letterSpacing: 0.3 }}>
+      <div className="flex items-center justify-between">
+        <span className="text-caption font-bold tracking-[0.3px]">
           {MONTH_SHORT[entry.month - 1]}
-        </Typography>
+        </span>
         {readOnly ? (
           (entry.writeCells > 0 || entry.clearCells > 0) && (
-            <CheckCircleIcon sx={{ fontSize: 15, color: tint }} />
+            <CircleCheck size={15} className={cn("shrink-0", tint.text)} />
           )
         ) : (
           <Tooltip title={`Choose what happens to ${MONTH_LONG[entry.month - 1]}`}>
-            <span>
-              <ExpandMoreIcon
+            <span className="inline-flex">
+              <ChevronDown
+                size={16}
                 onClick={(event) => {
                   if (disabled) return;
                   event.stopPropagation();
                   setAnchor(event.currentTarget as unknown as HTMLElement);
                 }}
-                sx={{
-                  fontSize: 16,
-                  color: "text.secondary",
-                  cursor: disabled ? "default" : "pointer",
-                }}
+                className={cn(
+                  "shrink-0 text-muted",
+                  disabled ? "cursor-default" : "cursor-pointer"
+                )}
               />
             </span>
           </Tooltip>
         )}
-      </Stack>
+      </div>
 
       <Tooltip
         title={
@@ -171,36 +162,31 @@ function MonthTile({
           </>
         }
       >
-        <Box
+        <div
           onClick={readOnly || disabled ? undefined : cycle}
-          sx={{ cursor: readOnly || disabled ? "default" : "pointer", mt: 0.25 }}
+          className={cn("mt-0.5", readOnly || disabled ? "cursor-default" : "cursor-pointer")}
         >
-          <Typography
-            sx={{
-              fontFamily: "'IBM Plex Mono', monospace",
-              fontSize: "0.8125rem",
-              fontWeight: 600,
-              color: writesValues(entry.action) ? "text.primary" : "text.disabled",
-            }}
+          <p
+            className={cn(
+              "font-mono text-[0.8125rem] font-semibold leading-normal tracking-[0.00938em]",
+              writesValues(entry.action) ? "text-fg" : "text-disabled"
+            )}
           >
             {writesValues(entry.action) ? compact(entry.writeTotal) : "–"}
-          </Typography>
+          </p>
           <Chip
             size="small"
             label={meta.short}
             color={meta.color === "default" ? undefined : meta.color}
             variant={meta.color === "default" ? "outlined" : "filled"}
-            sx={{ mt: 0.5, height: 19, width: "100%", fontSize: "0.625rem", fontWeight: 700 }}
+            className="mt-1 h-[19px] w-full text-[0.625rem] font-bold"
           />
-          <Typography
-            variant="caption"
-            sx={{ display: "block", mt: 0.25, color: "text.secondary", fontSize: "0.625rem" }}
-          >
+          <span className="mt-0.5 block text-[0.625rem] leading-[1.66] tracking-[0.03333em] text-muted">
             {clearsColumn(entry.action)
               ? `${entry.clearCells.toLocaleString()} cleared`
-              : " "}
-          </Typography>
-        </Box>
+              : " "}
+          </span>
+        </div>
       </Tooltip>
 
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
@@ -213,18 +199,18 @@ function MonthTile({
               setAnchor(null);
             }}
           >
-            <Stack>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            <div className="flex flex-col">
+              <p className="text-body2 font-semibold">
                 {MONTH_ACTION_META[action].label}
-              </Typography>
-              <Typography variant="caption" sx={{ color: "text.secondary", maxWidth: 320 }}>
+              </p>
+              <span className="max-w-[320px] text-caption text-muted">
                 {MONTH_ACTION_META[action].hint}
-              </Typography>
-            </Stack>
+              </span>
+            </div>
           </MenuItem>
         ))}
       </Menu>
-    </Box>
+    </div>
   );
 }
 
@@ -298,49 +284,34 @@ export default function MonthPlanBar({
   const totalClear = monthPlan.reduce((sum, entry) => sum + entry.clearCells, 0);
 
   return (
-    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", rowGap: 1 }}
-      >
-        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+    <Paper variant="outlined" className="rounded-lg p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h6 className="text-subtitle2 font-bold">
           {readOnly ? "What landed" : "Months to push"}
-        </Typography>
+        </h6>
         {!readOnly && (
-          <Stack direction="row" spacing={0.75} sx={{ flexWrap: "wrap", rowGap: 0.75 }}>
+          <div className="flex flex-wrap gap-1.5">
             <Button size="small" disabled={disabled} onClick={() => setAll("replace")}
-              sx={{ textTransform: "none" }}>
+              className="normal-case">
               Replace all
             </Button>
             <Button size="small" disabled={disabled} onClick={setLastThree}
-              sx={{ textTransform: "none" }}>
+              className="normal-case">
               Last 3 months only
             </Button>
             <Button size="small" disabled={disabled} onClick={() => setAll("clear")}
-              sx={{ textTransform: "none" }}>
+              className="normal-case">
               Clear every month
             </Button>
             <Button size="small" disabled={disabled} onClick={() => setAll("skip")}
-              sx={{ textTransform: "none" }}>
+              className="normal-case">
               Touch nothing
             </Button>
-          </Stack>
+          </div>
         )}
-      </Stack>
+      </div>
 
-      <Box
-        sx={{
-          mt: 1.25,
-          display: "grid",
-          gap: 0.75,
-          gridTemplateColumns: {
-            xs: "repeat(3, 1fr)",
-            sm: "repeat(6, 1fr)",
-            lg: "repeat(12, 1fr)",
-          },
-        }}
-      >
+      <div className="mt-2.5 grid grid-cols-[repeat(3,1fr)] gap-1.5 min-[600px]:grid-cols-[repeat(6,1fr)] min-[1200px]:grid-cols-[repeat(12,1fr)]">
         {monthPlan.map((entry, index) => (
           <MonthTile
             key={entry.month}
@@ -350,43 +321,38 @@ export default function MonthPlanBar({
             onPick={(action) => setOne(index, action)}
           />
         ))}
-      </Box>
+      </div>
 
-      <Divider sx={{ my: 1.25 }} />
+      <Divider className="my-2.5" />
 
-      <Stack
-        direction="row"
-        spacing={1.5}
-        sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", rowGap: 0.5 }}
-      >
-        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="text-body2 text-muted">
           {describeMonthPlan(months)}
-        </Typography>
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+        </p>
+        <span className="text-caption text-muted">
           {totalWrite.toLocaleString()} cell(s) {readOnly ? "written" : "to write"} ·{" "}
           {totalClear.toLocaleString()} {readOnly ? "cleared" : "to clear"}
-        </Typography>
-      </Stack>
+        </span>
+      </div>
 
       {!readOnly && (
-        <Stack direction="row" spacing={1.5} sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5 }}>
+        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
           {MONTH_ACTIONS.map((action) => (
             <Tooltip key={action} title={MONTH_ACTION_META[action].hint}>
-              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                <Box
-                  sx={{
-                    width: 9, height: 9, borderRadius: "50%",
-                    border: (theme) => `1px solid ${theme.palette.divider}`,
-                    backgroundColor: ACTION_TINT[MONTH_ACTION_META[action].color],
-                  }}
+              <div className="flex items-center gap-1">
+                <span
+                  className={cn(
+                    "block size-[9px] rounded-full border border-line",
+                    ACTION_TINT[MONTH_ACTION_META[action].color].bg
+                  )}
                 />
-                <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                <span className="text-caption text-muted">
                   {MONTH_ACTION_META[action].label}
-                </Typography>
-              </Stack>
+                </span>
+              </div>
             </Tooltip>
           ))}
-        </Stack>
+        </div>
       )}
     </Paper>
   );

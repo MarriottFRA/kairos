@@ -45,6 +45,39 @@ export default tseslint.config(
     },
   },
   {
+    // The frontend stack is fixed (docs/FRONTEND_STACK.md): MUI and Emotion are
+    // gone for good, and the headless libraries are wrapped once, in our own
+    // folders, so feature code never depends on them directly.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/components/ui/**', 'src/components/kgrid/**', 'src/shared/engine/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@mui/*', '@emotion/*'],
+              message: 'MUI was removed. Use @/components/ui and @/components/kgrid.',
+            },
+            {
+              group: ['@base-ui/*', '@tanstack/react-table', '@tanstack/react-virtual'],
+              message: 'Import the owned wrappers from @/components/ui or @/components/kgrid instead.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/components/ui/**', 'src/components/kgrid/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['@mui/*', '@emotion/*'], message: 'MUI was removed.' }] },
+      ],
+    },
+  },
+  {
     // The simulation engine must stay pure and portable (renderer, main,
     // future worker): no Electron, DB, or UI imports, and nothing outside
     // src/shared/.

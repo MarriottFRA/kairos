@@ -44,19 +44,16 @@
  * about the system working.
  */
 
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import CloudDownloadOutlinedIcon from "@mui/icons-material/CloudDownloadOutlined";
-import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import MailOutlinedIcon from "@mui/icons-material/MailOutlined";
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  iconSize,
+} from "@/components/ui";
+import { CloudDownload, Copy, Lock, Mail } from "lucide-react";
 import { PlanSyncStatus } from "../../shared/kairosSync/ipc";
 import { canDeletePlan, RELATION_LABEL } from "../../shared/kairosSync/relations";
 
@@ -110,25 +107,21 @@ export default function CloudPlanCard({
   }
 
   return (
-    <Card variant="outlined" sx={{ borderRadius: 2, mb: 2 }}>
+    <Card variant="outlined" className="rounded-lg mb-4">
       <CardContent>
-        <Stack
-          direction="row"
-          spacing={2}
-          sx={{ alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap" }}
-        >
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+        <div className="flex gap-4 items-start justify-between flex-wrap">
+          <div className="min-w-0">
+            <h6 className="text-h6 font-semibold">
               {plan.label}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
+            </h6>
+            <p className="text-body2 text-muted">
               {plan.year} · {plan.ou}
               {plan.ownerEmail ? ` · owned by ${plan.ownerEmail}` : ""}
               {plan.serverRows > 0 ? ` · ${plan.serverRows.toLocaleString()} rows` : ""}
-            </Typography>
-          </Box>
+            </p>
+          </div>
 
-          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+          <div className="flex gap-2 flex-wrap">
             {plan.relation && (
               <Chip
                 size="small"
@@ -144,13 +137,13 @@ export default function CloudPlanCard({
                 label={`${departments} ${departments === 1 ? "department" : "departments"}`}
               />
             )}
-          </Stack>
-        </Stack>
+          </div>
+        </div>
 
         {plan.twinPlanId && (
           // Never quietly: the local plan disappears from every other page the
           // moment this download applies.
-          <Alert severity="warning" sx={{ mt: 2 }}>
+          <Alert severity="warning" className="mt-4">
             You already have <strong>{twinLabel ?? plan.label}</strong> on this
             computer, and it is a different plan. Downloading makes this one the
             plan of that name — the local copy stops being listed and its
@@ -164,30 +157,26 @@ export default function CloudPlanCard({
             colour at the far left, and the filled primary at the far right. The
             two most consequential actions on this card send the plan in
             opposite directions, and they should not be adjacent. */}
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ mt: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}
-        >
-          <Box>
+        <div className="flex gap-2 mt-4 items-center justify-between flex-wrap">
+          <div>
             {canDelete && (
               <Button size="small" color="error" disabled={busy} onClick={onDeleteFromServer}>
                 Delete from the server
               </Button>
             )}
-          </Box>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          </div>
+          <div className="flex gap-2 items-center">
             {busy && <CircularProgress size={20} />}
             <Button
               variant="contained"
-              startIcon={<CloudDownloadOutlinedIcon />}
+              startIcon={<CloudDownload />}
               disabled={busy}
               onClick={onDownload}
             >
               {plan.twinPlanId ? "Download and replace" : "Download to this computer"}
             </Button>
-          </Stack>
-        </Stack>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
@@ -212,25 +201,21 @@ function LockedPlanCard({
   const owner = plan.ownerEmail;
 
   return (
-    <Card variant="outlined" sx={{ borderRadius: 2, mb: 2 }}>
+    <Card variant="outlined" className="rounded-lg mb-4">
       <CardContent>
-        <Stack
-          direction="row"
-          spacing={2}
-          sx={{ alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap" }}
-        >
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start", minWidth: 0 }}>
-            <LockOutlinedIcon fontSize="small" sx={{ mt: 0.5, color: "text.disabled" }} />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
+        <div className="flex gap-4 items-start justify-between flex-wrap">
+          <div className="flex gap-3 items-start min-w-0">
+            <Lock size={iconSize.small} className="mt-1 shrink-0 text-disabled" />
+            <div className="min-w-0">
+              <h6 className="text-h6 font-semibold">
                 {plan.label}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
+              </h6>
+              <p className="text-body2 text-muted">
                 {plan.year} · {plan.ou}
                 {owner ? ` · owned by ${owner}` : ""}
-              </Typography>
-            </Box>
-          </Stack>
+              </p>
+            </div>
+          </div>
 
           {/* Grey, not amber. Nothing has gone wrong here. */}
           <Chip
@@ -238,28 +223,24 @@ function LockedPlanCard({
             variant="outlined"
             label={RELATION_LABEL[plan.relation ?? ""] ?? "Not shared with you"}
           />
-        </Stack>
+        </div>
 
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2, maxWidth: 620 }}>
+        <p className="text-body2 text-muted mt-4 max-w-[620px]">
           {owner ? <strong>{owner}</strong> : "Its owner"} has not given you access
           to this plan. You can see that it exists; you cannot open it or see any
           of its numbers. Ask them to delegate the departments you need — they can
           share it read-only and carry on working on it themselves.
-        </Typography>
+        </p>
 
         {onRequestAccess && owner && (
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ mt: 2, justifyContent: "flex-end", flexWrap: "wrap" }}
-          >
+          <div className="flex gap-2 mt-4 justify-end flex-wrap">
             {/* Two routes to the same address, because estates differ on
                 whether an app may open a mail client. One of them always
                 works, and a tile that cannot say who to ask is a dead end. */}
             {onCopyOwnerEmail && (
               <Button
                 size="small"
-                startIcon={<ContentCopyOutlinedIcon fontSize="small" />}
+                startIcon={<Copy />}
                 onClick={() => onCopyOwnerEmail(owner)}
               >
                 Copy email
@@ -268,12 +249,12 @@ function LockedPlanCard({
             <Button
               size="small"
               variant="outlined"
-              startIcon={<MailOutlinedIcon fontSize="small" />}
+              startIcon={<Mail />}
               onClick={() => onRequestAccess(plan)}
             >
               Ask for access
             </Button>
-          </Stack>
+          </div>
         )}
       </CardContent>
     </Card>

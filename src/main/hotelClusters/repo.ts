@@ -16,6 +16,8 @@
 import type Database from "better-sqlite3-multiple-ciphers";
 import { uuidv7 } from "../../shared/engine/ids";
 import {
+  ClusterOrigin,
+  ClusterSyncState,
   HotelClusterDto,
   HotelClusterInput,
   HotelClusterMember,
@@ -31,6 +33,9 @@ interface ClusterRow {
   name: string;
   sort_order: number;
   updated_at: string;
+  server_known: number;
+  server_synced_at: string | null;
+  origin: string;
 }
 
 interface MemberRow {
@@ -39,10 +44,24 @@ interface MemberRow {
   weight: number;
 }
 
+function syncStateOf(row: {
+  updated_at: string;
+  server_known: number;
+  server_synced_at: string | null;
+}): ClusterSyncState {
+  if (!row.server_known) return "LOCAL_ONLY";
+  return row.server_synced_at === row.updated_at ? "SYNCED" : "MODIFIED";
+}
+
+function originOf(value: string): ClusterOrigin {
+  return value === "server" || value === "recovered" ? value : "local";
+}
+
 export function listClusters(db: Db): HotelClusterDto[] {
   const clusters = prepared(
     db,
-    `SELECT id, name, sort_order, updated_at
+    `SELECT id, name, sort_order, updated_at, server_known, server_synced_at,
+            origin
        FROM hotel_clusters
       WHERE deleted_at IS NULL
       ORDER BY sort_order, id`
@@ -71,6 +90,8 @@ export function listClusters(db: Db): HotelClusterDto[] {
     members: byCluster.get(row.id) ?? [],
     sortOrder: row.sort_order,
     updatedAt: row.updated_at,
+    sync: syncStateOf(row),
+    origin: originOf(row.origin),
   }));
 }
 
@@ -183,6 +204,160 @@ function nextSortOrder(db: Db): number {
     `SELECT COALESCE(MAX(sort_order), 0) AS top FROM hotel_clusters`
   ).get() as { top: number };
   return row.top + 10;
+}
+
+/**
+ * Canonicalize a member list from an UNTRUSTED source (the server document, a
+ * recovery scan). Returns null with a reason instead of throwing, because the
+ * callers skip-and-report rather than abort the whole batch.
+ */
+export function canonicalMembers(
+  raw: ReadonlyArray<{ ou?: unknown; weight?: unknown }>
+): { members: HotelClusterMember[] } | { error: string } {
+  if (raw.length === 0) return { error: "no member hotels" };
+  const seen = new Set<string>();
+  const members: HotelClusterMember[] = [];
+  for (const member of raw) {
+    const ou = normalizeOu(member?.ou);
+    if (!ou) return { error: `"${String(member?.ou ?? "")}" is not a valid hotel OU` };
+    if (seen.has(ou)) return { error: `hotel ${ou} appears more than once` };
+    if (!isValidClusterWeight(member?.weight)) {
+      return { error: `hotel ${ou} has an out-of-range weight` };
+    }
+    seen.add(ou);
+    members.push({ ou, weight: member.weight as number });
+  }
+  return { members };
+}
+
+export interface ClusterRowWrite {
+  /** Kept as given — the id is what position assignments point at. */
+  id: string;
+  name: string;
+  sortOrder: number;
+  members: HotelClusterMember[];
+  /** Stamped into updated_at (the engine-output staleness fingerprint). */
+  now: string;
+  origin: ClusterOrigin;
+  serverKnown: boolean;
+  /** Pass `now` to record "matches the server as of this write". */
+  serverSyncedAt: string | null;
+}
+
+/**
+ * Write a definition under a GIVEN id, live — creating it, overwriting it, or
+ * undeleting a soft-deleted row. The path for definitions that arrive from
+ * elsewhere (server pull, recovery); the Clusters dialog keeps using
+ * {@link saveCluster}, which mints ids and enforces unique names.
+ *
+ * `origin` is only set on insert: a cluster made here and later published
+ * stays 'local' in its history.
+ */
+export function writeClusterRow(db: Db, input: ClusterRowWrite): void {
+  db.transaction(() => {
+    prepared(
+      db,
+      `INSERT INTO hotel_clusters
+              (id, name, sort_order, updated_at, deleted_at,
+               server_known, server_synced_at, origin)
+       VALUES (?, ?, ?, ?, NULL, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         name             = excluded.name,
+         sort_order       = excluded.sort_order,
+         updated_at       = excluded.updated_at,
+         deleted_at       = NULL,
+         server_known     = excluded.server_known,
+         server_synced_at = excluded.server_synced_at`
+    ).run(
+      input.id,
+      input.name,
+      input.sortOrder,
+      input.now,
+      input.serverKnown ? 1 : 0,
+      input.serverSyncedAt,
+      input.origin
+    );
+    prepared(db, `DELETE FROM hotel_cluster_members WHERE cluster_id = ?`).run(
+      input.id
+    );
+    input.members.forEach((member, index) => {
+      prepared(
+        db,
+        `INSERT INTO hotel_cluster_members (cluster_id, ou, weight, sort_order)
+         VALUES (?, ?, ?, ?)`
+      ).run(input.id, member.ou, member.weight, (index + 1) * 10);
+    });
+  })();
+}
+
+/** Every row, deleted ones included, with its sync bookkeeping. */
+export interface ClusterRecord {
+  id: string;
+  name: string;
+  sortOrder: number;
+  updatedAt: string;
+  deletedAt: string | null;
+  serverKnown: boolean;
+  serverSyncedAt: string | null;
+  origin: ClusterOrigin;
+  members: HotelClusterMember[];
+}
+
+export function listClusterRecords(db: Db): ClusterRecord[] {
+  const rows = prepared(
+    db,
+    `SELECT id, name, sort_order, updated_at, deleted_at, server_known,
+            server_synced_at, origin
+       FROM hotel_clusters
+      ORDER BY sort_order, id`
+  ).all() as Array<ClusterRow & { deleted_at: string | null }>;
+  const members = prepared(
+    db,
+    `SELECT cluster_id, ou, weight FROM hotel_cluster_members
+      ORDER BY cluster_id, sort_order, ou`
+  ).all() as MemberRow[];
+  const byCluster = new Map<string, HotelClusterMember[]>();
+  for (const member of members) {
+    const list = byCluster.get(member.cluster_id) ?? [];
+    list.push({ ou: member.ou, weight: member.weight });
+    byCluster.set(member.cluster_id, list);
+  }
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    sortOrder: row.sort_order,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+    serverKnown: row.server_known === 1,
+    serverSyncedAt: row.server_synced_at,
+    origin: originOf(row.origin),
+    members: byCluster.get(row.id) ?? [],
+  }));
+}
+
+/** Record "this row matches the server now" without touching its content. */
+export function markClusterSynced(
+  db: Db,
+  id: string,
+  serverKnown: boolean
+): void {
+  prepared(
+    db,
+    `UPDATE hotel_clusters
+        SET server_known = ?, server_synced_at = updated_at
+      WHERE id = ?`
+  ).run(serverKnown ? 1 : 0, id);
+}
+
+/** Soft-delete without the dialog's checks (the server removed it). */
+export function softDeleteClusterRow(db: Db, id: string, now: string): void {
+  prepared(
+    db,
+    `UPDATE hotel_clusters
+        SET deleted_at = ?, updated_at = ?, server_known = 0,
+            server_synced_at = ?
+      WHERE id = ? AND deleted_at IS NULL`
+  ).run(now, now, now, id);
 }
 
 /**

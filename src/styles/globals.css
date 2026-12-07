@@ -1,0 +1,242 @@
+@import "tailwindcss";
+
+/* Dark mode is a `.dark` class on <html>, set by ThemeModeSync. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Values reproduce the MUI theme this app shipped with
+ * (the old src/theme/settings.ts palette plus MUI's default status colours,
+ * type scale, 4px radius and 8px spacing rhythm), so screens look the same.
+ */
+:root {
+  color-scheme: light;
+  --primary: #0d7d6b;
+  --primary-dark: #095749;
+  --primary-light: #3d9788;
+  --primary-fg: #ffffff;
+  --secondary: #2b6fd4;
+  --secondary-fg: #ffffff;
+  --bg: #f4f6f8;
+  --paper: #ffffff;
+  --fg: #0f1620;
+  --fg-rgb: 15 22 32;
+  --muted: rgb(15 22 32 / 0.6);
+  --disabled: rgb(15 22 32 / 0.38);
+  --line: rgb(15 22 32 / 0.09);
+  /* Input and outlined-button borders (MUI: rgba(0,0,0,.23)). */
+  --outline: rgb(0 0 0 / 0.23);
+  --hover: rgb(0 0 0 / 0.04);
+  --selected: rgb(0 0 0 / 0.08);
+  --disabled-bg: rgb(0 0 0 / 0.12);
+  --error: #d32f2f;
+  --error-fg: #ffffff;
+  --warning: #ed6c02;
+  --warning-fg: #ffffff;
+  --info: #0288d1;
+  --info-fg: #ffffff;
+  --success: #2e7d32;
+  --success-fg: #ffffff;
+  /* Alert surfaces (MUI "standard" variant). */
+  --error-surface: #fdeded;
+  --error-ink: #5f2120;
+  --warning-surface: #fff4e5;
+  --warning-ink: #663c00;
+  --info-surface: #e5f6fd;
+  --info-ink: #014361;
+  --success-surface: #edf7ed;
+  --success-ink: #1e4620;
+  --tooltip-bg: rgb(97 97 97 / 0.92);
+  --backdrop: rgb(0 0 0 / 0.5);
+}
+
+.dark {
+  color-scheme: dark;
+  --primary: #34e0ab;
+  --primary-dark: #249c77;
+  --primary-light: #5ce6bb;
+  --primary-fg: #04140d;
+  --secondary: #5bb0ff;
+  --secondary-fg: rgb(0 0 0 / 0.87);
+  --bg: #0a0d13;
+  --paper: #0f141d;
+  --fg: #eef2f7;
+  --fg-rgb: 238 242 247;
+  --muted: rgb(238 242 247 / 0.6);
+  --disabled: rgb(238 242 247 / 0.5);
+  --line: rgb(238 242 247 / 0.09);
+  --outline: rgb(255 255 255 / 0.23);
+  --hover: rgb(255 255 255 / 0.08);
+  --selected: rgb(255 255 255 / 0.16);
+  --disabled-bg: rgb(255 255 255 / 0.12);
+  --error: #f44336;
+  --error-fg: #ffffff;
+  --warning: #ffa726;
+  --warning-fg: rgb(0 0 0 / 0.87);
+  --info: #29b6f6;
+  --info-fg: rgb(0 0 0 / 0.87);
+  --success: #66bb6a;
+  --success-fg: rgb(0 0 0 / 0.87);
+  --error-surface: #160b0b;
+  --error-ink: #f4c7c7;
+  --warning-surface: #191207;
+  --warning-ink: #ffe2b7;
+  --info-surface: #071318;
+  --info-ink: #b8e7fb;
+  --success-surface: #0c130d;
+  --success-ink: #cce8cd;
+}
+
+@theme inline {
+  --font-sans: "Roboto", "Helvetica", "Arial", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-inter: "Inter", system-ui, sans-serif;
+
+  --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-light: var(--primary-light);
+  --color-primary-fg: var(--primary-fg);
+  --color-secondary: var(--secondary);
+  --color-secondary-fg: var(--secondary-fg);
+  --color-bg: var(--bg);
+  --color-paper: var(--paper);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-disabled: var(--disabled);
+  --color-line: var(--line);
+  --color-outline: var(--outline);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-disabled-bg: var(--disabled-bg);
+  --color-error: var(--error);
+  --color-error-fg: var(--error-fg);
+  --color-warning: var(--warning);
+  --color-warning-fg: var(--warning-fg);
+  --color-info: var(--info);
+  --color-info-fg: var(--info-fg);
+  --color-success: var(--success);
+  --color-success-fg: var(--success-fg);
+  --color-error-surface: var(--error-surface);
+  --color-error-ink: var(--error-ink);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-ink: var(--warning-ink);
+  --color-info-surface: var(--info-surface);
+  --color-info-ink: var(--info-ink);
+  --color-success-surface: var(--success-surface);
+  --color-success-ink: var(--success-ink);
+  --color-tooltip: var(--tooltip-bg);
+  --color-backdrop: var(--backdrop);
+
+  /* MUI typography variants → `text-body2`, `text-caption`, … */
+  --text-body1: 1rem;
+  --text-body1--line-height: 1.5;
+  --text-body1--letter-spacing: 0.00938em;
+  --text-body2: 0.875rem;
+  --text-body2--line-height: 1.43;
+  --text-body2--letter-spacing: 0.01071em;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.66;
+  --text-caption--letter-spacing: 0.03333em;
+  --text-subtitle1: 1rem;
+  --text-subtitle1--line-height: 1.75;
+  --text-subtitle1--letter-spacing: 0.00938em;
+  --text-subtitle2: 0.875rem;
+  --text-subtitle2--line-height: 1.57;
+  --text-subtitle2--letter-spacing: 0.00714em;
+  --text-subtitle2--font-weight: 500;
+  --text-overline: 0.75rem;
+  --text-overline--line-height: 2.66;
+  --text-overline--letter-spacing: 0.08333em;
+  --text-h4: 2.125rem;
+  --text-h4--line-height: 1.235;
+  --text-h4--letter-spacing: 0.00735em;
+  --text-h5: 1.5rem;
+  --text-h5--line-height: 1.334;
+  --text-h6: 1.25rem;
+  --text-h6--line-height: 1.6;
+  --text-h6--letter-spacing: 0.0075em;
+  --text-h6--font-weight: 500;
+  --text-button: 0.875rem;
+  --text-button--line-height: 1.75;
+  --text-button--letter-spacing: 0.02857em;
+  --text-button--font-weight: 500;
+
+  /* MUI elevation shadows used by Paper/Menu/Dialog. */
+  --shadow-e1: 0 2px 1px -1px rgb(0 0 0 / 0.2), 0 1px 1px 0 rgb(0 0 0 / 0.14), 0 1px 3px 0 rgb(0 0 0 / 0.12);
+  --shadow-e2: 0 3px 1px -2px rgb(0 0 0 / 0.2), 0 2px 2px 0 rgb(0 0 0 / 0.14), 0 1px 5px 0 rgb(0 0 0 / 0.12);
+  --shadow-e4: 0 2px 4px -1px rgb(0 0 0 / 0.2), 0 4px 5px 0 rgb(0 0 0 / 0.14), 0 1px 10px 0 rgb(0 0 0 / 0.12);
+  --shadow-e8: 0 5px 5px -3px rgb(0 0 0 / 0.2), 0 8px 10px 1px rgb(0 0 0 / 0.14), 0 3px 14px 2px rgb(0 0 0 / 0.12);
+  --shadow-e24: 0 11px 15px -7px rgb(0 0 0 / 0.2), 0 24px 38px 3px rgb(0 0 0 / 0.14), 0 9px 46px 8px rgb(0 0 0 / 0.12);
+
+  --animate-spin-slow: spin 1.4s linear infinite;
+  --animate-progress: k-progress 1.6s cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
+  --animate-pulse-soft: k-pulse 2s ease-in-out 0.5s infinite;
+
+  @keyframes k-progress {
+    0% { left: -35%; right: 100%; }
+    60% { left: 100%; right: -90%; }
+    100% { left: 100%; right: -90%; }
+  }
+  @keyframes k-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    width: 100%;
+  }
+  /* What MUI's CssBaseline gave us: body1 text on the default background. */
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: 0.00938em;
+    -webkit-font-smoothing: antialiased;
+  }
+  #root {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Borders default to the divider colour, so `border` alone is a hairline. */
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    border-color: var(--line);
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  strong,
+  b {
+    font-weight: 700;
+  }
+}
+
+/* `tint-<n>`-style helper: text-primary at a given alpha without color-mix noise. */
+@utility fg-alpha-* {
+  color: rgb(var(--fg-rgb) / calc(--value(integer) * 1%));
+}
+@utility bg-fg-alpha-* {
+  background-color: rgb(var(--fg-rgb) / calc(--value(integer) * 1%));
+}
+@utility border-fg-alpha-* {
+  border-color: rgb(var(--fg-rgb) / calc(--value(integer) * 1%));
+}
+
+/* MUI's overline variant is upper-case; the theme token can only carry size,
+   line-height and tracking. */
+@layer utilities {
+  .text-overline {
+    text-transform: uppercase;
+  }
+}

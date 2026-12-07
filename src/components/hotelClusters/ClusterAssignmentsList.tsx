@@ -20,15 +20,8 @@
  * error.
  */
 
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import Skeleton from "@mui/material/Skeleton";
-import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import LinkIcon from "@mui/icons-material/Link";
+import { Link as LinkIcon } from "lucide-react";
+import { Alert, Button, Chip, Skeleton, Tooltip, cn } from "@/components/ui";
 import {
   ClusterPositionRefDto,
   HotelClusterDto,
@@ -75,13 +68,10 @@ function PositionLine({ position }: { position: ClusterPositionRefDto }) {
     .filter(Boolean)
     .join(" — ");
   return (
-    <Typography
-      variant="body2"
-      sx={{ color: position.active ? "text.primary" : "text.disabled" }}
-    >
+    <p className={cn("text-body2", position.active ? "text-fg" : "text-disabled")}>
       {label}
       {!position.active && " (inactive)"}
-    </Typography>
+    </p>
   );
 }
 
@@ -110,21 +100,21 @@ export default function ClusterAssignmentsList({
   }
   if (state === "loading" || assignments === null) {
     return (
-      <Stack spacing={1}>
+      <div className="flex flex-col gap-2">
         <Skeleton variant="text" width="45%" />
         <Skeleton variant="text" width="60%" />
         <Skeleton variant="text" width="50%" />
-      </Stack>
+      </div>
     );
   }
 
   if (assignments.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary">
+      <p className="text-body2 text-muted">
         No positions assigned yet. Open the Positions grid at any member hotel
         and pick this cluster in the Cluster column — the position then appears
         in every hotel below.
-      </Typography>
+      </p>
     );
   }
 
@@ -155,33 +145,27 @@ export default function ClusterAssignmentsList({
   const groupList = [...groups.values()];
 
   return (
-    <Stack spacing={2}>
+    <div className="flex flex-col gap-4">
       {groupList.length > 0 && (
-        <Box>
-          <Typography variant="overline" color="text.secondary">
+        <div>
+          <span className="block text-overline uppercase text-muted">
             Cluster positions
-          </Typography>
-          <Stack spacing={1.25} sx={{ pl: 0.5 }}>
+          </span>
+          <div className="flex flex-col gap-2.5 pl-1">
             {groupList.map((group) => {
               const held = new Set(group.rows.map((row) => row.ou));
               const missing = [...memberOus].filter((ou) => !held.has(ou));
               return (
-                <Box key={group.linkId}>
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{ alignItems: "center", flexWrap: "wrap" }}
-                  >
+                <div key={group.linkId}>
+                  <div className="flex flex-wrap items-center gap-x-2">
                     <Tooltip title="One person held by several hotels — editing this position in any of them updates all of them.">
-                      <LinkIcon sx={{ fontSize: 16, color: "text.secondary" }} />
+                      <span className="inline-flex text-muted">
+                        <LinkIcon size={16} />
+                      </span>
                     </Tooltip>
                     <PositionLine position={group.lead} />
-                  </Stack>
-                  <Stack
-                    direction="row"
-                    spacing={0.5}
-                    sx={{ pl: 3, pt: 0.25, flexWrap: "wrap", gap: 0.5 }}
-                  >
+                  </div>
+                  <div className="flex flex-wrap gap-x-2 gap-y-1 pl-6 pt-0.5">
                     {group.rows.map((row) => (
                       <Chip
                         key={row.positionId}
@@ -205,22 +189,22 @@ export default function ClusterAssignmentsList({
                         />
                       </Tooltip>
                     ))}
-                  </Stack>
-                </Box>
+                  </div>
+                </div>
               );
             })}
-          </Stack>
-        </Box>
+          </div>
+        </div>
       )}
 
       {unlinked.length > 0 && (
-        <Box>
+        <div>
           <Tooltip title="These carry the cluster assignment but are not part of a shared position, so edits do not travel between hotels. Link one into an existing cluster position to join them up.">
-            <Typography variant="overline" color="text.secondary">
+            <span className="block text-overline uppercase text-muted">
               Not linked
-            </Typography>
+            </span>
           </Tooltip>
-          <Stack spacing={0.5} sx={{ pl: 0.5 }}>
+          <div className="flex flex-col gap-1 pl-1">
             {unlinked.map((position) => {
               // Only offer a group this hotel does not already hold — linking a
               // second row of the same hotel into one group would create the
@@ -235,15 +219,13 @@ export default function ClusterAssignmentsList({
               );
               const target = match ?? candidates[0];
               return (
-                <Stack
+                <div
                   key={position.positionId}
-                  direction="row"
-                  spacing={1}
-                  sx={{ alignItems: "center", flexWrap: "wrap" }}
+                  className="flex flex-wrap items-center gap-x-2"
                 >
-                  <Typography variant="caption" color="text.secondary">
+                  <span className="text-caption text-muted">
                     {hotelName(position.ou)}:
-                  </Typography>
+                  </span>
                   <PositionLine position={position} />
                   {!memberOus.has(position.ou) && (
                     <Tooltip title="This hotel is not in the cluster, so the position gets multiplier ×1 until it is added (or the position is reassigned).">
@@ -256,26 +238,24 @@ export default function ClusterAssignmentsList({
                         target.lead.title?.trim() || "the cluster position"
                       }” — this row joins that shared position and takes its values.`}
                     >
-                      <span>
-                        <Button
-                          size="small"
-                          startIcon={<LinkIcon />}
-                          disabled={adopting === position.positionId}
-                          onClick={() => onAdopt(position, target.linkId)}
-                        >
-                          {adopting === position.positionId
-                            ? "Linking…"
-                            : "Link into group"}
-                        </Button>
-                      </span>
+                      <Button
+                        size="small"
+                        startIcon={<LinkIcon />}
+                        disabled={adopting === position.positionId}
+                        onClick={() => onAdopt(position, target.linkId)}
+                      >
+                        {adopting === position.positionId
+                          ? "Linking…"
+                          : "Link into group"}
+                      </Button>
                     </Tooltip>
                   )}
-                </Stack>
+                </div>
               );
             })}
-          </Stack>
-        </Box>
+          </div>
+        </div>
       )}
-    </Stack>
+    </div>
   );
 }

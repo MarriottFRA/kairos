@@ -2,176 +2,128 @@ import React, { Suspense, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import authService, { brokerErrorCode, describeBrokerError } from '../services/auth';
 import { useAuthStatus } from '../hooks/useAuthStatus';
+import { ArrowLeft, CircleCheck, Hourglass, Lock, LogIn, Shield, UserPlus } from 'lucide-react';
 import {
   Alert,
-  Box,
   Button,
-  Card,
   CardContent,
-  Stack,
-  TextField,
-  Typography,
   CircularProgress,
-  useMediaQuery,
-  Link,
   Divider,
-  alpha,
-} from '@mui/material';
-import { styled, useTheme } from '@mui/material/styles';
-import LoginIcon from '@mui/icons-material/Login';
-import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
-import LockRoundedIcon from '@mui/icons-material/LockRounded';
-import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import InputAdornment from '@mui/material/InputAdornment';
-import IconButton from '@mui/material/IconButton';
+  IconButton,
+  InputAdornment,
+  Link,
+  TextField,
+  cn,
+  iconSize,
+  type IconButtonProps,
+  type TextFieldProps,
+} from '@/components/ui';
 import KairosMark from '../components/KairosMark';
 import AccountPortalActions from '../components/account/AccountPortalActions';
 import AccountPortalPanel from '../components/account/AccountPortalPanel';
 // [AUTH-DEBUG] temporary sign-in tracing — delete with main/auth/authDebug.ts
 import AuthDebugToggle from '../components/AuthDebugToggle';
+import './authScene.css';
 
 // Styled Components — Kairos teal aesthetic (lightweight, no WebGL / liquid orbs)
-const PageRoot = styled('div')(({ theme }) => ({
-  minHeight: '100vh',
-  position: 'relative',
-  overflow: 'hidden',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+function PageRoot({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_top_left,#eef4f3_0%,#f4f6f8_45%,#f4f6f8_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,#10202a_0%,#0a0d13_45%,#0a0d13_100%)]">
+      {children}
+    </div>
+  );
+}
 
-  background: theme.palette.mode === 'dark'
-    ? `radial-gradient(ellipse at top left, #10202a 0%, #0a0d13 45%, #0a0d13 100%)`
-    : `radial-gradient(ellipse at top left, #eef4f3 0%, #f4f6f8 45%, #f4f6f8 100%)`,
-}));
+function HolographicCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="auth-card auth-card--lift relative box-border w-full max-w-[480px] overflow-visible rounded-[24px] border border-solid border-primary/14 bg-white/90 text-fg backdrop-blur-[20px] backdrop-saturate-[140%] dark:border-primary/18 dark:bg-[#0f141d]/82">
+      {children}
+    </div>
+  );
+}
 
-const HolographicCard = styled(Card)(({ theme }) => ({
-  width: '100%',
-  maxWidth: 480,
-  borderRadius: 24,
-  position: 'relative',
-  overflow: 'visible',
-  backdropFilter: 'blur(20px) saturate(140%)',
-  background: theme.palette.mode === 'dark'
-    ? alpha('#0f141d', 0.82)
-    : alpha('#ffffff', 0.9),
-  border: `1px solid ${alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.18 : 0.14)}`,
-  boxShadow: theme.palette.mode === 'dark'
-    ? `0 40px 90px -30px rgba(0,0,0,0.6), inset 0 1px 0 ${alpha('#ffffff', 0.06)}`
-    : `0 40px 90px -30px ${alpha(theme.palette.primary.main, 0.18)}, inset 0 1px 0 ${alpha('#ffffff', 0.9)}`,
-  transition: 'all 0.4s cubic-bezier(0.23, 1, 0.32, 1)',
+interface SceneButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  startIcon?: React.ReactNode;
+}
 
-  '&:hover': {
-    transform: 'translateY(-3px)',
-    boxShadow: theme.palette.mode === 'dark'
-      ? `0 50px 110px -30px rgba(0,0,0,0.7)`
-      : `0 50px 110px -30px ${alpha(theme.palette.primary.main, 0.26)}`,
-  },
-}));
+const SCENE_BUTTON_BASE =
+  'relative box-border inline-flex w-full min-w-16 cursor-pointer select-none items-center justify-center font-sans font-semibold leading-[1.75] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:cursor-default';
 
-const PremiumButton = styled(Button)(({ theme }) => ({
-  borderRadius: 12,
-  textTransform: 'none',
-  fontWeight: 600,
-  fontSize: '1rem',
-  letterSpacing: 0.2,
-  padding: '14px 32px',
-  position: 'relative',
-  overflow: 'hidden',
-  background: theme.palette.primary.main,
-  color: theme.palette.primary.contrastText,
-  boxShadow: `0 10px 34px -14px ${alpha(theme.palette.primary.main, 0.9)}`,
-  transition: 'all 0.2s ease',
+function SceneButtonContent({ startIcon, children }: Pick<SceneButtonProps, 'startIcon' | 'children'>) {
+  return (
+    <>
+      {startIcon ? (
+        <span className="-ml-1 mr-2 inline-flex shrink-0 items-center [&>svg]:size-[22px]">{startIcon}</span>
+      ) : null}
+      {children}
+    </>
+  );
+}
 
-  '&:hover': {
-    background: theme.palette.primary.main,
-    filter: 'brightness(1.06)',
-    transform: 'translateY(-1px)',
-  },
+function PremiumButton({ startIcon, className, children, ...rest }: SceneButtonProps) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        SCENE_BUTTON_BASE,
+        'auth-premium-button overflow-hidden rounded-xl bg-primary px-8 py-[14px] text-[1rem] tracking-[0.2px] text-primary-fg transition-all duration-200 ease-[ease] hover:-translate-y-px hover:brightness-[1.06] active:translate-y-0 disabled:opacity-65',
+        className
+      )}
+      {...rest}
+    >
+      <SceneButtonContent startIcon={startIcon}>{children}</SceneButtonContent>
+    </button>
+  );
+}
 
-  '&:active': {
-    transform: 'translateY(0)',
-  },
+function SecondaryButton({ startIcon, className, children, ...rest }: SceneButtonProps) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        SCENE_BUTTON_BASE,
+        'rounded-[18px] border border-solid border-primary/20 bg-primary/8 px-7 py-[14px] text-[0.95rem] tracking-[0.3px] text-primary backdrop-blur-[10px] transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-px hover:border-primary/30 hover:bg-primary/12 disabled:text-black/26 dark:disabled:text-white/30',
+        className
+      )}
+      {...rest}
+    >
+      <SceneButtonContent startIcon={startIcon}>{children}</SceneButtonContent>
+    </button>
+  );
+}
 
-  '&.Mui-disabled': {
-    background: theme.palette.primary.main,
-    color: theme.palette.primary.contrastText,
-    opacity: 0.65,
-  },
-}));
+// The field's box is the element marked [data-field-box]; its outline is the
+// <fieldset> inside it. Hover and focus borders are left to the field itself.
+function StyledTextField({ className, ...props }: TextFieldProps) {
+  return (
+    <TextField
+      className={cn(
+        '[&_[data-field-box]]:rounded-2xl [&_[data-field-box]]:bg-black/3 [&_[data-field-box]]:transition-all [&_[data-field-box]]:duration-300 dark:[&_[data-field-box]]:bg-white/5',
+        '[&_[data-field-box]:hover]:bg-black/5 dark:[&_[data-field-box]:hover]:bg-white/8',
+        '[&_[data-field-box]:focus-within]:bg-white [&_[data-field-box]:focus-within]:ring-3 [&_[data-field-box]:focus-within]:ring-primary/10 dark:[&_[data-field-box]:focus-within]:bg-white/8',
+        '[&_fieldset]:border-line [&_label]:font-medium',
+        className
+      )}
+      {...props}
+    />
+  );
+}
 
-const SecondaryButton = styled(Button)(({ theme }) => ({
-  borderRadius: 18,
-  textTransform: 'none',
-  fontWeight: 600,
-  fontSize: '0.95rem',
-  letterSpacing: 0.3,
-  padding: '14px 28px',
-  position: 'relative',
-  background: alpha(theme.palette.primary.main, 0.08),
-  border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
-  backdropFilter: 'blur(10px)',
-  transition: 'all 0.3s cubic-bezier(0.23, 1, 0.32, 1)',
-
-  '&:hover': {
-    background: alpha(theme.palette.primary.main, 0.12),
-    borderColor: alpha(theme.palette.primary.main, 0.3),
-    transform: 'translateY(-1px)',
-  },
-}));
-
-const StyledTextField = styled(TextField)(({ theme }) => ({
-  '& .MuiOutlinedInput-root': {
-    borderRadius: 16,
-    backgroundColor: theme.palette.mode === 'dark'
-      ? alpha('#ffffff', 0.05)
-      : alpha('#000000', 0.03),
-    transition: 'all 0.3s ease',
-
-    '&:hover': {
-      backgroundColor: theme.palette.mode === 'dark'
-        ? alpha('#ffffff', 0.08)
-        : alpha('#000000', 0.05),
-    },
-
-    '&.Mui-focused': {
-      backgroundColor: theme.palette.mode === 'dark'
-        ? alpha('#ffffff', 0.08)
-        : '#ffffff',
-      boxShadow: `0 0 0 3px ${alpha(theme.palette.primary.main, 0.1)}`,
-    },
-  },
-
-  '& .MuiOutlinedInput-notchedOutline': {
-    borderColor: alpha(theme.palette.divider, 0.1),
-  },
-
-  '& .MuiInputLabel-root': {
-    fontWeight: 500,
-  },
-}));
-
-const BackButton = styled(IconButton)(({ theme }) => ({
-  position: 'absolute',
-  top: 20,
-  left: 20,
-  backgroundColor: alpha(theme.palette.background.paper, 0.1),
-  backdropFilter: 'blur(10px)',
-  border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-  transition: 'all 0.3s',
-
-  '&:hover': {
-    backgroundColor: alpha(theme.palette.background.paper, 0.2),
-    transform: 'translateX(-4px)',
-  },
-}));
+function BackButton({ className, ...props }: IconButtonProps) {
+  return (
+    <IconButton
+      className={cn(
+        'absolute left-5 top-5 border border-solid border-fg-alpha-20 bg-paper/10 backdrop-blur-[10px] transition-all duration-300 hover:-translate-x-1 hover:bg-paper/20',
+        className
+      )}
+      {...props}
+    />
+  );
+}
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const theme = useTheme();
 
   // The verified company email arrives from the Microsoft entrance on the landing
   // page (router state). If we're here without it (deep link / browser back), we
@@ -314,95 +266,51 @@ const Login: React.FC = () => {
     <PageRoot>
       {/* Back button */}
       <BackButton onClick={() => navigate('/')} aria-label="Go back">
-        <ArrowBackIcon />
+        <ArrowLeft size={iconSize.medium} />
       </BackButton>
-      <Box sx={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 480, px: 2 }}>
-        <HolographicCard elevation={0}>
-          <CardContent sx={{ p: 5 }}>
-            <Stack
-              spacing={2}
-              sx={{
-                alignItems: "center",
-                mb: 4
-              }}>
+      <div className="relative z-[1] w-full max-w-[480px] px-4">
+        <HolographicCard>
+          <CardContent className="p-10">
+            <div className="mb-8 flex flex-col items-center gap-4">
               <KairosMark
                 size={56}
-                accent={theme.palette.primary.main}
-                ring={alpha(theme.palette.text.primary, 0.16)}
+                accent="var(--primary)"
+                ring="color-mix(in srgb, var(--fg) 16%, transparent)"
               />
-              <Typography
-                variant="h4"
-                sx={{
-                  fontWeight: 800,
-                  fontSize: '2.2rem',
-                  lineHeight: 1.1,
-                  background: theme.palette.mode === 'dark'
-                    ? `linear-gradient(135deg, #ffffff, ${theme.palette.primary.main})`
-                    : `linear-gradient(135deg, #0f1620, ${theme.palette.primary.main})`,
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
-              >
+              <h4 className="bg-[linear-gradient(135deg,#0f1620,var(--primary))] bg-clip-text text-[2.2rem] font-extrabold leading-[1.1] tracking-[0.00735em] [-webkit-text-fill-color:transparent] dark:bg-[linear-gradient(135deg,#ffffff,var(--primary))]">
                 Welcome Back
-              </Typography>
-            </Stack>
+              </h4>
+            </div>
 
-            <Box sx={{ textAlign: 'center', mb: 4 }}>
-              <Typography
-                variant="body1"
-                sx={{
-                  color: theme.palette.text.secondary,
-                  opacity: 0.9,
-                  fontSize: '1.05rem',
-                  fontWeight: 500,
-                }}
-              >
+            <div className="mb-8 text-center">
+              <p className="text-[1.05rem] font-medium leading-normal tracking-[0.00938em] text-muted opacity-90">
                 Sign in to continue
-              </Typography>
-            </Box>
+              </p>
+            </div>
 
             {showContinueSession && (
-              <Box sx={{ mb: 3 }}>
+              <div className="mb-6">
                 <PremiumButton
-                  fullWidth
-                  size="large"
                   onClick={handleContinueSession}
-                  startIcon={<ShieldRoundedIcon />}
+                  startIcon={<Shield />}
                 >
                   Continue session
                 </PremiumButton>
                 {authStatus.lastUserEmail && (
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      display: 'block',
-                      textAlign: 'center',
-                      mt: 1,
-                      color: theme.palette.text.secondary,
-                    }}
-                  >
+                  <span className="mt-2 block text-center text-caption text-muted">
                     Resume as {authStatus.lastUserEmail}
-                  </Typography>
+                  </span>
                 )}
-                <Divider sx={{ my: 2, fontSize: '0.8rem', color: theme.palette.text.secondary }}>
+                <Divider className="my-4 text-[0.8rem] text-muted">
                   or sign in
                 </Divider>
-              </Box>
+              </div>
             )}
 
             {error && (
               <Alert
                 severity="error"
-                sx={{
-                  mb: 3,
-                  borderRadius: 4,
-                  background: alpha('#ef4444', 0.08),
-                  border: `1px solid ${alpha('#ef4444', 0.2)}`,
-                  backdropFilter: 'blur(10px)',
-                  '& .MuiAlert-icon': {
-                    color: '#ef4444',
-                  },
-                }}
+                className="mb-6 rounded-2xl border border-solid border-[#ef4444]/20 bg-[#ef4444]/8 backdrop-blur-[10px] [&>div:first-child]:text-[#ef4444]"
                 onClose={() => {
                   setError('');
                   setErrorIsAccountRelated(false);
@@ -410,9 +318,9 @@ const Login: React.FC = () => {
               >
                 {error}
                 {errorIsAccountRelated && (
-                  <Box sx={{ mt: 1.5 }}>
+                  <div className="mt-3">
                     <AccountPortalActions label="Sort this out in the portal" dense />
-                  </Box>
+                  </div>
                 )}
               </Alert>
             )}
@@ -420,7 +328,7 @@ const Login: React.FC = () => {
             {info && (
               <Alert
                 severity="info"
-                sx={{ mb: 3, borderRadius: 4, backdropFilter: 'blur(10px)' }}
+                className="mb-6 rounded-2xl backdrop-blur-[10px]"
                 onClose={() => setInfo('')}
               >
                 {info}
@@ -436,155 +344,113 @@ const Login: React.FC = () => {
                 title="Finish setting up on Atlas"
                 message={pendingMsg}
                 actionLabel="Open Atlas portal"
-                icon={<HourglassTopRoundedIcon sx={{ color: '#ffffff', fontSize: 32 }} />}
+                icon={<Hourglass size={32} color="#ffffff" />}
                 accent={['#f59e0b', '#f97316']}
               >
-                <Button
-                  fullWidth
-                  onClick={() => navigate('/')}
-                  sx={{ color: theme.palette.text.secondary }}
-                >
-                  Back to Welcome
-                </Button>
+                <div className="w-full text-muted">
+                  <Button
+                    fullWidth
+                    color="inherit"
+                    onClick={() => navigate('/')}
+                  >
+                    Back to Welcome
+                  </Button>
+                </div>
               </AccountPortalPanel>)
             ) : !msVerified ? (
               // Fallback entrance: reached /login without a verified email (deep
               // link / back). Verify the company Microsoft account in place first.
-              (<Stack spacing={3}>
-                <Typography
-                  variant="body2"
-                  sx={{ textAlign: 'center', color: theme.palette.text.secondary }}
-                >
+              (<div className="flex flex-col gap-6">
+                <p className="text-center text-body2 text-muted">
                   Verify your company Marriott SSO account to continue.
-                </Typography>
+                </p>
                 <PremiumButton
-                  fullWidth
-                  size="large"
                   onClick={handleMicrosoftVerify}
                   disabled={msVerifying}
                   startIcon={
                     msVerifying ? (
                       <CircularProgress size={20} color="inherit" />
                     ) : (
-                      <LoginIcon />
+                      <LogIn />
                     )
                   }
                 >
                   {msVerifying ? 'Verifying with Marriott SSO…' : 'Sign in with Marriott SSO'}
                 </PremiumButton>
                 <SecondaryButton
-                  fullWidth
-                  size="large"
-                  startIcon={<PersonAddAltRoundedIcon />}
+                  startIcon={<UserPlus />}
                   onClick={() => navigate('/register')}
                   disabled={msVerifying}
                 >
                   Request New Account
                 </SecondaryButton>
-              </Stack>)
+              </div>)
             ) : (
               <form onSubmit={handleSubmit}>
-                <Stack spacing={3}>
+                <div className="flex flex-col gap-6">
                   <StyledTextField
                     fullWidth
                     label="Email"
                     type="email"
                     value={email}
-                    slotProps={{
-                      input: {
-                        readOnly: true,
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <CheckCircleRoundedIcon
-                              fontSize="small"
-                              sx={{ color: '#10b981' }}
-                            />
-                          </InputAdornment>
-                        ),
-                      },
-                    }}
+                    readOnly
+                    endAdornment={
+                      <InputAdornment position="end">
+                        <CircleCheck size={iconSize.small} color="#10b981" />
+                      </InputAdornment>
+                    }
                     helperText="Verified via Marriott SSO"
                     autoComplete="email"
                   />
 
-                  <Box sx={{ textAlign: 'center', mt: -1 }}>
+                  <div className="text-center">
                     <Link
                       component="button"
                       type="button"
-                      variant="caption"
+                      color="textSecondary"
+                      underline="hover"
                       onClick={handleUseDifferentAccount}
                       disabled={isLoading}
-                      sx={{
-                        color: theme.palette.text.secondary,
-                        textDecoration: 'none',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        opacity: isLoading ? 0.5 : 1,
-                        '&:hover': { textDecoration: 'underline' },
-                      }}
+                      className={cn('text-caption font-semibold', isLoading && 'opacity-50')}
                     >
                       Not you? Sign in as a different account
                     </Link>
-                  </Box>
+                  </div>
 
                   <PremiumButton
-                    fullWidth
-                    size="large"
                     type="submit"
                     startIcon={
                       isLoading ? (
                         <CircularProgress size={20} color="inherit" />
                       ) : (
-                        <LoginIcon />
+                        <LogIn />
                       )
                     }
                     disabled={isLoading}
                   >
                     {isLoading ? 'Signing in…' : 'Continue'}
                   </PremiumButton>
-                </Stack>
+                </div>
               </form>
             )}
 
-            <Divider sx={{ my: 3, opacity: 0.2 }} />
+            <Divider className="my-6 opacity-20" />
 
-            <Stack spacing={2}>
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{
-                  alignItems: "center",
-                  justifyContent: "center",
-                  opacity: 0.8
-                }}>
-                <LockRoundedIcon fontSize="small" sx={{ color: theme.palette.text.secondary }} />
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: theme.palette.text.secondary,
-                    fontWeight: 600,
-                    letterSpacing: 0.3,
-                  }}
-                >
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center justify-center gap-2 opacity-80">
+                <Lock size={iconSize.small} className="text-muted" />
+                <span className="text-caption font-semibold tracking-[0.3px] text-muted">
                   Marriott SSO • Device-linked authentication
-                </Typography>
-              </Stack>
+                </span>
+              </div>
 
-              <Typography
-                variant="caption"
-                align="center"
-                sx={{
-                  color: theme.palette.text.secondary,
-                  opacity: 0.6,
-                  mt: 1,
-                }}
-              >
+              <span className="text-center text-caption text-muted opacity-60">
                 Made by EMEA FR&A
-              </Typography>
-            </Stack>
+              </span>
+            </div>
           </CardContent>
         </HolographicCard>
-      </Box>
+      </div>
       {/* [AUTH-DEBUG] temporary sign-in tracing toggle (discreet corner dot) */}
       <AuthDebugToggle />
     </PageRoot>

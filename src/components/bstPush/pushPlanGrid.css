@@ -1,0 +1,37 @@
+/*
+ * Push plan grid: cell, header and row states.
+ *
+ * Row tints are background-image gradients, not background-color, so they
+ * composite over the grid's own opaque pinned-cell backgrounds.
+ */
+.kgrid.push-plan-grid { border-radius: 8px; }
+.push-plan-grid .bst-cell--num {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.8125rem;
+}
+.push-plan-grid .bst-cell--total { font-weight: 600; }
+.push-plan-grid .bst-cell--inert { color: var(--disabled); }
+/*
+ * A guard (allocation row / locked cell) kept the push away from this
+ * cell, or is clearing it — either way the Kairos value does not land.
+ */
+.push-plan-grid .bst-cell--guarded {
+  color: var(--disabled);
+  font-style: italic;
+}
+.push-plan-grid .bst-head--inert .kgrid-header-title {
+  color: var(--disabled);
+  font-weight: 400;
+}
+.push-plan-grid .bst-row--problem,
+.push-plan-grid .bst-row--problem .kgrid-pin {
+  background-image: linear-gradient(color-mix(in srgb, var(--error) 6%, transparent) 0 0);
+}
+/*
+ * A row that is not in the BST and has nothing to push should not
+ * call attention to itself — every cell fades, chip included.
+ */
+.push-plan-grid .bst-row--muted {
+  color: var(--disabled);
+  opacity: 0.75;
+}

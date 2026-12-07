@@ -1,7 +1,7 @@
 /**
  * ClusterDialog — create / edit / duplicate a hotel cluster.
  *
- * Name (required, unique) + a multi-hotel Autocomplete (type-ahead over the
+ * Name (required, unique) + a multi-hotel Combobox (type-ahead over the
  * user's hotels, checkbox rows like the hotel switcher) + the per-hotel
  * weights editor (equal split until touched — see ClusterMembersEditor).
  * Save gating: name present + unique, ≥1 hotel, every weight in (0, 1].
@@ -10,21 +10,19 @@
  */
 
 import { useEffect, useState } from "react";
-import Alert from "@mui/material/Alert";
-import Autocomplete from "@mui/material/Autocomplete";
-import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import Divider from "@mui/material/Divider";
-import ListItemText from "@mui/material/ListItemText";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
-import CheckBoxIcon from "@mui/icons-material/CheckBox";
-import CheckBoxOutlineBlankIcon from "@mui/icons-material/CheckBoxOutlineBlank";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Combobox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  ListItemText,
+  TextField,
+} from "@/components/ui";
 import {
   HotelClusterDto,
   HotelClusterInput,
@@ -53,9 +51,6 @@ export interface ClusterDialogProps {
   onClose: () => void;
   onSave: (input: HotelClusterInput) => void;
 }
-
-const uncheckedIcon = <CheckBoxOutlineBlankIcon fontSize="small" />;
-const checkedIcon = <CheckBoxIcon fontSize="small" />;
 
 export default function ClusterDialog({
   open,
@@ -92,7 +87,7 @@ export default function ClusterDialog({
     .map((member) => hotelByOu.get(member.ou))
     .filter((hotel): hotel is Hotel => !!hotel);
   // A member hotel the user can no longer see must survive an unrelated edit —
-  // it stays in `members` but cannot be rendered as an Autocomplete option.
+  // it stays in `members` but cannot be rendered as a Combobox option.
   const unknownMembers = members.filter((member) => !hotelByOu.has(member.ou));
 
   const handleHotelsChange = (picked: Hotel[]) => {
@@ -144,7 +139,7 @@ export default function ClusterDialog({
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
-        <Stack spacing={2.5} sx={{ mt: 1 }}>
+        <div className="mt-2 flex flex-col gap-5">
           <TextField
             label="Name"
             value={name}
@@ -158,47 +153,41 @@ export default function ClusterDialog({
             autoFocus
           />
 
-          <Autocomplete
+          <Combobox
             multiple
             options={hotels}
             value={selected}
-            onChange={(_e, picked) => handleHotelsChange(picked)}
+            onChange={(picked) => handleHotelsChange(picked)}
             disableCloseOnSelect
             getOptionLabel={(hotel) => hotel.hotel_name}
+            getOptionKey={(hotel) => hotel.ou}
             isOptionEqualToValue={(a, b) => a.ou === b.ou}
-            filterOptions={(options, state) => {
-              const query = state.inputValue.trim().toLowerCase();
+            filterOptions={(options, input) => {
+              const query = (typeof input === "string" ? input : input.inputValue)
+                .trim()
+                .toLowerCase();
               if (!query) return options;
               return options.filter((hotel) =>
                 `${hotel.ou} ${hotel.hotel_name}`.toLowerCase().includes(query)
               );
             }}
-            renderOption={(props, hotel, { selected: isSelected }) => {
-              const { key, ...rest } = props as { key?: string } & Record<
-                string,
-                unknown
-              >;
-              return (
-                <li key={key ?? hotel.ou} {...rest}>
-                  <Checkbox
-                    icon={uncheckedIcon}
-                    checkedIcon={checkedIcon}
-                    checked={isSelected}
-                    sx={{ mr: 1 }}
-                  />
-                  <ListItemText primary={hotel.hotel_name} secondary={hotel.ou} />
-                </li>
-              );
-            }}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label="Hotels"
-                size="small"
-                error={membersError}
-                helperText="Hotels that share this cluster's people."
-              />
+            renderOption={(hotel, { selected: isSelected }) => (
+              <>
+                {/* Display only: the option row itself takes the click. */}
+                <Checkbox
+                  size="small"
+                  checked={isSelected}
+                  readOnly
+                  tabIndex={-1}
+                  className="pointer-events-none mr-2"
+                />
+                <ListItemText primary={hotel.hotel_name} secondary={hotel.ou} />
+              </>
             )}
+            label="Hotels"
+            size="small"
+            error={membersError}
+            helperText="Hotels that share this cluster's people."
           />
 
           {unknownMembers.length > 0 && (
@@ -221,9 +210,7 @@ export default function ClusterDialog({
           {members.length > 0 && (
             <>
               <Divider>
-                <Typography variant="overline" color="text.secondary">
-                  Weights
-                </Typography>
+                <span className="text-overline uppercase text-muted">Weights</span>
               </Divider>
               <ClusterMembersEditor
                 members={members}
@@ -241,7 +228,7 @@ export default function ClusterDialog({
               update their multipliers immediately.
             </Alert>
           )}
-        </Stack>
+        </div>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>

@@ -1,0 +1,37 @@
+/*
+ * Landing scene — entrance animations and the "opening workspace" exit.
+ * The palette (--bg, --text, --accent, …) is set inline on .landing-root by
+ * landing.tsx from sceneVars(mode).
+ */
+
+@keyframes kUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes kFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.landing-root {
+  color: var(--text);
+  background: var(--bg);
+  transition: opacity .5s ease, transform .5s ease;
+  opacity: 1;
+  transform: none;
+}
+
+/* Signed in: the whole shell fades and eases up a touch on the way out. */
+.landing-root[data-leaving] {
+  opacity: 0;
+  transform: scale(1.015);
+}
+
+.landing-up {
+  animation: kUp .9s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.landing-fade {
+  animation: kFade .7s ease both;
+}

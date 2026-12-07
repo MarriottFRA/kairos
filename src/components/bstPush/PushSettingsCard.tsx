@@ -13,20 +13,18 @@
  */
 
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import {
-  Box,
   Button,
   Collapse,
   Divider,
   FormControlLabel,
   Paper,
-  Stack,
   Switch,
   ToggleButton,
   ToggleButtonGroup,
-  Typography,
-} from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+  cn,
+} from "@/components/ui";
 
 import {
   BstPushOptions,
@@ -70,25 +68,16 @@ function GuardControl({
   onChange: (mode: GuardMode) => void;
 }) {
   return (
-    <Box>
-      <Stack
-        direction="row"
-        spacing={1.5}
-        sx={{
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          rowGap: 0.75,
-        }}
-      >
-        <Box sx={{ flex: "1 1 280px", minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+        <div className="min-w-0 flex-[1_1_280px]">
+          <p className="text-body2 font-semibold">
             {title}
-          </Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          </p>
+          <span className="text-caption text-muted">
             {description}
-          </Typography>
-        </Box>
+          </span>
+        </div>
         <ToggleButtonGroup
           exclusive
           size="small"
@@ -98,34 +87,32 @@ function GuardControl({
             if (next) onChange(next);
           }}
         >
-          {/* Native `title` rather than a Tooltip wrapper: the group injects
-              its selection props into direct children, and a Tooltip in
-              between would swallow them. */}
+          {/* Native `title` rather than a Tooltip wrapper: the group joins
+              its direct children into one control, and a wrapper in between
+              would break that. */}
           {GUARD_MODES.map((mode) => (
             <ToggleButton
               key={mode}
               value={mode}
               title={GUARD_MODE_META[mode].hint}
-              sx={{ textTransform: "none", px: 1.25, py: 0.375, fontSize: "0.75rem" }}
+              className="px-2.5 py-[3px] text-[0.75rem] leading-[1.75] normal-case"
             >
               {GUARD_MODE_META[mode].label}
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
-      </Stack>
+      </div>
       {consequence && (
-        <Typography
-          variant="caption"
-          sx={{
-            display: "block",
-            mt: 0.25,
-            color: value === "skip" ? "text.secondary" : "warning.main",
-          }}
+        <span
+          className={cn(
+            "mt-0.5 block text-caption",
+            value === "skip" ? "text-muted" : "text-warning"
+          )}
         >
           {consequence}
-        </Typography>
+        </span>
       )}
-    </Box>
+    </div>
   );
 }
 
@@ -182,39 +169,30 @@ export default function PushSettingsCard({
         : "Locked month cells are zeroed in every replaced or cleared month, replacing locked formulas with 0.";
 
   return (
-    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          rowGap: 1,
-        }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+    <Paper variant="outlined" className="rounded-lg p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h6 className="text-subtitle2 font-bold">
             Push settings
-          </Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          </h6>
+          <span className="text-caption text-muted">
             {summary}
-          </Typography>
-        </Box>
+          </span>
+        </div>
         <Button
           size="small"
           startIcon={
-            <ExpandMoreIcon sx={{ transform: open ? "rotate(180deg)" : "none" }} />
+            <ChevronDown className={open ? "rotate-180" : undefined} />
           }
           onClick={() => setOpen((current) => !current)}
-          sx={{ textTransform: "none" }}
+          className="normal-case"
         >
           {open ? "Hide settings" : "Change settings"}
         </Button>
-      </Stack>
+      </div>
 
       <Collapse in={open} unmountOnExit>
-        <Stack spacing={1.25} sx={{ mt: 1.25 }}>
+        <div className="mt-2.5 flex flex-col gap-2.5">
           <GuardControl
             title="Allocation rows"
             description={
@@ -241,7 +219,7 @@ export default function PushSettingsCard({
 
           <Divider />
 
-          <Box>
+          <div>
             <FormControlLabel
               control={
                 <Switch
@@ -254,13 +232,13 @@ export default function PushSettingsCard({
                 />
               }
               label={
-                <Typography variant="body2">
+                <span className="text-body2">
                   Back up the file before writing
-                </Typography>
+                </span>
               }
             />
             <FormControlLabel
-              sx={{ display: "flex", mt: 0.5 }}
+              className="mt-1 flex"
               control={
                 <Switch
                   size="small"
@@ -275,26 +253,23 @@ export default function PushSettingsCard({
                 />
               }
               label={
-                <Typography variant="body2">
+                <span className="text-body2">
                   Skip unused combos — write no values to rows Kairos holds no
                   data for, instead of overwriting them with zeroes
-                </Typography>
+                </span>
               }
             />
             {options.skipUnusedCombos && clearPrefixes.length > 0 && (
-              <Typography
-                variant="caption"
-                sx={{ display: "block", pl: 4.75, color: "warning.main" }}
-              >
+              <span className="block pl-[38px] text-caption text-warning">
                 Heads up: the clear rules ({clearPrefixes.join(", ")}
                 {clearExcludes.length > 0 ? `, except ${clearExcludes.join(", ")}` : ""}) still run
                 — a skipped row whose account they match is still zeroed in
                 replaced or cleared months, unless the guards above leave it
                 alone.
-              </Typography>
+              </span>
             )}
-          </Box>
-        </Stack>
+          </div>
+        </div>
       </Collapse>
     </Paper>
   );

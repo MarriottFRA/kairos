@@ -18,7 +18,7 @@ import {
   POSITIONS_VALUE_TABLES_SQL,
 } from "../../positions/schema";
 import { MANUAL_INPUT_TABLES_SQL } from "../../manualInput/schema";
-import { HOTEL_CLUSTERS_SQL } from "../../hotelClusters/schema";
+import { applyHotelClustersV13 } from "../../hotelClusters/schema";
 import { KAIROS_SYNC_TABLES_SQL } from "../schema";
 import { ShadowRow, ensureSyncState, loadShadowMap, shadowKey, writeShadow } from "../repo";
 import { collectLocalEntities, WriteScope } from "../collect";
@@ -41,7 +41,7 @@ const LIMITS = {
 function makeStores(): { localDb: Db; secureDb: Db } {
   const localDb = new Database(":memory:");
   localDb.exec(POSITIONS_STRUCTURE_TABLES_SQL);
-  localDb.exec(HOTEL_CLUSTERS_SQL);
+  applyHotelClustersV13(localDb);
   const secureDb = new Database(":memory:");
   secureDb.exec(POSITIONS_VALUE_TABLES_SQL);
   secureDb.exec(MANUAL_INPUT_TABLES_SQL);

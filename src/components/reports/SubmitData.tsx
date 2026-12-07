@@ -17,9 +17,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowRight, ChevronDown, ChevronUp, RefreshCw, Send } from "lucide-react";
 import {
   Alert,
-  Box,
   Button,
   Chip,
   CircularProgress,
@@ -30,20 +30,11 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
-  FormControl,
-  FormHelperText,
-  InputLabel,
   MenuItem,
   Paper,
   Select,
-  Stack,
-  Typography,
-} from "@mui/material";
-import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+  iconSize,
+} from "@/components/ui";
 import type { ScenarioDto } from "../../shared/positions/ipc";
 import { SECURE_DB_LOCKED } from "../../shared/positions/ipc";
 import { resolvePlanningScenario } from "../../shared/positions/scenarioResolve";
@@ -219,95 +210,74 @@ export default function SubmitData({ ou, hotelName, budgetYear }: SubmitDataProp
   const canSubmit = Boolean(ou && scenarioId && yearOpen && preview && !previewing && !sending);
 
   return (
-    <Box sx={{ maxWidth: 760, pt: 1 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 2 }}>
-        <SendOutlinedIcon color="primary" />
-        <Box>
-          <Typography variant="h6" component="h1">
-            Submit data
-          </Typography>
-          {hotelName && (
-            <Typography variant="body2" color="text.secondary">
-              {hotelName}
-            </Typography>
-          )}
-        </Box>
-      </Stack>
+    <div className="max-w-[760px] pt-2">
+      <div className="mb-4 flex items-center gap-3">
+        <Send size={iconSize.medium} className="shrink-0 text-primary" />
+        <div>
+          <h1 className="text-h6">Submit data</h1>
+          {hotelName && <p className="text-body2 text-muted">{hotelName}</p>}
+        </div>
+      </div>
 
       {/* ── The choice ── */}
-      <Paper variant="outlined" sx={{ p: 2.5, mb: 2 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Paper variant="outlined" className="mb-4 p-5">
+        <p className="mb-4 text-body2 text-muted">
           Sends the plan's staffing data — every active position with its contract, pay inputs and
           calculated heads, FTE and hours, plus the manual input and buyout rows. Names and employee
           numbers never leave the hotel. Money by account is not included; the ledger carries that.
-        </Typography>
+        </p>
         {/* Source → destination: the plan goes INTO the submission. */}
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={1.5}
-          sx={{ alignItems: { xs: "stretch", sm: "flex-start" } }}
-        >
-          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
-            <InputLabel id="submit-plan">Plan</InputLabel>
-            <Select
-              labelId="submit-plan"
-              id="submit-plan-select"
-              label="Plan"
-              value={scenarioId}
-              onChange={(e) => setScenarioId(String(e.target.value))}
-              displayEmpty={scenarios.length === 0}
-            >
-              {scenarios.length === 0 && (
-                <MenuItem value="" disabled>
-                  No plans for {year}
-                </MenuItem>
-              )}
-              {scenarios.map((s) => (
-                <MenuItem key={s.id} value={s.id}>
-                  {s.label}
-                </MenuItem>
-              ))}
-            </Select>
-            <FormHelperText>The plan whose data is sent</FormHelperText>
-          </FormControl>
-
-          <Box
-            aria-hidden
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "text.secondary",
-              height: { sm: 40 },
-              transform: { xs: "rotate(90deg)", sm: "none" },
-            }}
+        <div className="flex flex-col items-stretch gap-3 min-[600px]:flex-row min-[600px]:items-start">
+          <Select
+            size="small"
+            className="min-w-0 flex-1"
+            id="submit-plan-select"
+            label="Plan"
+            value={scenarioId}
+            onChange={(e) => setScenarioId(String(e.target.value))}
+            displayEmpty={scenarios.length === 0}
+            helperText="The plan whose data is sent"
           >
-            <ArrowForwardIcon />
-          </Box>
+            {scenarios.length === 0 && (
+              <MenuItem value="" disabled>
+                No plans for {year}
+              </MenuItem>
+            )}
+            {scenarios.map((s) => (
+              <MenuItem key={s.id} value={s.id}>
+                {s.label}
+              </MenuItem>
+            ))}
+          </Select>
 
-          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
-            <InputLabel id="submit-slot">Submission</InputLabel>
-            <Select
-              labelId="submit-slot"
-              id="submit-slot-select"
-              label="Submission"
-              value={slot}
-              onChange={(e) => setSlot(String(e.target.value))}
-              renderValue={(value) => `${SLOT_LABELS[value] ?? value} ${year}`}
-            >
-              {SUBMISSION_SLOTS.map((s) => (
-                <MenuItem key={s} value={s} disabled={!enabledSlots.has(s)}>
-                  {SLOT_LABELS[s] ?? s} {year} ({submissionTag(s, year)})
-                  {!enabledSlots.has(s) ? " — not open yet" : ""}
-                </MenuItem>
-              ))}
-            </Select>
-            <FormHelperText>Year {year} comes from the budget year in the top bar</FormHelperText>
-          </FormControl>
-        </Stack>
+          <div
+            aria-hidden
+            className="flex rotate-90 items-center justify-center text-muted min-[600px]:h-10 min-[600px]:rotate-0"
+          >
+            <ArrowRight size={iconSize.medium} />
+          </div>
+
+          <Select
+            size="small"
+            className="min-w-0 flex-1"
+            id="submit-slot-select"
+            label="Submission"
+            value={slot}
+            onChange={(e) => setSlot(String(e.target.value))}
+            renderValue={(value) => `${SLOT_LABELS[value] ?? value} ${year}`}
+            helperText={`Year ${year} comes from the budget year in the top bar`}
+          >
+            {SUBMISSION_SLOTS.map((s) => (
+              <MenuItem key={s} value={s} disabled={!enabledSlots.has(s)}>
+                {SLOT_LABELS[s] ?? s} {year} ({submissionTag(s, year)})
+                {!enabledSlots.has(s) ? " — not open yet" : ""}
+              </MenuItem>
+            ))}
+          </Select>
+        </div>
 
         {!yearOpen && (
-          <Alert severity="info" sx={{ mt: 2 }}>
+          <Alert severity="info" className="mt-4">
             Submissions for {year} are not open yet. To submit{" "}
             {ENABLED_SUBMISSION_YEARS.join(" or ")}, switch the budget year in the top bar.
           </Alert>
@@ -315,66 +285,62 @@ export default function SubmitData({ ou, hotelName, budgetYear }: SubmitDataProp
       </Paper>
 
       {/* ── What would go ── */}
-      <Paper variant="outlined" sx={{ p: 2.5, mb: 2 }}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1.5 }}>
-          <Typography variant="subtitle1" sx={{ flex: 1 }}>
-            What will be sent
-          </Typography>
+      <Paper variant="outlined" className="mb-4 p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <h6 className="flex-1 text-subtitle1">What will be sent</h6>
           {previewing && <CircularProgress size={18} />}
-          <Button size="small" startIcon={<RefreshIcon />} onClick={loadPreview} disabled={!scenarioId || previewing}>
+          <Button size="small" startIcon={<RefreshCw />} onClick={loadPreview} disabled={!scenarioId || previewing}>
             Rebuild
           </Button>
-        </Stack>
+        </div>
 
         {previewError && (
-          <Alert severity="error" sx={{ mb: 1.5 }}>
+          <Alert severity="error" className="mb-3">
             {previewError}
           </Alert>
         )}
 
         {!scenarioId && !previewError && (
-          <Typography variant="body2" color="text.secondary">
-            Choose a plan to see what it would submit.
-          </Typography>
+          <p className="text-body2 text-muted">Choose a plan to see what it would submit.</p>
         )}
 
         {preview && header && (
           <>
-            <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1, mb: 1.5 }}>
+            <div className="mb-3 flex flex-wrap gap-2">
               <Chip label={`${tag} · ${scenario?.label ?? "plan"}`} color="primary" variant="outlined" />
               <Chip label={`${preview.counts.positions} positions`} />
               <Chip label={`${preview.counts.manualRows} manual rows`} />
               <Chip label={`${preview.counts.buyoutRows} buyout rows`} />
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
+            </div>
+            <p className="text-body2 text-muted">
               Contract week {fmt(header.contract_week)} h · effective week {fmt(header.effective_week, 4)} h ·
               full-timer {fmt(header.full_time_hours_year, 0)} h a year · calculated {when(String(header.engine_computed_at ?? ""))}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
+            </p>
+            <p className="text-body2 text-muted">
               Heads at December {fmt(sumColumn(preview, "calc_heads_year"), 0)} · FTE {fmt(sumColumn(preview, "calc_fte_year"))} ·
               hours {fmt(sumColumn(preview, "calc_hours_total_year"), 0)}
-            </Typography>
+            </p>
 
             {preview.warnings.length > 0 && (
-              <Stack spacing={1} sx={{ mt: 1.5 }}>
+              <div className="mt-3 flex flex-col gap-2">
                 {preview.warnings.map((w) => (
                   <Alert key={`${w.code}|${w.message}`} severity="warning">
                     {w.message}
                   </Alert>
                 ))}
-              </Stack>
+              </div>
             )}
 
             <Button
               size="small"
-              sx={{ mt: 1.5 }}
+              className="mt-3"
               onClick={() => setColumnsOpen((open) => !open)}
-              endIcon={columnsOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+              endIcon={columnsOpen ? <ChevronUp /> : <ChevronDown />}
             >
               Columns
             </Button>
             <Collapse in={columnsOpen}>
-              <Stack spacing={1} sx={{ mt: 1 }}>
+              <div className="mt-2 flex flex-col gap-2">
                 {(
                   [
                     ["Submission", preview.payload.submission],
@@ -383,61 +349,59 @@ export default function SubmitData({ ou, hotelName, budgetYear }: SubmitDataProp
                     ["Buyout rows", preview.payload.buyoutRows],
                   ] as const
                 ).map(([label, table]) => (
-                  <Box key={label}>
-                    <Typography variant="caption" color="text.secondary">
+                  <div key={label}>
+                    <span className="text-caption text-muted">
                       {label} — {table.rows.length} rows × {table.columns.length} columns
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontFamily: "monospace", fontSize: 12, wordBreak: "break-word" }}>
+                    </span>
+                    <p className="font-[monospace] text-[12px] leading-[1.43] tracking-[0.01071em] [word-break:break-word]">
                       {table.columns.join(", ")}
-                    </Typography>
-                  </Box>
+                    </p>
+                  </div>
                 ))}
-              </Stack>
+              </div>
             </Collapse>
           </>
         )}
       </Paper>
 
       {/* ── Send ── */}
-      <Paper variant="outlined" sx={{ p: 2.5 }}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-          <Box sx={{ flex: 1 }}>
+      <Paper variant="outlined" className="p-5">
+        <div className="flex items-center gap-4">
+          <div className="flex-1">
             {statusError ? (
-              <Typography variant="body2" color="text.secondary">
+              <p className="text-body2 text-muted">
                 Submission status unavailable: {statusError}
-              </Typography>
+              </p>
             ) : status === null ? (
-              <Typography variant="body2" color="text.secondary">
-                Checking what has been submitted…
-              </Typography>
+              <p className="text-body2 text-muted">Checking what has been submitted…</p>
             ) : current ? (
-              <Typography variant="body2" color="text.secondary">
+              <p className="text-body2 text-muted">
                 {tag} last submitted {when(current.submittedAt)} by {current.submittedBy || "unknown"}
                 {current.scenarioLabel ? ` from "${current.scenarioLabel}"` : ""}. Submitting again replaces it.
-              </Typography>
+              </p>
             ) : (
-              <Typography variant="body2" color="text.secondary">
+              <p className="text-body2 text-muted">
                 {tag} has not been submitted for this hotel yet.
-              </Typography>
+              </p>
             )}
-          </Box>
+          </div>
           <Button
             variant="contained"
-            startIcon={sending ? <CircularProgress size={16} color="inherit" /> : <SendOutlinedIcon />}
+            startIcon={sending ? <CircularProgress size={16} color="inherit" /> : <Send />}
             disabled={!canSubmit}
             onClick={() => setConfirmOpen(true)}
           >
             {sending ? "Submitting…" : "Submit"}
           </Button>
-        </Stack>
+        </div>
 
         {sendError && (
-          <Alert severity="error" sx={{ mt: 1.5 }}>
+          <Alert severity="error" className="mt-3">
             {sendError}
           </Alert>
         )}
         {receipt && (
-          <Alert severity="success" sx={{ mt: 1.5 }}>
+          <Alert severity="success" className="mt-3">
             {receipt.replaced ? "Replaced" : "Submitted"} {submissionTag(receipt.slot, receipt.year)} at {when(receipt.receivedAt)}
             {receipt.submittedBy ? ` as ${receipt.submittedBy}` : ""} — {receipt.counts.positions} positions,{" "}
             {receipt.counts.manualRows} manual rows, {receipt.counts.buyoutRows} buyout rows received.
@@ -445,11 +409,11 @@ export default function SubmitData({ ou, hotelName, budgetYear }: SubmitDataProp
         )}
       </Paper>
 
-      <Divider sx={{ my: 2 }} />
-      <Typography variant="caption" color="text.secondary">
+      <Divider className="my-4" />
+      <span className="text-caption text-muted">
         If the plan's results are out of date, submitting calculates it first — the same as Recalculate on
         the Results page.
-      </Typography>
+      </span>
 
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
         <DialogTitle>Submit {tag}?</DialogTitle>
@@ -467,7 +431,7 @@ export default function SubmitData({ ou, hotelName, budgetYear }: SubmitDataProp
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 }
 

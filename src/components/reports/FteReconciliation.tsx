@@ -11,9 +11,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Box, Button, Chip, CircularProgress, Stack, Tooltip } from "@mui/material";
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
-import { DataGridPremium, GridColDef, GridColumnGroupingModel } from "@mui/x-data-grid-premium";
+import { Download } from "lucide-react";
+import { Alert, Button, Chip, CircularProgress, Tooltip } from "@/components/ui";
+import { KGrid } from "@/components/kgrid";
+import type { GridColDef, GridColumnGroupingModel } from "@/components/kgrid";
+import "./reportGrids.css";
 import type { ScenarioDto } from "../../shared/positions/ipc";
 import type { FteReconciliationCells, FteReconciliationResponse } from "../../shared/reports/fteReconciliation";
 import type { Format } from "../../shared/reports/types";
@@ -63,6 +65,12 @@ const ALL_COLUMNS = [...GRID_COLUMNS, ...ACCOUNT_COLUMNS, VARIANCE_COLUMN];
 const groupKeyOf = (index: number, label: string) => `${String(index).padStart(3, "0")}|${label}`;
 const groupLabelOf = (key: string) => key.slice(key.indexOf("|") + 1);
 
+/**
+ * The grid groups on a column, so the group key needs one — never shown: the
+ * grouping column prints its label.
+ */
+const HIDDEN_COLUMNS = { groupKey: false };
+
 export default function FteReconciliation({ ou, scenario, hotelName, onError, onNotice }: FteReconciliationProps) {
   const [data, setData] = useState<FteReconciliationResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -104,6 +112,7 @@ export default function FteReconciliation({ ou, scenario, hotelName, onError, on
 
   const columns = useMemo<GridColDef<GridRow>[]>(
     () => [
+      { field: "groupKey", headerName: "Department group", hideable: false },
       { field: "name", headerName: "Department", width: 280 },
       ...ALL_COLUMNS.map(
         (column): GridColDef<GridRow> => ({
@@ -136,6 +145,10 @@ export default function FteReconciliation({ ou, scenario, hotelName, onError, on
   );
 
   const aggregationModel = useMemo(() => Object.fromEntries(ALL_COLUMNS.map((c) => [c.field, "sum"] as const)), []);
+  const initialState = useMemo(
+    () => ({ aggregation: { model: aggregationModel }, columns: { columnVisibilityModel: HIDDEN_COLUMNS } }),
+    [aggregationModel]
+  );
 
   const handleExport = useCallback(() => {
     setExporting(true);
@@ -158,19 +171,19 @@ export default function FteReconciliation({ ou, scenario, hotelName, onError, on
   }, [data]);
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1.5, flexWrap: "wrap", rowGap: 1 }}>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button
           variant="outlined"
           size="small"
-          startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <FileDownloadOutlinedIcon />}
+          startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <Download />}
           onClick={handleExport}
           disabled={!data || exporting}
-          sx={{ height: 36 }}
+          className="h-9"
         >
           Export reconciliation
         </Button>
-        <Stack direction="row" spacing={1} sx={{ ml: "auto", alignItems: "center" }}>
+        <div className="ml-auto flex items-center gap-2">
           {data?.weeklyHours && (
             <Tooltip
               title={
@@ -183,7 +196,7 @@ export default function FteReconciliation({ ou, scenario, hotelName, onError, on
                 variant="outlined"
                 color={data.weeklyHours.origin === "derived" || data.weeklyHours.origin === "setup" ? "warning" : "default"}
                 label={`${data.weeklyHours.value.toFixed(2)}h effective week · ${Math.round(data.fteHoursYear)} hrs per FTE`}
-                sx={{ height: 28, fontWeight: 600 }}
+                className="h-7 font-semibold"
               />
             </Tooltip>
           )}
@@ -193,42 +206,43 @@ export default function FteReconciliation({ ou, scenario, hotelName, onError, on
               variant="outlined"
               color={data.run.stale ? "warning" : "success"}
               label={data.run.stale ? "Results out of date — the positions changed since the last calculation" : `Calculated ${new Date(data.run.computedAt).toLocaleString()}`}
-              sx={{ height: 28, fontWeight: 600 }}
+              className="h-7 font-semibold"
             />
           ) : (
             data && (
-              <Chip size="small" variant="outlined" color="warning" label="Never calculated — the account side is empty" sx={{ height: 28, fontWeight: 600 }} />
+              <Chip size="small" variant="outlined" color="warning" label="Never calculated — the account side is empty" className="h-7 font-semibold" />
             )
           )}
-        </Stack>
-      </Stack>
+        </div>
+      </div>
 
       {warnings.length > 0 && (
-        <Stack direction="row" spacing={0.5} sx={{ mb: 1, flexWrap: "wrap", rowGap: 0.5 }}>
+        <div className="mb-2 flex flex-wrap gap-1">
           {warnings.map(([code, message]) => (
             <Tooltip key={code} title={message}>
               <Chip size="small" color="warning" variant="outlined" label={code.toLowerCase().replace(/_/g, " ")} />
             </Tooltip>
           ))}
-        </Stack>
+        </div>
       )}
 
-      <Alert severity="info" sx={{ mb: 2 }}>
+      <Alert severity="info" className="mb-4">
         The grid side is each position's contract-derived FTE × count × cluster share. The account side is what every report reads:
         manager heads (A988101 / A988113) as they are, plus staff hours (excl. overtime, manager and buyout hours) ÷ the standard
         work week × 52. Buyout Labour is on neither side.
       </Alert>
 
       {data && data.unmappedDepartments.length > 0 && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" className="mb-4">
           {data.unmappedDepartments.length === 1
             ? `Department ${data.unmappedDepartments[0]} has no group in the mapping tables and is listed under "Unmapped departments".`
             : `Departments ${data.unmappedDepartments.join(", ")} have no group in the mapping tables and are listed under "Unmapped departments".`}
         </Alert>
       )}
 
-      <Box sx={{ flex: 1, minHeight: 0 }}>
-        <DataGridPremium
+      <div className="min-h-0 flex-1">
+        <KGrid
+          className="fte-grid"
           rows={rows}
           columns={columns}
           columnGroupingModel={columnGroupingModel}
@@ -240,20 +254,14 @@ export default function FteReconciliation({ ou, scenario, hotelName, onError, on
             valueFormatter: (value: unknown) => groupLabelOf(String(value ?? "")),
           }}
           defaultGroupingExpansionDepth={-1}
-          initialState={{ aggregation: { model: aggregationModel } }}
+          initialState={initialState}
           aggregationModel={aggregationModel}
           disableRowSelectionOnClick
           disableColumnMenu
           rowHeight={32}
           columnHeaderHeight={36}
-          sx={{
-            borderRadius: 2,
-            "& .fte-cell--num": { fontFamily: "'IBM Plex Mono', monospace", fontSize: "0.8125rem" },
-            "& .fte-cell--diff": { color: "warning.main", fontWeight: 600 },
-            "& .MuiDataGrid-columnHeader--filledGroup .MuiDataGrid-columnHeaderTitleContainer": { fontWeight: 700 },
-          }}
         />
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }

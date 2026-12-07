@@ -14,11 +14,7 @@
  * an alarm would teach people to ignore the one that is.
  */
 
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Button from "@mui/material/Button";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
+import { Alert, AlertTitle, Button } from "@/components/ui";
 import { Lease } from "../../shared/kairosSync/protocol";
 
 export interface LeaseBannerProps {
@@ -40,7 +36,7 @@ export default function LeaseBanner({
   const exclusive = lease.mode === "EXCLUSIVE";
 
   return (
-    <Alert severity={exclusive ? "warning" : "info"} sx={{ mt: 2 }}>
+    <Alert severity={exclusive ? "warning" : "info"} className="mt-4">
       <AlertTitle>
         {mine
           ? exclusive
@@ -51,22 +47,22 @@ export default function LeaseBanner({
             : "Support is looking at this plan"}
       </AlertTitle>
 
-      <Typography variant="body2">
+      <p className="text-body2">
         {lease.adminEmail}
         {lease.ticketRef ? ` · ${lease.ticketRef}` : ""} · until{" "}
         {formatUntil(lease.expiresAt)}.
-      </Typography>
+      </p>
 
-      <Typography variant="body2" sx={{ mt: 0.5 }}>
+      <p className="text-body2 mt-1">
         {exclusive
           ? mine
             ? "Nobody at the hotel can edit or publish while you hold this. Release it as soon as you are done."
             : "You cannot edit or publish this plan until it is released. Nothing you have already saved on this machine is lost."
           : "Nothing about your access has changed — this is recorded so that reading your data is never anonymous."}
-      </Typography>
+      </p>
 
       {mine && (onExtend || onRelease) && (
-        <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+        <div className="flex gap-2 mt-3">
           {onExtend && (
             <Button size="small" disabled={busy} onClick={onExtend}>
               Extend
@@ -77,7 +73,7 @@ export default function LeaseBanner({
               Release
             </Button>
           )}
-        </Stack>
+        </div>
       )}
     </Alert>
   );

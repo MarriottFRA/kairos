@@ -14,7 +14,7 @@ import {
   POSITIONS_VALUE_TABLES_SQL,
 } from "../../positions/schema";
 import { MANUAL_INPUT_TABLES_SQL } from "../../manualInput/schema";
-import { HOTEL_CLUSTERS_SQL } from "../../hotelClusters/schema";
+import { applyHotelClustersV13 } from "../../hotelClusters/schema";
 import { KAIROS_SYNC_TABLES_SQL } from "../schema";
 import { contentHash } from "../hash";
 import { ShadowRow, shadowKey } from "../repo";
@@ -46,7 +46,7 @@ function makeStores(): { localDb: Db; secureDb: Db } {
   localDb.exec(POSITIONS_STRUCTURE_TABLES_SQL);
   // The collector stamps positions with their effective cluster ratio, which
   // reads the cluster definitions out of the plaintext store.
-  localDb.exec(HOTEL_CLUSTERS_SQL);
+  applyHotelClustersV13(localDb);
 
   const secureDb = new Database(":memory:");
   secureDb.exec(POSITIONS_VALUE_TABLES_SQL);

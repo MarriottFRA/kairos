@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import {
   Button,
   Checkbox,
@@ -15,19 +16,14 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControl,
   FormControlLabel,
   IconButton,
-  InputLabel,
   ListSubheader,
   MenuItem,
   Select,
-  Stack,
   Tooltip,
-  Typography,
-} from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+  iconSize,
+} from "@/components/ui";
 import {
   BstOffset,
   BucketLabelInput,
@@ -104,66 +100,65 @@ export default function ColumnConfigDialog({
     <Dialog open={open} onClose={onCancel} maxWidth="xs" fullWidth>
       <DialogTitle>Columns</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        <p className="mb-3 text-body2 text-muted">
           The budget column follows the source toggle. Add what to set beside it: the next or the final
           set of twelve columns in the pulled BST, or another scenario read as its own plan.
-        </Typography>
-        <Stack spacing={1.25}>
+        </p>
+        <div className="flex flex-col gap-2.5">
           {draft.compares.map((ref, index) => {
             const key = keyOf(ref);
             const missing = ref.kind === "scenario" && !others.some((s) => s.id === ref.scenarioId);
             return (
-              <Stack key={`${key}-${index}`} direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                <FormControl size="small" fullWidth error={missing}>
-                  <InputLabel id={`cmp-${index}`}>{`Comparison ${index + 1}`}</InputLabel>
-                  <Select
-                    labelId={`cmp-${index}`}
-                    label={`Comparison ${index + 1}`}
-                    value={missing ? "" : key}
-                    onChange={(event) => {
-                      const next = refOf(String(event.target.value));
-                      if (next) setCompare(index, next);
-                    }}
-                  >
-                    <ListSubheader>BST offsets</ListSubheader>
-                    {OFFSETS.map((offset) => {
-                      const candidate: CompareRef = { kind: "bst", offset };
-                      return (
-                        <MenuItem key={offset} value={keyOf(candidate)} disabled={isTaken(candidate, index)}>
-                          {`Offset ${offset} — ${bstOffsetLabel(offset, buckets)} (set ${bucketIndexOf(offset)})`}
-                        </MenuItem>
-                      );
-                    })}
-                    {others.length > 0 && <ListSubheader>Scenarios</ListSubheader>}
-                    {others.map((s) => {
-                      const candidate: CompareRef = { kind: "scenario", scenarioId: s.id };
-                      return (
-                        <MenuItem key={s.id} value={keyOf(candidate)} disabled={isTaken(candidate, index)}>
-                          {`${s.label} ${s.year}`}
-                        </MenuItem>
-                      );
-                    })}
-                  </Select>
-                </FormControl>
+              <div key={`${key}-${index}`} className="flex items-center gap-2">
+                <Select
+                  size="small"
+                  fullWidth
+                  error={missing}
+                  label={`Comparison ${index + 1}`}
+                  value={missing ? "" : key}
+                  onChange={(event) => {
+                    const next = refOf(String(event.target.value));
+                    if (next) setCompare(index, next);
+                  }}
+                >
+                  <ListSubheader>BST offsets</ListSubheader>
+                  {OFFSETS.map((offset) => {
+                    const candidate: CompareRef = { kind: "bst", offset };
+                    return (
+                      <MenuItem key={offset} value={keyOf(candidate)} disabled={isTaken(candidate, index)}>
+                        {`Offset ${offset} — ${bstOffsetLabel(offset, buckets)} (set ${bucketIndexOf(offset)})`}
+                      </MenuItem>
+                    );
+                  })}
+                  {others.length > 0 && <ListSubheader>Scenarios</ListSubheader>}
+                  {others.map((s) => {
+                    const candidate: CompareRef = { kind: "scenario", scenarioId: s.id };
+                    return (
+                      <MenuItem key={s.id} value={keyOf(candidate)} disabled={isTaken(candidate, index)}>
+                        {`${s.label} ${s.year}`}
+                      </MenuItem>
+                    );
+                  })}
+                </Select>
                 <Tooltip title="Remove">
                   <IconButton size="small" onClick={() => removeCompare(index)} aria-label="Remove comparison">
-                    <DeleteOutlineIcon fontSize="small" />
+                    <Trash2 size={iconSize.small} />
                   </IconButton>
                 </Tooltip>
-              </Stack>
+              </div>
             );
           })}
           <Button
             size="small"
-            startIcon={<AddIcon />}
+            startIcon={<Plus />}
             onClick={addCompare}
             disabled={!canAdd}
-            sx={{ alignSelf: "flex-start" }}
+            className="self-start"
           >
             Add comparison
           </Button>
-        </Stack>
-        <Stack sx={{ mt: 1.5 }}>
+        </div>
+        <div className="mt-3 flex flex-col">
           <FormControlLabel
             control={
               <Checkbox
@@ -184,7 +179,7 @@ export default function ColumnConfigDialog({
             }
             label="Show the difference as a percentage"
           />
-        </Stack>
+        </div>
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel}>Cancel</Button>

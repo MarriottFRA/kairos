@@ -13,20 +13,17 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Box from "@mui/material/Box";
-import Stack from "@mui/material/Stack";
-import Button from "@mui/material/Button";
-import Alert from "@mui/material/Alert";
-import Snackbar from "@mui/material/Snackbar";
-import CircularProgress from "@mui/material/CircularProgress";
-import TextField from "@mui/material/TextField";
-import InputAdornment from "@mui/material/InputAdornment";
-import Typography from "@mui/material/Typography";
-import IconButton from "@mui/material/IconButton";
-import AddIcon from "@mui/icons-material/Add";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import SearchIcon from "@mui/icons-material/Search";
-import ClearIcon from "@mui/icons-material/Clear";
+import { Plus, RefreshCw, Search, X } from "lucide-react";
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  IconButton,
+  InputAdornment,
+  TextField,
+  iconSize,
+  toast,
+} from "@/components/ui";
 import { useSelectedHotel } from "../../store/settings";
 import {
   KpiDriver,
@@ -45,7 +42,8 @@ import { getCurrentBudgetImport } from "../../services/budgetImportService";
 import KpiDriverCard from "../../components/kpiDrivers/KpiDriverCard";
 import KpiDriverDialog from "../../components/kpiDrivers/KpiDriverDialog";
 
-type Toast = { severity: "success" | "error" | "info"; message: string } | null;
+/** Page notices stay up five seconds, as the snackbar they replace did. */
+const TOAST = { duration: 5000 } as const;
 
 type DialogState = {
   open: boolean;
@@ -84,7 +82,6 @@ export default function KpiDrivers() {
     driver: null,
     duplicate: false,
   });
-  const [toast, setToast] = useState<Toast>(null);
 
   // Who is creating drivers — recorded on save.
   useEffect(() => {
@@ -119,7 +116,7 @@ export default function KpiDrivers() {
       })
       .catch((error) => {
         if (!cancelled)
-          setToast({ severity: "error", message: (error as Error).message });
+          toast.error((error as Error).message, TOAST);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -145,9 +142,9 @@ export default function KpiDrivers() {
         const result = await saveKpiDriver(ou, input, userEmail);
         setItems(result);
         setDialog({ open: false, driver: null, duplicate: false });
-        setToast({ severity: "success", message: "KPI driver saved." });
+        toast.success("KPI driver saved.", TOAST);
       } catch (error) {
-        setToast({ severity: "error", message: (error as Error).message });
+        toast.error((error as Error).message, TOAST);
       } finally {
         setSaving(false);
       }
@@ -163,9 +160,9 @@ export default function KpiDrivers() {
       try {
         const result = await deleteKpiDriver(ou, item.driver.id as KpiDriverId);
         setItems(result);
-        setToast({ severity: "success", message: "KPI driver deleted." });
+        toast.success("KPI driver deleted.", TOAST);
       } catch (error) {
-        setToast({ severity: "error", message: (error as Error).message });
+        toast.error((error as Error).message, TOAST);
       } finally {
         setBusy(false);
       }
@@ -180,9 +177,9 @@ export default function KpiDrivers() {
       try {
         const result = await recalcKpiDrivers(ou, driverId);
         setItems(result);
-        setToast({ severity: "success", message: "Recalculated from budget." });
+        toast.success("Recalculated from budget.", TOAST);
       } catch (error) {
-        setToast({ severity: "error", message: (error as Error).message });
+        toast.error((error as Error).message, TOAST);
       } finally {
         setBusy(false);
       }
@@ -220,15 +217,11 @@ export default function KpiDrivers() {
   );
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ alignItems: "center", flexWrap: "wrap" }}
-      >
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-x-4">
         <Button
           variant="contained"
-          startIcon={<AddIcon />}
+          startIcon={<Plus />}
           onClick={openNew}
           disabled={!ou}
         >
@@ -236,7 +229,7 @@ export default function KpiDrivers() {
         </Button>
         <Button
           variant="outlined"
-          startIcon={<RefreshIcon />}
+          startIcon={<RefreshCw />}
           onClick={() => recalc(undefined)}
           disabled={!ou || busy}
         >
@@ -248,26 +241,24 @@ export default function KpiDrivers() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           disabled={!ou}
-          sx={{ minWidth: 240 }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-              endAdornment: search ? (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setSearch("")}>
-                    <ClearIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ) : undefined,
-            },
-          }}
+          className="min-w-[240px]"
+          startAdornment={
+            <InputAdornment position="start">
+              <Search size={iconSize.small} />
+            </InputAdornment>
+          }
+          endAdornment={
+            search ? (
+              <InputAdornment position="end">
+                <IconButton size="small" onClick={() => setSearch("")}>
+                  <X size={iconSize.small} />
+                </IconButton>
+              </InputAdornment>
+            ) : undefined
+          }
         />
         {(loading || busy) && <CircularProgress size={20} />}
-      </Stack>
+      </div>
 
       {!ou && (
         <Alert severity="info">
@@ -276,21 +267,17 @@ export default function KpiDrivers() {
       )}
 
       {ou && builtins.length > 0 && (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-          <Typography variant="overline" color="text.secondary">
-            Built-in
-          </Typography>
+        <div className="flex flex-col gap-2">
+          <span className="text-overline uppercase text-muted">Built-in</span>
           {builtins.map(renderCard)}
-        </Box>
+        </div>
       )}
 
       {ou && userDrivers.length > 0 && (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-          <Typography variant="overline" color="text.secondary">
-            Your drivers
-          </Typography>
+        <div className="flex flex-col gap-2">
+          <span className="text-overline uppercase text-muted">Your drivers</span>
           {userDrivers.map(renderCard)}
-        </Box>
+        </div>
       )}
 
       {ou && !loading && items.length === 0 && (
@@ -310,19 +297,6 @@ export default function KpiDrivers() {
         onClose={closeDialog}
         onSave={handleSave}
       />
-
-      <Snackbar
-        open={!!toast}
-        autoHideDuration={5000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        {toast ? (
-          <Alert severity={toast.severity} onClose={() => setToast(null)}>
-            {toast.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
-    </Box>
+    </div>
   );
 }

@@ -22,18 +22,18 @@
  * question; the individual behind it is not the question.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
-import Divider from "@mui/material/Divider";
-import Drawer from "@mui/material/Drawer";
-import IconButton from "@mui/material/IconButton";
-import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import CloseIcon from "@mui/icons-material/Close";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { X } from "lucide-react";
+import {
+  Chip,
+  CircularProgress,
+  Divider,
+  IconButton,
+  Sheet,
+  Tooltip,
+  cn,
+  iconSize,
+} from "@/components/ui";
 import { OutputLineDto, OutputValueKind } from "../../shared/positions/ipc";
 import { loadOutputLines } from "../../services/outputsService";
 import { MONTH_SHORT, ResultRow, ResultSelection } from "./ResultsGrid";
@@ -57,6 +57,19 @@ export interface ResultsInspectorProps {
   ou: string;
   scenarioId: string;
   onClose: () => void;
+}
+
+/** Whether a CSS media query matches right now, re-rendering when that flips. */
+function useMediaQuery(query: string): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", onChange);
+      return () => list.removeEventListener("change", onChange);
+    },
+    [query]
+  );
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
 }
 
 /** A one-line explanation of a non-engine line, from its stored detail blob. */
@@ -185,88 +198,58 @@ export default function ResultsInspector({
   const linesTotal = lines.reduce((sum, line) => sum + valueOf(line), 0);
 
   const panel = (
-    <Box
-      sx={
+    <div
+      className={
         overlay
-          ? {
-              // Slid in over the grid: it owns its own edge and padding, since
-              // there is no sibling column to sit beside.
-              width: INSPECTOR_WIDTH,
-              maxWidth: "100vw",
-              height: "100%",
-              display: "flex",
-              flexDirection: "column",
-              minHeight: 0,
-              p: 2,
-            }
-          : {
-              width: INSPECTOR_WIDTH,
-              flexShrink: 0,
-              display: "flex",
-              flexDirection: "column",
-              minHeight: 0,
-              borderLeft: 1,
-              borderColor: "divider",
-              pl: 2,
-              ml: 2,
-            }
+          ? // Slid in over the grid: it owns its own edge and padding, since
+            // there is no sibling column to sit beside.
+            "flex h-full min-h-0 max-w-[100vw] flex-col p-4"
+          : "ml-4 flex min-h-0 shrink-0 flex-col border-l border-line pl-4"
       }
+      style={{ width: INSPECTOR_WIDTH }}
     >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: "flex-start", mb: 1.5 }}
-      >
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography
-            variant="overline"
-            sx={{ color: "text.secondary", lineHeight: 1.4 }}
-          >
-            Inspect
-          </Typography>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
+      <div className="mb-3 flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <span className="text-overline uppercase leading-[1.4] text-muted">Inspect</span>
+          <h6 className="truncate text-subtitle2 font-bold">
             {shown.isDeptGroup
               ? shown.dept || "(No department)"
               : `${shown.dept || "—"} · ${shown.account}`}
-          </Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
-            {scopeLabel}
-          </Typography>
+          </h6>
+          <span className="text-caption text-muted">{scopeLabel}</span>
           {/* The grid's Source cell is a summary; the full set of origins for
               this row is spelled out here, next to the lines it explains. */}
           {row?.sources && row.sources.length > 0 && (
-            <Stack direction="row" spacing={0.5} sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5 }}>
+            <div className="mt-1.5 flex flex-wrap gap-1">
               {row.sources.map((source) => (
                 <SourceChip key={source} source={source} />
               ))}
-            </Stack>
+            </div>
           )}
-        </Box>
+        </div>
         <IconButton size="small" onClick={onClose} aria-label="Close inspector">
-          <CloseIcon fontSize="small" />
+          <X size={iconSize.small} />
         </IconButton>
-      </Stack>
+      </div>
 
       <Divider />
 
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", py: 1.5 }}>
+      <div className="min-h-0 flex-1 overflow-y-auto py-3">
         {shown.isDeptGroup ? (
           <DepartmentBreakdown rows={deptRows} />
         ) : loading ? (
-          <Stack sx={{ alignItems: "center", py: 3 }}>
+          <div className="flex flex-col items-center py-6">
             <CircularProgress size={20} />
-          </Stack>
+          </div>
         ) : error ? (
-          <Typography variant="body2" color="error">
-            {error}
-          </Typography>
+          <p className="text-body2 text-error">{error}</p>
         ) : lines.length === 0 ? (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          <p className="text-body2 text-muted">
             No lines behind this cell. Recalculate if the results are out of
             date.
-          </Typography>
+          </p>
         ) : (
-          <Stack spacing={1.25}>
+          <div className="flex flex-col gap-2.5">
             {lines.map((line, index) => (
               <LineRow
                 key={`${line.source}:${line.sourceRef}:${line.label}:${index}`}
@@ -276,33 +259,22 @@ export default function ResultsInspector({
                 showMonths={!isMonth}
               />
             ))}
-          </Stack>
+          </div>
         )}
-      </Box>
+      </div>
 
       {!shown.isDeptGroup && lines.length > 0 && (
         <>
           <Divider />
-          <Stack
-            direction="row"
-            sx={{ alignItems: "baseline", justifyContent: "space-between", py: 1.25 }}
-          >
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>
-              Total
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{
-                fontWeight: 700,
-                fontFamily: "'IBM Plex Mono', monospace",
-              }}
-            >
+          <div className="flex items-baseline justify-between py-2.5">
+            <p className="text-body2 font-bold">Total</p>
+            <p className="font-mono text-body2 font-bold">
               {formatResultValue(linesTotal, kind)}
-            </Typography>
-          </Stack>
+            </p>
+          </div>
         </>
       )}
-    </Box>
+    </div>
   );
 
   if (!overlay) return panel;
@@ -313,21 +285,16 @@ export default function ResultsInspector({
   // question is usually asked across several cells in a row, and the panel
   // re-reads as the selection moves.
   return (
-    <Drawer
+    <Sheet
       anchor="right"
       open={!!selection}
       onClose={onClose}
-      variant="temporary"
-      hideBackdrop
-      ModalProps={{
-        keepMounted: true,
-        disableEnforceFocus: true,
-        disableScrollLock: true,
-      }}
-      slotProps={{ paper: { sx: { boxShadow: 6 } } }}
+      modal={false}
+      keepMounted
+      paperClassName="shadow-e4"
     >
       {panel}
-    </Drawer>
+    </Sheet>
   );
 }
 
@@ -345,20 +312,10 @@ function LineRow({
 }) {
   const hint = detailHint(line);
   return (
-    <Box>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: "baseline", justifyContent: "space-between" }}
-      >
-        <Stack
-          direction="row"
-          spacing={0.75}
-          sx={{ alignItems: "center", minWidth: 0 }}
-        >
-          <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
-            {line.displayName}
-          </Typography>
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <p className="truncate text-body2 font-semibold">{line.displayName}</p>
           {/* The Count multiplier — "x4" is the difference between one salary
               and four identical ones, and it is not visible anywhere else here. */}
           {line.headcount !== null && line.headcount !== 1 && (
@@ -366,31 +323,22 @@ function LineRow({
               size="small"
               variant="outlined"
               label={`x${line.headcount}`}
-              sx={{ height: 17, fontSize: "0.625rem" }}
+              className="h-[17px] text-[0.625rem]"
             />
           )}
-        </Stack>
-        <Typography
-          variant="body2"
-          sx={{ fontFamily: "'IBM Plex Mono', monospace", whiteSpace: "nowrap" }}
-        >
+        </div>
+        <p className="whitespace-nowrap font-mono text-body2">
           {formatResultValue(value, kind)}
-        </Typography>
-      </Stack>
+        </p>
+      </div>
 
-      <Stack
-        direction="row"
-        spacing={0.75}
-        sx={{ alignItems: "center", mt: 0.25 }}
-      >
+      <div className="mt-0.5 flex items-center gap-1.5">
         <SourceChip source={line.source} dense />
-        <Typography variant="caption" sx={{ color: "text.secondary" }} noWrap>
-          {hint ?? line.label}
-        </Typography>
-      </Stack>
+        <span className="truncate text-caption text-muted">{hint ?? line.label}</span>
+      </div>
 
       {showMonths && <MonthStrip months={line.months} kind={kind} />}
-    </Box>
+    </div>
   );
 }
 
@@ -403,36 +351,20 @@ function MonthStrip({
   kind: OutputValueKind;
 }) {
   return (
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateColumns: "repeat(6, 1fr)",
-        gap: 0.25,
-        mt: 0.5,
-      }}
-    >
+    <div className="mt-1 grid grid-cols-6 gap-0.5">
       {months.map((value, index) => (
         <Tooltip key={index} title={MONTH_SHORT[index]}>
-          <Box
-            sx={{
-              px: 0.5,
-              py: 0.25,
-              borderRadius: 0.5,
-              bgcolor: "action.hover",
-              fontFamily: "'IBM Plex Mono', monospace",
-              fontSize: "0.625rem",
-              textAlign: "right",
-              color: value === 0 ? "text.disabled" : "text.secondary",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
+          <div
+            className={cn(
+              "truncate rounded-[2px] bg-hover px-1 py-0.5 text-right font-mono text-[0.625rem]",
+              value === 0 ? "text-disabled" : "text-muted"
+            )}
           >
             {formatResultValue(value, kind)}
-          </Box>
+          </div>
         </Tooltip>
       ))}
-    </Box>
+    </div>
   );
 }
 
@@ -443,47 +375,31 @@ function MonthStrip({
 function DepartmentBreakdown({ rows }: { rows: ResultRow[] }) {
   if (rows.length === 0) {
     return (
-      <Typography variant="body2" sx={{ color: "text.secondary" }}>
-        Nothing posted to this department.
-      </Typography>
+      <p className="text-body2 text-muted">Nothing posted to this department.</p>
     );
   }
   return (
-    <Stack spacing={1}>
-      <Typography variant="caption" sx={{ color: "text.secondary" }}>
+    <div className="flex flex-col gap-2">
+      <span className="text-caption text-muted">
         {rows.length} account{rows.length === 1 ? "" : "s"} · click an account
         row for its lines
-      </Typography>
+      </span>
       {rows.map((row) => (
-        <Stack
+        <div
           key={`${row.dept}|${row.account}`}
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: "baseline", justifyContent: "space-between" }}
+          className="flex items-baseline justify-between gap-2"
         >
-          <Stack
-            direction="row"
-            spacing={0.75}
-            sx={{ alignItems: "center", minWidth: 0 }}
-          >
-            <Typography variant="body2" noWrap>
-              {row.account}
-            </Typography>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <p className="truncate text-body2">{row.account}</p>
             {row.sources.map((source) => (
               <SourceChip key={source} source={source} dense />
             ))}
-          </Stack>
-          <Typography
-            variant="body2"
-            sx={{
-              fontFamily: "'IBM Plex Mono', monospace",
-              whiteSpace: "nowrap",
-            }}
-          >
+          </div>
+          <p className="whitespace-nowrap font-mono text-body2">
             {formatResultValue(yearValueOf(row), row.valueKind)}
-          </Typography>
-        </Stack>
+          </p>
+        </div>
       ))}
-    </Stack>
+    </div>
   );
 }

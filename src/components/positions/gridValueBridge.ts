@@ -20,11 +20,11 @@
  * file, and keep that precondition true — a future callback that reaches for
  * apiRef would have to be handled here rather than silently returning undefined.
  *
- * Deliberately a .ts with a type-only MUI import so it stays unit-testable in
+ * Deliberately a .ts with a type-only grid import so it stays unit-testable in
  * the node environment (see __tests__/gridValueBridge.test.ts).
  */
 
-import type { GridColDef } from "@mui/x-data-grid-premium";
+import type { GridColDef } from "@/components/kgrid";
 import { FieldDef } from "../../shared/positions/fields";
 import { PositionRow } from "../../shared/positions/rowModel";
 
@@ -74,8 +74,8 @@ export function displayValue(column: Col, row: PositionRow): string {
   const formatter = column.valueFormatter as CellFn | undefined;
   if (formatter) return String(formatter(value, row) ?? "");
 
-  // singleSelect columns carry no valueFormatter: MUI installs the value->label
-  // lookup at grid runtime, off the colDef. This is the one piece of grid
+  // singleSelect columns carry no valueFormatter: the grid does the value->label
+  // lookup at runtime, off the colDef. This is the one piece of grid
   // behaviour the bridge has to restate rather than inherit — and the reason
   // columnFactory must keep leaving ENUM/ACCOUNT_CODE formatters unset, or CSV
   // export would start emitting raw codes.

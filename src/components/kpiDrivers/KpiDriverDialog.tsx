@@ -10,17 +10,17 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import Dialog from "@mui/material/Dialog";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
-import DialogActions from "@mui/material/DialogActions";
-import Button from "@mui/material/Button";
-import TextField from "@mui/material/TextField";
-import Stack from "@mui/material/Stack";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import MenuItem from "@mui/material/MenuItem";
-import Typography from "@mui/material/Typography";
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@/components/ui";
 import ChipListInput from "./ChipListInput";
 import {
   KpiDeptMode,
@@ -116,7 +116,7 @@ export default function KpiDriverDialog({
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
-        <Stack spacing={2.5} sx={{ mt: 1 }}>
+        <div className="mt-2 flex flex-col gap-5">
           <TextField
             label="Name"
             value={label}
@@ -138,8 +138,8 @@ export default function KpiDriverDialog({
             helperText="A short note on what this driver measures — shown on the card and matched by search."
           />
 
-          <Stack spacing={1}>
-            <Typography variant="subtitle2">Department scope</Typography>
+          <div className="flex flex-col items-start gap-2">
+            <h6 className="text-subtitle2">Department scope</h6>
             <ToggleButtonGroup
               exclusive
               size="small"
@@ -151,12 +151,12 @@ export default function KpiDriverDialog({
               <ToggleButton value="EXPLICIT">Typed department(s)</ToggleButton>
               <ToggleButton value="POSITION">Position's department</ToggleButton>
             </ToggleButtonGroup>
-            <Typography variant="caption" color="text.secondary">
+            <span className="text-caption text-muted">
               {deptMode === "EXPLICIT"
                 ? "One series, matched to the departments you specify — the same value wherever this driver is used."
                 : "Evaluated per position against that position's own department — one series per department."}
-            </Typography>
-          </Stack>
+            </span>
+          </div>
 
           {deptMode === "EXPLICIT" && (
             <ChipListInput
@@ -184,7 +184,7 @@ export default function KpiDriverDialog({
             value={bucketIndex}
             onChange={(e) => setBucketIndex(Number(e.target.value))}
             size="small"
-            sx={{ maxWidth: 320 }}
+            className="max-w-[320px]"
             helperText={
               bucketName(buckets, bucketIndex)
                 ? `Currently: ${bucketName(buckets, bucketIndex)}. The bucket position is fixed; its contents come from the latest budget pull.`
@@ -207,14 +207,14 @@ export default function KpiDriverDialog({
             onChange={(e) => setMultiplier(e.target.value)}
             error={multiplierError}
             size="small"
-            sx={{ maxWidth: 320 }}
+            className="max-w-[320px]"
             helperText={
               multiplierError
                 ? "Enter a number — 1 leaves the aggregated total unchanged."
                 : "Applied to the aggregated total. Leave at 1 to measure the accounts as-is, or use it to derive a pot — 0.12 over the F&B revenue accounts gives a gratuity fund."
             }
           />
-        </Stack>
+        </div>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={saving}>

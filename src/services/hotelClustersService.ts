@@ -12,6 +12,9 @@
 
 import {
   ClusterMembersViewResponse,
+  ClusterRecoveryResult,
+  ClusterRecoveryScan,
+  ClusterSyncInfo,
   HOTEL_CLUSTERS_CHANNELS,
   HotelClusterDto,
   HotelClusterInput,
@@ -93,4 +96,30 @@ export async function adoptClusterPosition(
     ou,
   });
   unwrap(response);
+}
+
+/** Where the definitions stand against the server (local read, no network). */
+export async function clusterSyncInfo(): Promise<ClusterSyncInfo> {
+  const response = await ipc().sendIpcRequest(HOTEL_CLUSTERS_CHANNELS.syncInfo, {});
+  return unwrap<ClusterSyncInfo>(response);
+}
+
+/** Dry run: which missing definitions can be rebuilt from synced positions. */
+export async function scanRecoverableClusters(): Promise<ClusterRecoveryScan> {
+  const response = await ipc().sendIpcRequest(
+    HOTEL_CLUSTERS_CHANNELS.recoverScan,
+    {}
+  );
+  return unwrap<ClusterRecoveryScan>(response);
+}
+
+/** Rebuild the chosen clusters under their original ids. */
+export async function recoverClusters(
+  ids: string[]
+): Promise<ClusterRecoveryResult> {
+  const response = await ipc().sendIpcRequest(
+    HOTEL_CLUSTERS_CHANNELS.recoverApply,
+    { ids }
+  );
+  return unwrap<ClusterRecoveryResult>(response);
 }

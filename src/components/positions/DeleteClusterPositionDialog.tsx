@@ -12,12 +12,14 @@
  */
 
 import { useRef } from "react";
-import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+} from "@/components/ui";
 import { HotelClusterDto } from "../../shared/hotelClusters/ipc";
 import { PositionRow } from "../../shared/positions/rowModel";
 
@@ -50,7 +52,7 @@ export default function DeleteClusterPositionDialog({
   onCancel,
   onConfirm,
 }: DeleteClusterPositionDialogProps) {
-  // Retained through MUI's exit transition so the dialog never flashes an
+  // Retained through the dialog's exit transition so the dialog never flashes an
   // empty blast radius on its way out (the DeleteClusterDialog pattern).
   const last = useRef<PendingPositionDelete | null>(null);
   if (pending) last.current = pending;
@@ -96,7 +98,7 @@ export default function DeleteClusterPositionDialog({
       <DialogContent>
         <DialogContentText>{sharedImpact}</DialogContentText>
         {standaloneCount > 0 && (
-          <DialogContentText sx={{ mt: 1.5 }}>
+          <DialogContentText className="mt-3">
             The other {standaloneCount} affect{standaloneCount === 1 ? "s" : ""}{" "}
             this hotel only. One Undo restores the whole batch.
           </DialogContentText>

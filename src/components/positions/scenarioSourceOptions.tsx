@@ -9,17 +9,16 @@
  * Aggressive hiring / 2025 — Planning" list reads as a list of YEARS, which is
  * exactly the misconception these controls exist to clear up.
  *
- * Two MUI constraints shape the API:
- *   - A Select reads its children to match the selected value, so they must be a
- *     FLAT array — a Fragment around each group breaks value matching. Hence
- *     flatMap rather than nested elements.
+ * Two Select constraints shape the API:
+ *   - A Select reads its children to match the selected value, so they are kept
+ *     as a FLAT array — hence flatMap rather than nested elements.
  *   - Moving the year into the subheader leaves each MenuItem rendering only its
  *     label, so the CLOSED field would lose the year. renderScenarioSourceValue
  *     puts it back.
  */
 
 import { ReactNode } from "react";
-import { ListSubheader, MenuItem } from "@mui/material";
+import { ListSubheader, MenuItem } from "@/components/ui";
 import { ScenarioDto } from "../../shared/positions/ipc";
 
 export interface ScenarioSourceOptions {
